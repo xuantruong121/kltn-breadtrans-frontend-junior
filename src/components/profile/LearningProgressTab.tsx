@@ -2,8 +2,8 @@
 
 import { withoutLevelTag } from "@/lib/catalog/displayTitles";
 import Link from "next/link";
-import { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useMemo, useRef } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Award,
@@ -19,12 +19,13 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { LearningGoalPanel } from "@/components/learning-path/LearningGoalPanel";
+import { Pagination } from "@/components/ui/Pagination";
 import {
   userService,
   type SkillProgressSummary,
 } from "@/lib/api/services/user.service";
 import {
-  computeWeeklyActivity,
+  buildWeeklyActivity,
   groupRecentActivities,
   getSkillDisplayMetrics,
   getLearnerMilestones,
@@ -78,7 +79,8 @@ const STATUS_BADGE_STYLE: Record<
 
 export function LearningProgressTab() {
   const user = useAuthStore((state) => state.user);
-  const [showAllActivities, setShowAllActivities] = useState(false);
+  const [historyPage, setHistoryPage] = useState(1);
+  const activityRef = useRef<HTMLElement | null>(null);
 
   // 1. Skill progress
   const {
@@ -92,12 +94,18 @@ export function LearningProgressTab() {
     staleTime: 30_000,
   });
 
-  // 2. Learning history
-  const { data: historyData, isLoading: isHistoryLoading } = useQuery({
-    queryKey: ["account-learning-history", user?.id],
-    queryFn: () => userService.getLearningHistory(),
+  // 2. Learning history: one page of whole learner days at a time. The last
+  // page stays on screen while the next one loads, so the list does not blink.
+  const {
+    data: historyData,
+    isLoading: isHistoryLoading,
+    isPlaceholderData: isHistoryPageLoading,
+  } = useQuery({
+    queryKey: ["account-learning-history", user?.id, historyPage],
+    queryFn: () => userService.getLearningHistory(historyPage),
     enabled: Boolean(user?.id),
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
   });
 
   // 3. User stats (streak, mastered vocab)
@@ -120,8 +128,8 @@ export function LearningProgressTab() {
 
   // Compute Weekly Activity (7 days)
   const weeklyActivity = useMemo(
-    () => computeWeeklyActivity(historyData?.activities ?? []),
-    [historyData?.activities],
+    () => buildWeeklyActivity(historyData?.weekly ?? []),
+    [historyData?.weekly],
   );
 
   // Group Recent Activities
@@ -196,11 +204,16 @@ export function LearningProgressTab() {
   const streak = statsData?.streakCount ?? overall?.currentStreak ?? 0;
   const completedTotal = overall?.completedItems ?? 0;
   const masteredVocab = statsData?.masteredVocabCount ?? 0;
-  const latestDateDisplay = formatFriendlyDate(historyData?.activities?.[0]?.occurredAt);
+  // "Học gần nhất" is the newest learner day, not the first row of the open page.
+  const latestDayKey = historyData?.summary?.latestActivityDayKey;
+  const latestDateDisplay = formatFriendlyDate(latestDayKey ? `${latestDayKey}T12:00:00+07:00` : null);
 
-  const visibleActivities = showAllActivities
-    ? groupedActivities
-    : groupedActivities.slice(0, 6);
+  const historyPageCount = historyData?.pagination?.pageCount ?? 0;
+  const changeHistoryPage = (page: number) => {
+    setHistoryPage(page);
+    // The list is long; bring its top back into view after moving to another page.
+    activityRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-7 pb-12">
@@ -555,8 +568,9 @@ export function LearningProgressTab() {
 
       {/* 7. Recent Learning Activity (Grouped & Filtered) */}
       <section
+        ref={activityRef}
         aria-labelledby="recent-activity-heading"
-        className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+        className="scroll-mt-24 rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
       >
         <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
           <div className="flex items-center gap-2">
@@ -569,13 +583,16 @@ export function LearningProgressTab() {
             </h2>
           </div>
           <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-            {groupedActivities.length} mốc hoạt động
+            {groupedActivities.length} mốc hoạt động ở trang này
           </span>
         </div>
 
-        {visibleActivities.length > 0 ? (
-          <div className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
-            {visibleActivities.map((act) => (
+        {groupedActivities.length > 0 ? (
+          <div
+            className={`mt-3 divide-y divide-slate-100 transition-opacity dark:divide-slate-800 ${isHistoryPageLoading ? "opacity-60" : ""}`}
+            aria-busy={isHistoryPageLoading}
+          >
+            {groupedActivities.map((act) => (
               <div key={act.id} className="flex items-start gap-3 py-3 first:pt-1 last:pb-1">
                 <CheckCircle2
                   className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
@@ -612,19 +629,13 @@ export function LearningProgressTab() {
           </div>
         )}
 
-        {groupedActivities.length > 6 && (
-          <div className="mt-3 border-t border-slate-100 pt-3 text-center dark:border-slate-800">
-            <button
-              type="button"
-              onClick={() => setShowAllActivities((prev) => !prev)}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 cursor-pointer"
-            >
-              {showAllActivities
-                ? "Thu gọn hoạt động"
-                : `Xem thêm ${groupedActivities.length - 6} hoạt động khác`}
-            </button>
-          </div>
-        )}
+        <Pagination
+          currentPage={historyPage}
+          totalPages={historyPageCount}
+          onPageChange={changeHistoryPage}
+          showSummary={false}
+          className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800"
+        />
       </section>
     </div>
   );

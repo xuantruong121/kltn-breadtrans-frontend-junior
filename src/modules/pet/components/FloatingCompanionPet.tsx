@@ -25,6 +25,8 @@ import { useCompanionPetRuntime } from "../useCompanionPetRuntime";
 import { usePetDialogue } from "../usePetDialogue";
 import { petLineShown } from "../dialogueLogic";
 import { PetNudgeContent } from "./PetNudgeContent";
+import { announceFeedReply } from "../petFeedReply";
+import { usePetReply } from "../petReplyStore";
 import { useWideScreen } from "../useWideScreen";
 import { PetSpeechBubble } from "./PetSpeechBubble";
 import {
@@ -98,8 +100,11 @@ const FloatingCompanionPetInner: React.FC = () => {
   const { streak } = useGamificationStore();
   const wideScreen = useWideScreen();
   const todayQuests = useMemo(() => today?.quests ?? [], [today?.quests]);
+  // The pet's answer to a feed (it replaces the "fed" toast).
+  const { reply, clear: clearReply } = usePetReply();
   const {
     dialogue,
+    panelDialogue,
     isVisible: isDialogueVisible,
     isNew: isDialogueNew,
     dismiss: dismissDialogue,
@@ -118,7 +123,12 @@ const FloatingCompanionPetInner: React.FC = () => {
     streak,
     activitiesCount: today?.activities?.length ?? 0,
     quests: todayQuests,
+    quiet: reply !== null,
   });
+  // The thank-you comes first; otherwise the bubble holds the line it already
+  // had, and the open panel always has what is true right now.
+  const bubbleLine = reply ?? dialogue;
+  const panelLine = reply ?? panelDialogue;
 
   // On a phone the bubble is not shown: a dot says the pet has something new.
   const showNudgeDot = !wideScreen && isDialogueNew && !isExpanded;
@@ -196,17 +206,21 @@ const FloatingCompanionPetInner: React.FC = () => {
       const prevLevel = pet?.level ?? 1;
       const leveledUp = updatedPet.level > prevLevel;
 
-      if (leveledUp) {
-        const msg = `Thú ảo đã lên Cấp ${updatedPet.level}!`;
-        setAriaFeedback(msg);
-        // The toast and the pose come from LevelUpWatcher once the pet refetches.
-      } else {
+      // The level-up toast and pose come from LevelUpWatcher once the pet refetches.
+      if (!leveledUp) {
         setIsJustFed(true);
-        const msg = "Đã cho thú ảo ăn no nê!";
-        setAriaFeedback(msg);
-        toast.success(msg);
         setTimeout(() => setIsJustFed(false), 4000);
       }
+      // The pet answers in its own voice instead of a toast (thanks, and what it
+      // wants next); the same text goes to the screen-reader region.
+      const replyText = announceFeedReply({
+        petName: petDisplayName,
+        before: pet,
+        after: updatedPet,
+        balanceBefore: balance,
+        quests: todayQuests,
+      });
+      setAriaFeedback(leveledUp ? `Thú ảo đã lên Cấp ${updatedPet.level}! ${replyText}` : replyText);
     },
     onError: (err: any) => {
       const failure = handleFeedFailure(err, balance);
@@ -255,9 +269,9 @@ const FloatingCompanionPetInner: React.FC = () => {
 
       {/* 1. INTERACTIVE SPEECH BUBBLE & ENGAGEMENT ENGINE */}
       <PetSpeechBubble
-        dialogue={dialogue}
-        isVisible={isDialogueVisible && !isExpanded}
-        onDismiss={dismissDialogue}
+        dialogue={bubbleLine}
+        isVisible={(reply !== null || isDialogueVisible) && !isExpanded}
+        onDismiss={reply ? clearReply : dismissDialogue}
         onFeed={handleFeedClick}
         feedDisabled={feedMutation.isPending || !feedEligibility.allowed}
       />
@@ -313,17 +327,17 @@ const FloatingCompanionPetInner: React.FC = () => {
           </div>
 
           {/* What the pet has to say, on every screen size (on a phone this is the only place). */}
-          {dialogue && (
+          {panelLine && (
             <section
               aria-labelledby="floating-pet-nudge-title"
-              data-pet-nudge={dialogue.kind}
+              data-pet-nudge={panelLine.kind}
               className="mb-3.5 rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 dark:border-amber-800/60 dark:bg-amber-950/30"
             >
               <h4 id="floating-pet-nudge-title" className="mb-1 text-sm font-bold text-amber-900 dark:text-amber-300">
-                {dialogue.header}
+                {panelLine.header}
               </h4>
               {/* No onFeed: the feed button is already at the foot of this panel. */}
-              <PetNudgeContent dialogue={dialogue} onAction={() => setIsExpanded(false)} />
+              <PetNudgeContent dialogue={panelLine} onAction={() => setIsExpanded(false)} />
             </section>
           )}
 

@@ -98,43 +98,22 @@ export function formatFriendlyDate(dateStr?: string | null): string {
 }
 
 /**
- * Computes 7-day learning activity strip ending today.
+ * The 7-day learning strip from the server's per-day counts (learner days,
+ * oldest first). The counts cover every row, so the strip does not depend on
+ * which page of the history is open.
  */
-export function computeWeeklyActivity(
-  activities: LearningActivity[] = [],
-  referenceDate = new Date(),
+export function buildWeeklyActivity(
+  weekly: Array<{ dayKey: string; count: number }> = [],
 ): WeeklyActivitySummary {
   const dayNames = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-  const days: DayActivity[] = [];
-
-  // Group activity count by YYYY-MM-DD
-  const countByDate = new Map<string, number>();
-  for (const act of activities) {
-    if (!act.occurredAt) continue;
-    try {
-      const dateKey = vietnamDateKey(act.occurredAt);
-      countByDate.set(dateKey, (countByDate.get(dateKey) ?? 0) + 1);
-    } catch {
-      // Ignore invalid date
-    }
-  }
-
-  // Generate last 7 days (today - 6 to today)
-  for (let i = 6; i >= 0; i--) {
-    const current = new Date(referenceDate);
-    current.setDate(referenceDate.getDate() - i);
-    const dateStr = vietnamDateKey(current);
-    const count = countByDate.get(dateStr) ?? 0;
-    const dayOfWeek = new Date(`${dateStr}T12:00:00+07:00`).getUTCDay();
-
-    days.push({
-      dayLabel: dayNames[dayOfWeek],
-      dateStr,
-      count,
-      isActive: count > 0,
-      percentage: 0,
-    });
-  }
+  const days: DayActivity[] = weekly.map(({ dayKey, count }) => ({
+    // Noon in Vietnam, read as UTC, is the weekday of that calendar date.
+    dayLabel: dayNames[new Date(`${dayKey}T12:00:00+07:00`).getUTCDay()],
+    dateStr: dayKey,
+    count,
+    isActive: count > 0,
+    percentage: 0,
+  }));
 
   const maxCount = Math.max(1, ...days.map((d) => d.count));
   for (const day of days) {
@@ -234,7 +213,9 @@ export function groupRecentActivities(
     const current = activities[i];
     if (handled.has(current.id)) continue;
 
-    const dateKey = current.occurredAt ? current.occurredAt.slice(0, 10) : "";
+    // The server names the learner day; the UTC date of the stamp is only a
+    // fallback for rows that arrive without it.
+    const dateKey = current.dayKey ?? (current.occurredAt ? current.occurredAt.slice(0, 10) : "");
     const category = sanitizeActivityCategory(current.title, current.type);
 
     // Only vocabulary and diagnostic events are semantically safe to aggregate.
@@ -247,7 +228,7 @@ export function groupRecentActivities(
     for (let j = i + 1; j < activities.length; j++) {
       const next = activities[j];
       if (handled.has(next.id)) continue;
-      const nextDateKey = next.occurredAt ? next.occurredAt.slice(0, 10) : "";
+      const nextDateKey = next.dayKey ?? (next.occurredAt ? next.occurredAt.slice(0, 10) : "");
       const nextCategory = sanitizeActivityCategory(next.title, next.type);
 
       if (

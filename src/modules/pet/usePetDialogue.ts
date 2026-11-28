@@ -5,6 +5,7 @@ import {
   activeNudges,
   hourInVietnam,
   NUDGES_SEEN_KEY,
+  panelNudge,
   parseSeen,
   pickNudge,
   recordSeen,
@@ -64,10 +65,16 @@ export interface UsePetDialogueOptions {
   streak: number;
   activitiesCount: number;
   quests: PetNudgeQuest[];
+  /**
+   * The pet is answering a feed. The bubble then picks nothing new, and what is
+   * true right now counts as said, so the same moment does not also pop up a
+   * "I am hungry" bubble on top of the thank-you.
+   */
+  quiet?: boolean;
 }
 
 export function usePetDialogue(options: UsePetDialogueOptions) {
-  const { ready, shown, dateKey = "", petName, satietyState, balance, feedCost, lastFedAt, streak, activitiesCount, quests } =
+  const { ready, shown, quiet = false, dateKey = "", petName, satietyState, balance, feedCost, lastFedAt, streak, activitiesCount, quests } =
     options;
   const userId = options.userId == null ? "" : String(options.userId);
   const live = ready && userId !== "" && dateKey !== "";
@@ -82,7 +89,7 @@ export function usePetDialogue(options: UsePetDialogueOptions) {
     [live, petName, satietyState, balance, feedCost, lastFedAt, streak, hourVN, activitiesCount, quests],
   );
   const seen = useMemo(() => (live ? parseSeen(raw, userId, dateKey) : []), [live, raw, userId, dateKey]);
-  const candidate = live ? pickNudge(nudges, seen) : null;
+  const candidate = live && !quiet ? pickNudge(nudges, seen) : null;
 
   // The bubble holds the newest thing worth saying; a new one replaces it.
   const [heldKey, setHeldKey] = useState<string | null>(null);
@@ -93,15 +100,18 @@ export function usePetDialogue(options: UsePetDialogueOptions) {
   // so the bubble comes back only when something new happens.
   const activeKeys = nudges.map((n) => n.key).join("|");
   useEffect(() => {
-    if (!live || !shown || !heldKey || !activeKeys) return;
+    if (!live || !activeKeys) return;
+    if (!quiet && (!shown || !heldKey)) return;
     writeSeenRaw(recordSeen(readSeenRaw(), userId, dateKey, activeKeys.split("|")));
-  }, [live, shown, heldKey, activeKeys, userId, dateKey]);
+  }, [live, shown, quiet, heldKey, activeKeys, userId, dateKey]);
 
   // A held line disappears by itself once it stops being true (the pet was fed, say).
   const dialogue: PetNudge | null = heldKey ? (nudges.find((n) => n.key === heldKey) ?? null) : null;
 
   return {
     dialogue,
+    /** What the open pet panel shows (see panelNudge): never empty while something is true. */
+    panelDialogue: live ? panelNudge(nudges, dialogue) : null,
     isVisible: dialogue !== null && closedKey !== heldKey,
     /** Not seen yet today: on a phone, the pet shows a dot until the panel is opened. */
     isNew: dialogue !== null && !seen.includes(dialogue.key),

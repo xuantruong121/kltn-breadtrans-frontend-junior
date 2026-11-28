@@ -11,6 +11,10 @@ import {
   type PetNudgeInput,
   hungerLine,
   petLineShown,
+  panelNudge,
+  feedReply,
+  feedReplyInput,
+  type FeedReplyInput,
 } from "./dialogueLogic.ts";
 
 const quest = (title: string, isCompleted: boolean) => ({
@@ -148,4 +152,112 @@ test("a line counts as seen only where the learner can see it", () => {
   assert.equal(petLineShown({ wideScreen: false, petOnScreen: true, panelOpen: true }), true);
   // A hidden pet (practice room, tutor open) shows nothing.
   assert.equal(petLineShown({ wideScreen: true, petOnScreen: false, panelOpen: true }), false);
+});
+
+// ---- the pet panel shows what is true right now, not only what the bubble has not said yet
+
+test("panelNudge: the open panel shows the pet's hunger even after the bubble was seen and the page reloaded", () => {
+  const nudges = activeNudges({ ...base, satietyState: "VERY_HUNGRY" });
+  // Everything is already said today, so the bubble picks nothing and nothing is held.
+  assert.equal(pickNudge(nudges, nudges.map((n) => n.key)), null);
+  const line = panelNudge(nudges, null);
+  assert.equal(line?.kind, "HUNGRY");
+  assert.match(line?.text ?? "", /đói lả/);
+});
+
+test("panelNudge: a held line wins; nothing true means nothing to show; the most important comes first", () => {
+  const nudges = activeNudges({ ...base, satietyState: "HUNGRY", streak: 4, hourVN: 20 });
+  assert.equal(nudges[0].kind, "HUNGRY");
+  assert.ok(nudges.length >= 2);
+  assert.equal(panelNudge(nudges, nudges[1])?.kind, nudges[1].kind);
+  assert.equal(panelNudge([], null), null);
+  // Once fed and no longer hungry, the line is gone from the panel as well.
+  assert.equal(panelNudge(activeNudges(base), null), null);
+});
+
+// ---- the pet's answer to a feed
+
+const fed: FeedReplyInput = {
+  petName: "Cú Mèo Thông Thái",
+  satiety: 85,
+  feedCost: 20,
+  balanceAfter: 40,
+  expAwarded: 0,
+  feedCount: 2,
+  quests: [quest("nghe", false), quest("doc", false)],
+};
+
+test("feedReply: a pet that is full thanks the learner, wishes good studying and points to the next quest", () => {
+  const reply = feedReply({ ...fed, feedCount: 0 });
+  assert.equal(reply.kind, "FED");
+  assert.equal(reply.header, "Cú Mèo Thông Thái · Cảm ơn cậu");
+  assert.match(reply.text, /Cảm ơn cậu nhiều, tớ no rồi/);
+  assert.match(reply.text, /học thật vui/);
+  assert.deepEqual(reply.action, { type: "link", label: "Bắt đầu", url: "/nghe" });
+  // The other wording asks the learner to earn Bánh Mì to keep feeding the pet.
+  assert.match(feedReply({ ...fed, feedCount: 1 }).text, /kiếm Bánh Mì để nuôi tớ/);
+});
+
+test("feedReply: a pet that is nearly full says it is not full yet and offers one more feed", () => {
+  const reply = feedReply({ ...fed, satiety: 70, feedCount: 0 });
+  assert.match(reply.text, /chưa no|gần no|còn hơi đói/);
+  assert.match(reply.text, /gần no rồi/);
+  assert.deepEqual(reply.action, { type: "feed", label: "Cho ăn thêm (20 Bánh Mì)" });
+});
+
+test("feedReply: a pet that is still hungry thanks the learner and asks for more", () => {
+  const reply = feedReply({ ...fed, satiety: 30, feedCount: 0 });
+  assert.match(reply.text, /^Cảm ơn cậu! Nhưng tớ vẫn chưa no, cho tớ ăn thêm nhé\?$/);
+  assert.deepEqual(reply.action, { type: "feed", label: "Cho ăn thêm (20 Bánh Mì)" });
+  assert.match(feedReply({ ...fed, satiety: 30, feedCount: 1 }).text, /vẫn đói lắm/);
+});
+
+test("feedReply: when the learner cannot pay for another feed it says how much is missing and points to the next quest", () => {
+  const reply = feedReply({ ...fed, satiety: 30, feedCost: 20, balanceAfter: 5 });
+  assert.match(reply.text, /thiếu 15 Bánh Mì/);
+  assert.match(reply.text, /làm nhiệm vụ hôm nay/);
+  assert.deepEqual(reply.action, { type: "link", label: "Bắt đầu", url: "/nghe" });
+});
+
+test("feedReply: the EXP a feed gave is said, and nothing is said when it gave none", () => {
+  assert.match(feedReply({ ...fed, expAwarded: 5 }).text, / \(\+5 EXP\)$/);
+  assert.doesNotMatch(feedReply({ ...fed, expAwarded: 0 }).text, /EXP/);
+  assert.match(feedReply({ ...fed, satiety: 30, balanceAfter: 5, expAwarded: 5 }).text, /\(\+5 EXP\)$/);
+});
+
+test("feedReply: the boundaries are the server's (80 is full, 50 is nearly full, 49 is hungry)", () => {
+  assert.match(feedReply({ ...fed, satiety: 80, feedCount: 0 }).text, /no rồi/);
+  assert.match(feedReply({ ...fed, satiety: 79, feedCount: 0 }).text, /gần no rồi/);
+  assert.match(feedReply({ ...fed, satiety: 50, feedCount: 0 }).text, /gần no rồi/);
+  assert.match(feedReply({ ...fed, satiety: 49, feedCount: 0 }).text, /vẫn chưa no/);
+});
+
+test("feedReply: without a quest to point to a full pet still answers, with no button", () => {
+  const reply = feedReply({ ...fed, quests: [] });
+  assert.equal(reply.action, undefined);
+  assert.ok(reply.text.length > 0);
+});
+
+test("feedReplyInput: takes the price paid from the pet before, and the next price and the numbers from the pet after", () => {
+  const input = feedReplyInput({
+    petName: "Bready",
+    before: { feedCost: 10 },
+    after: { satiety: 65, feedCost: 20, feedExpReward: 5, dailyFeedCount: 1 },
+    balanceBefore: 25,
+  });
+  assert.deepEqual(input, {
+    petName: "Bready",
+    satiety: 65,
+    feedCost: 20,
+    balanceAfter: 15,
+    expAwarded: 5,
+    feedCount: 1,
+    quests: [],
+  });
+  // Never a negative balance, and sensible defaults when the server leaves things out.
+  const sparse = feedReplyInput({ petName: "x", before: undefined, after: { satiety: 90 }, balanceBefore: 3 });
+  assert.equal(sparse.balanceAfter, 0);
+  assert.equal(sparse.feedCost, 10);
+  assert.equal(sparse.expAwarded, 0);
+  assert.equal(sparse.feedCount, 1);
 });
