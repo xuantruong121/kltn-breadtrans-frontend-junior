@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { PetHungerLine } from "./PetHungerLine";
+import { PetSpeechLine } from "./PetSpeechLine";
+import { announceFeedReply } from "../petFeedReply";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -125,17 +126,19 @@ export const DashboardCompanionCard: React.FC<DashboardCompanionCardProps> = ({
       const prevLevel = pet?.level ?? 1;
       const leveledUp = updatedPet.level > prevLevel;
 
-      if (leveledUp) {
-        const msg = `Thú ảo đã lên Cấp ${updatedPet.level}!`;
-        setStatusFeedback(msg);
-        // The toast and the pose come from LevelUpWatcher once the pet refetches.
-      } else {
+      // The level-up toast and pose come from LevelUpWatcher once the pet refetches.
+      if (!leveledUp) {
         setIsJustFed(true);
-        const msg = `Đã cho thú ảo ăn thành công!`;
-        setStatusFeedback(msg);
-        toast.success(msg);
         setTimeout(() => setIsJustFed(false), 4000);
       }
+      // The pet answers in the card instead of a toast.
+      const replyText = announceFeedReply({
+        petName: speciesInfo.speciesName || petDisplayName,
+        before: pet,
+        after: updatedPet,
+        balanceBefore: userBalance,
+      });
+      setStatusFeedback(leveledUp ? `Thú ảo đã lên Cấp ${updatedPet.level}! ${replyText}` : replyText);
     },
     onError: (err: any) => {
       const failure = handleFeedFailure(err, userBalance);
@@ -271,7 +274,7 @@ export const DashboardCompanionCard: React.FC<DashboardCompanionCardProps> = ({
             </div>
           </div>
 
-          <PetHungerLine satietyState={pet.satietyState} balance={userBalance} feedCost={feedCost} />
+          <PetSpeechLine satietyState={pet.satietyState} balance={userBalance} feedCost={feedCost} />
 
           {/* Health & Happiness & Satiety Progress Meters */}
           <div className="space-y-2.5 bg-slate-50/50 dark:bg-slate-900/80 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800">

@@ -12,6 +12,7 @@ import { ArrowLeft, RefreshCw, Award, Heart, Zap, AlertCircle, Loader2 } from "l
 import axiosClient from "@/lib/api/axiosClient";
 import { useAuthStore } from "@/stores/authStore";
 import { canFeedPet, handleFeedFailure, lockedSpeciesIds } from "@/modules/pet/petLogic";
+import { announceFeedReply } from "@/modules/pet/petFeedReply";
 import { getApiErrorMessage } from "@/lib/utils/apiError";
 import { useLevelUpStore } from "@/stores/levelUpStore";
 
@@ -72,21 +73,19 @@ export default function PetPage() {
       const prevLevel = pet?.level ?? 1;
       const leveledUp = updatedPet.level > prevLevel;
 
-      if (leveledUp) {
-        const msg = `Thú ảo đã lên Cấp ${updatedPet.level}!`;
-        setStatusMessage(msg);
-        // The toast and the pose come from LevelUpWatcher once the pet refetches.
-      } else {
+      // The level-up toast and pose come from LevelUpWatcher once the pet refetches.
+      if (!leveledUp) {
         setIsJustFed(true);
-        const expReward = updatedPet.feedExpReward ?? 0;
-        const msg =
-          expReward > 0
-            ? `Thú ảo đã được cho ăn! (+${expReward} EXP)`
-            : `Thú ảo đã được cho ăn no nê!`;
-        setStatusMessage(msg);
-        toast.success(msg);
         setTimeout(() => setIsJustFed(false), 4000);
       }
+      // The pet answers on its stage instead of a toast (it also says the EXP).
+      const replyText = announceFeedReply({
+        petName: currentSpecies.speciesName,
+        before: pet,
+        after: updatedPet,
+        balanceBefore: banhRanBalance,
+      });
+      setStatusMessage(leveledUp ? `Thú ảo đã lên Cấp ${updatedPet.level}! ${replyText}` : replyText);
     },
     onError: (err: any) => {
       const failure = handleFeedFailure(err, banhRanBalance);
