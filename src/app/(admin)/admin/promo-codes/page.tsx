@@ -120,7 +120,7 @@ export default function PromoCodesPage() {
             <input className={INPUT} inputMode="numeric" maxLength={6} value={draft.maxRedemptions} onChange={(e) => set("maxRedemptions")(digitsOnly(e.target.value))} placeholder="Không giới hạn" />
           </label>
           <label className="text-sm font-medium text-slate-700 sm:col-span-2 lg:col-span-4">
-            Ghi chú
+            Mô tả
             <input className={INPUT} value={draft.note} onChange={(e) => set("note")(e.target.value)} maxLength={200} />
           </label>
           <div className="flex items-end lg:col-span-2">
@@ -186,7 +186,7 @@ export default function PromoCodesPage() {
                   <th className={`${TH} pl-5`}>Mã</th>
                   <th className={TH}>Giảm</th>
                   <th className={TH}>Gói</th>
-                  <th className={TH}>{source === "WINBACK" ? "Học viên" : "Ghi chú"}</th>
+                  <th className={TH}>{source === "WINBACK" ? "Học viên" : "Mô tả"}</th>
                   <th className={TH}>Hết hạn</th>
                   <th className={`${TH} text-right`}>Đã dùng</th>
                   <th className={`${TH} text-right`}>Đã giảm</th>
