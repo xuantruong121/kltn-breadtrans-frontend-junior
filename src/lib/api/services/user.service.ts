@@ -57,12 +57,20 @@ export interface LearningActivity {
   /** Practice quiz behind the row (Listening, Reading, Writing), if any. */
   quizId?: number | null;
   occurredAt: string;
+  /** The learner day (turns at 00:01, Vietnam time) the row belongs to; the server sets it. */
+  dayKey?: string;
 }
 
 export interface LearningHistoryResponse {
+  /** The rows of one page. A page holds whole learner days. */
   activities: LearningActivity[];
+  pagination: { page: number; pageCount: number; totalRows: number };
+  /** Rows per learner day for the last 7 days, oldest first, counted over all rows. */
+  weekly: Array<{ dayKey: string; count: number }>;
   summary: {
     completedCount: number;
+    /** The newest learner day with a row, whatever page was asked for. */
+    latestActivityDayKey: string | null;
     streakCount: number;
     latestDiagnostic: {
       level: string;
@@ -226,10 +234,10 @@ export const userService = {
     return await axiosClient.get("/users/me/daily-practice");
   },
 
-  getLearningHistory: async (type?: string): Promise<LearningHistoryResponse> =>
-    axiosClient.get(
-      `/users/learning-history${type && type !== "ALL" ? `?type=${encodeURIComponent(type)}` : ""}`,
-    ),
+  getLearningHistory: async (page = 1, type?: string): Promise<LearningHistoryResponse> =>
+    axiosClient.get("/users/learning-history", {
+      params: { page, ...(type && type !== "ALL" ? { type } : {}) },
+    }),
 
   getShippingProfile: async (): Promise<UserShippingProfile> => {
     return await axiosClient.get("/users/shipping-profile");

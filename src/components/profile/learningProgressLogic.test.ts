@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import {
-  computeWeeklyActivity,
+  buildWeeklyActivity,
   groupRecentActivities,
   getSkillDisplayMetrics,
   getLearnerMilestones,
@@ -21,65 +21,43 @@ test("formatFriendlyDate handles today, yesterday, and formatted dates", () => {
   assert.equal(formatFriendlyDate(""), "Chưa học");
 });
 
-test("computeWeeklyActivity creates 7 days and correctly tallies active days", () => {
-  const ref = new Date("2026-10-22T10:00:00Z");
-  const activities: LearningActivity[] = [
-    {
-      id: 1,
-      type: "VOCAB",
-      title: "Học từ vựng",
-      detail: "Apple",
-      score: 100,
-      durationSec: 30,
-      occurredAt: "2026-10-22T08:00:00Z",
-    },
-    {
-      id: 2,
-      type: "VOCAB",
-      title: "Học từ vựng",
-      detail: "Banana",
-      score: 100,
-      durationSec: 30,
-      occurredAt: "2026-10-22T09:00:00Z",
-    },
-    {
-      id: 3,
-      type: "LISTENING",
-      title: "Luyện nghe",
-      detail: "Part 1",
-      score: 80,
-      durationSec: 120,
-      occurredAt: "2026-10-20T14:00:00Z",
-    },
-  ];
+const WEEK = [
+  { dayKey: "2026-10-16", count: 0 },
+  { dayKey: "2026-10-17", count: 0 },
+  { dayKey: "2026-10-18", count: 0 },
+  { dayKey: "2026-10-19", count: 0 },
+  { dayKey: "2026-10-20", count: 1 },
+  { dayKey: "2026-10-21", count: 0 },
+  { dayKey: "2026-10-22", count: 2 },
+];
 
-  const weekly = computeWeeklyActivity(activities, ref);
+test("buildWeeklyActivity builds 7 days from the server's counts and tallies active days", () => {
+  const weekly = buildWeeklyActivity(WEEK);
   assert.equal(weekly.days.length, 7);
   assert.equal(weekly.activeDaysCount, 2); // 2026-10-20 and 2026-10-22
   assert.equal(weekly.totalActivitiesThisWeek, 3);
   assert.equal(weekly.days[6].count, 2); // today (Oct 22)
   assert.equal(weekly.days[6].isActive, true);
+  assert.equal(weekly.days[5].isActive, false);
+  assert.equal(weekly.days[5].percentage, 6);
+  assert.equal(weekly.days[6].percentage, 100);
 });
 
-test("computeWeeklyActivity uses the application Vietnam timezone at the day boundary", () => {
-  const weekly = computeWeeklyActivity(
-    [
-      {
-        id: 4,
-        type: "LISTENING_PRACTICE_COMPLETED",
-        title: "Listening",
-        detail: null,
-        score: 80,
-        durationSec: 60,
-        // 00:30 on 22/10 in Vietnam, not 21/10.
-        occurredAt: "2026-10-21T17:30:00.000Z",
-      },
-    ],
-    new Date("2026-10-22T10:00:00.000Z"),
+test("buildWeeklyActivity labels each day with the weekday of its own date", () => {
+  const weekly = buildWeeklyActivity(WEEK);
+  // 22/10/2026 is a Thursday, 16/10/2026 a Friday.
+  assert.deepEqual(
+    weekly.days.map((d) => d.dayLabel),
+    ["T6", "T7", "CN", "T2", "T3", "T4", "T5"],
   );
+});
 
-  assert.equal(weekly.days[6].dateStr, "2026-10-22");
-  assert.equal(weekly.days[6].count, 1);
+test("buildWeeklyActivity counts what the server counted, however many rows that is", () => {
+  // The old strip counted the rows of one page (at most 50); the server counts them all.
+  const weekly = buildWeeklyActivity([...WEEK.slice(0, 6), { dayKey: "2026-10-22", count: 180 }]);
+  assert.equal(weekly.days[6].count, 180);
+  assert.equal(weekly.totalActivitiesThisWeek, 181);
+  assert.deepEqual(buildWeeklyActivity([]).days, []);
 });
 
 test("groupRecentActivities groups same-day vocab entries and hides technical names", () => {
@@ -365,4 +343,50 @@ test("groupRecentActivities shows the catalog's Vietnamese title for a practice 
   ]);
   assert.equal(grouped[0].subject, "Nghe chép: du lịch và chỉ đường");
   assert.equal(grouped[1].subject, "Viết email công việc · Câu 2/5");
+});
+
+test("groupRecentActivities groups by the server's learner day, not by the UTC date of the stamp", () => {
+  const vocab = (id: number, occurredAt: string, dayKey?: string): LearningActivity => ({
+    id,
+    type: "VOCAB",
+    title: "Học từ vựng",
+    detail: "word",
+    score: null,
+    durationSec: null,
+    occurredAt,
+    dayKey,
+  });
+  // 00:00:30 on 28/11 in Vietnam is still learner day 27/11: the same day as the 22:00 row.
+  const sameLearnerDay = groupRecentActivities([
+    vocab(2, "2026-11-27T17:00:30.000Z", "2026-11-27"),
+    vocab(1, "2026-11-27T15:00:00.000Z", "2026-11-27"),
+  ]);
+  assert.equal(sameLearnerDay.length, 1);
+  assert.equal(sameLearnerDay[0].count, 2);
+  // Two rows on the same UTC date but in different learner days stay apart.
+  const differentLearnerDay = groupRecentActivities([
+    vocab(4, "2026-11-27T17:30:00.000Z", "2026-11-28"),
+    vocab(3, "2026-11-27T10:00:00.000Z", "2026-11-27"),
+  ]);
+  assert.equal(differentLearnerDay.length, 2);
+});
+
+test("groupRecentActivities never merges rows of different learner days that a page holds", () => {
+  const rows: LearningActivity[] = [28, 27, 26].flatMap((day, di) =>
+    [1, 2].map((n) => ({
+      id: di * 10 + n,
+      type: "VOCAB",
+      title: "Học từ vựng",
+      detail: "w",
+      score: null,
+      durationSec: null,
+      occurredAt: `2026-11-${day}T0${n}:00:00.000Z`,
+      dayKey: `2026-11-${day}`,
+    })),
+  );
+  const grouped = groupRecentActivities(rows);
+  assert.deepEqual(
+    grouped.map((g) => g.count),
+    [2, 2, 2],
+  );
 });
