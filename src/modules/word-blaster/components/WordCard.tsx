@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { fillHint, type ClientBlock } from "../blasterLogic";
+import { fillHint, hintLabel, type ClientBlock } from "../blasterLogic";
 import { letters } from "../typing";
 import { HARD_WORD_LABEL } from "../../arena/hardWords";
 
@@ -109,15 +109,17 @@ export function WordCard({
   );
 }
 
-/** One underscore per letter of the answer; the locked card fills them in as you type. */
+/**
+ * One cell per letter of the answer, the first letter of each word already in
+ * place (owner 2026-11-29); the locked card fills the rest in as you type.
+ */
 function HintCells({ hint, typed, kind }: { hint: string; typed: string; kind: ClientBlock["kind"] }) {
-  const count = hint.replace(/ /g, "").length;
   const words = fillHint(hint, typed);
   const starts = words.map((_, w) => words.slice(0, w).reduce((sum, word) => sum + word.length, 0));
   return (
     <p
       className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1.5 font-mono text-base font-bold"
-      aria-label={kind === "en_to_vi" ? `Nghĩa có ${count} chữ cái` : `Từ có ${count} chữ cái`}
+      aria-label={hintLabel(kind, hint)}
     >
       {words.map((word, w) => (
         <span key={w} className="inline-flex gap-[3px]">
@@ -127,10 +129,14 @@ function HintCells({ hint, typed, kind }: { hint: string; typed: string; kind: C
                 key={i}
                 data-letter={starts[w] + i}
                 className={`inline-block w-[0.85em] border-b-2 text-center leading-6 transition-colors duration-75 ${
-                  c.filled ? "border-amber-300 text-amber-200 [text-shadow:0_0_10px_rgba(251,191,36,0.7)]" : "border-white/55 text-transparent"
+                  c.filled
+                    ? "border-amber-300 text-amber-200 [text-shadow:0_0_10px_rgba(251,191,36,0.7)]"
+                    : c.given
+                      ? "border-white/70 text-white"
+                      : "border-white/55 text-transparent"
                 }`}
               >
-                {c.filled ? c.char : " "}
+                {c.filled || c.given ? c.char : " "}
               </span>
             );
           })}

@@ -23,8 +23,8 @@ export const LIVES = 3;
 export const MODES: { id: ClientBlock["kind"]; name: string; line: string; sample: string }[] = [
   { id: "copy", name: "Gõ lại từ", line: "Khối hiện từ tiếng Anh, gõ lại đúng chính tả.", sample: "negotiate" },
   { id: "missing", name: "Điền chữ thiếu", line: "Từ bị ẩn vài chữ cái, gõ cả từ.", sample: "neg_ti_te" },
-  { id: "vi_to_en", name: "Nghĩa → từ", line: "Khối hiện nghĩa tiếng Việt, gõ từ tiếng Anh theo số gạch chân.", sample: "đàm phán / _________" },
-  { id: "en_to_vi", name: "Từ → nghĩa", line: "Khối hiện từ tiếng Anh, gõ nghĩa theo số gạch chân.", sample: "negotiate / ___ ____" },
+  { id: "vi_to_en", name: "Nghĩa → từ", line: "Khối hiện nghĩa tiếng Việt, gõ từ tiếng Anh theo số gạch chân và chữ cái đầu.", sample: "đàm phán / n________" },
+  { id: "en_to_vi", name: "Từ → nghĩa", line: "Khối hiện từ tiếng Anh, gõ nghĩa theo số gạch chân và chữ cái đầu mỗi từ.", sample: "negotiate / đ__ p___" },
 ];
 
 export const KIND_LABEL: Record<ClientBlock["kind"], string> = {
@@ -102,15 +102,56 @@ export function fitsHint(hint: string, typed: string): boolean {
   return have.every((w, i) => [...w].length <= want[i]);
 }
 
+/** The hint's words as written: "đ__ p___" → ["đ__", "p___"]. */
+function hintWordList(hint: string): string[] {
+  return hint.split(" ").filter(Boolean);
+}
+
+/** A letter without its Vietnamese marks, lower case, "đ" as "d": how the server reads an answer. */
+function plainLetter(c: string): string {
+  return c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
+}
+
 /**
  * The hint with the typed letters in place, word by word, for the block the
- * cannon aims at: "dam ph" over "___ ____" → d a m · p h _ _.
+ * cannon aims at: "dam ph" over "___ ____" → d a m · p h _ _. A letter the
+ * hint gives (the first of each word, owner 2026-11-29) shows as `given`
+ * until the typed letter takes its place; the old all-"_" hints give none.
  */
-export function fillHint(hint: string, typed: string): { char: string; filled: boolean }[][] {
+export function fillHint(hint: string, typed: string): { char: string; filled: boolean; given: boolean }[][] {
   const have = typedWords(typed);
-  return hintWords(hint).map((length, i) => {
+  return hintWordList(hint).map((word, i) => {
     const letters = [...(have[i] ?? "")];
-    return Array.from({ length }, (_, j) => (letters[j] ? { char: letters[j], filled: true } : { char: "_", filled: false }));
+    return [...word].map((shown, j) => {
+      if (letters[j]) return { char: letters[j], filled: true, given: false };
+      if (shown !== "_") return { char: shown, filled: false, given: true };
+      return { char: "_", filled: false, given: false };
+    });
+  });
+}
+
+/** What a screen reader says of a hint: "Từ có 9 chữ cái, bắt đầu bằng n". */
+export function hintLabel(kind: ClientBlock["kind"], hint: string): string {
+  const words = hintWordList(hint);
+  const count = hint.replace(/ /g, "").length;
+  const subject = kind === "en_to_vi" ? "Nghĩa" : "Từ";
+  const firsts = words.map((w) => [...w][0]).filter((c): c is string => Boolean(c) && c !== "_");
+  if (firsts.length === 0) return `${subject} có ${count} chữ cái`;
+  return words.length === 1
+    ? `${subject} có ${count} chữ cái, bắt đầu bằng ${firsts[0]}`
+    : `${subject} có ${count} chữ cái, các từ bắt đầu bằng ${firsts.join(", ")}`;
+}
+
+/**
+ * Do the first letters typed so far match the letters the hint gives? Marks and
+ * case are ignored, "đ" counts as "d". True when the hint gives none (the old
+ * all-"_" form), so it only ever prefers a block, never refuses a letter.
+ */
+export function firstLettersFit(hint: string, typed: string): boolean {
+  const want = hintWordList(hint);
+  return typedWords(typed).every((word, i) => {
+    const given = [...(want[i] ?? "")][0];
+    return !given || given === "_" || plainLetter(given) === plainLetter([...word][0] ?? "");
   });
 }
 
@@ -125,12 +166,14 @@ export function aimTarget(live: ClientBlock[], typed: string): ClientBlock | nul
   const text = typed.trim().toLowerCase();
   const byLanding = [...live].sort((a, b) => landsAt(a) - landsAt(b));
   if (text) {
-    const fit = byLanding.find(
+    const fits = byLanding.filter(
       (b) =>
         (b.kind === "copy" && b.prompt.toLowerCase().startsWith(text)) ||
         (b.kind === "missing" && fitsPattern(b.prompt, text)) ||
-        (b.kind === "en_to_vi" && Boolean(b.hint) && fitsHint(b.hint!, typed)),
+        ((b.kind === "en_to_vi" || b.kind === "vi_to_en") && Boolean(b.hint) && fitsHint(b.hint!, typed)),
     );
+    // Of the blocks that fit, the one whose given first letters match comes first.
+    const fit = fits.find((b) => !b.hint || firstLettersFit(b.hint, typed)) ?? fits[0];
     if (fit) return fit;
   }
   return byLanding[0];
