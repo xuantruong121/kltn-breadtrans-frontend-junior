@@ -23,11 +23,11 @@ import {
 } from "@/lib/admin/promoCodes";
 
 const KEY = ["admin", "promo-codes"] as const;
-const TH = "px-4 py-3";
+const TH = "px-3 py-3";
 const INPUT =
   "mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-400/30 disabled:bg-slate-100 disabled:text-slate-600 read-only:bg-slate-100 read-only:text-slate-600";
 const ROW_BUTTON =
-  "rounded-lg border px-3 py-1.5 text-xs font-semibold disabled:cursor-wait";
+  "whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold disabled:cursor-wait";
 
 const dateText = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—";
@@ -291,10 +291,10 @@ export default function PromoCodesPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
                 <tr className="whitespace-nowrap border-b border-slate-200 bg-slate-100/75 text-xs font-bold uppercase tracking-wider text-slate-700">
-                  <th className={`${TH} pl-5`}>Mã</th>
+                  <th className={`${TH} pl-4`}>Mã</th>
                   <th className={TH}>Giảm</th>
                   <th className={TH}>Gói</th>
                   <th className={TH}>{source === "WINBACK" ? "Học viên" : "Mô tả"}</th>
@@ -302,7 +302,7 @@ export default function PromoCodesPage() {
                   <th className={`${TH} text-right`}>Đã dùng</th>
                   <th className={`${TH} text-right`}>Đã giảm</th>
                   <th className={TH}>Trạng thái</th>
-                  <th className={`${TH} pr-5 text-right`}>Thao tác</th>
+                  <th className={`${TH} pr-4 text-right`}>Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -318,10 +318,10 @@ export default function PromoCodesPage() {
                     const actions = promoRowActions(row);
                     return (
                       <tr key={row.id} className={editing?.id === row.id ? "bg-slate-50" : undefined}>
-                        <td className={`${TH} pl-5 font-mono font-semibold text-slate-900`}>{row.code}</td>
+                        <td className={`${TH} pl-4 font-mono font-semibold text-slate-900`}>{row.code}</td>
                         <td className={`${TH} tabular-nums`}>{row.percentOff}%</td>
                         <td className={TH}>{row.planCodes.length ? row.planCodes.join(", ") : "Mọi gói"}</td>
-                        <td className={`${TH} max-w-56 truncate`}>{source === "WINBACK" ? row.ownerEmail : row.note ?? "—"}</td>
+                        <td className={`${TH} max-w-36 truncate`}>{source === "WINBACK" ? row.ownerEmail : row.note ?? "—"}</td>
                         <td className={`${TH} whitespace-nowrap`}>{dateText(row.validTo)}</td>
                         <td className={`${TH} text-right tabular-nums`}>
                           {row.redemptions}
@@ -333,8 +333,8 @@ export default function PromoCodesPage() {
                             {status}
                           </span>
                         </td>
-                        <td className={`${TH} pr-5`}>
-                          <div className="flex justify-end gap-2">
+                        <td className={`${TH} pr-4`}>
+                          <div className="flex justify-end gap-1.5">
                             {actions.includes("edit") && (
                               <button
                                 type="button"
