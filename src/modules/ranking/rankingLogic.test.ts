@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { METRICS, emptyPlace, formatValue, hasPeriods, initials, leagueLine, timeAgo, valueHeading } from "./rankingLogic.ts";
+import { METRICS, emptyPlace, formatValue, hasPeriods, initials, leagueLine, podiumStyle, timeAgo, valueHeading } from "./rankingLogic.ts";
 
 describe("values", () => {
   test("each metric reads its own way", () => {
@@ -70,5 +70,34 @@ describe("leagueLine", () => {
     assert.equal(emptyPlace("time", "week"), "Chưa học tuần này");
     assert.equal(emptyPlace("time", "month"), "Chưa học tháng này");
     assert.equal(emptyPlace("time", "all"), "Chưa có thời gian học");
+  });
+});
+
+describe("podiumStyle", () => {
+  test("each place has its own word, size and medal colour", () => {
+    const first = podiumStyle(1);
+    const second = podiumStyle(2);
+    const third = podiumStyle(3);
+
+    assert.equal(first.word, "Hạng nhất");
+    assert.equal(second.word, "Hạng nhì");
+    assert.equal(third.word, "Hạng ba");
+
+    assert.ok(first.avatar > second.avatar);
+    assert.ok(first.avatar > third.avatar);
+    assert.equal(second.avatar, third.avatar);
+
+    assert.equal(new Set([first.medalFill, second.medalFill, third.medalFill]).size, 3);
+  });
+
+  test("the plinth is highest for first place and lowest for third", () => {
+    const first = podiumStyle(1);
+    const second = podiumStyle(2);
+    const third = podiumStyle(3);
+
+    assert.match(first.plinth, /^h-16 /);
+    assert.match(second.plinth, /^h-12 /);
+    assert.match(third.plinth, /^h-9 /);
+    assert.equal(new Set([first.plinth, second.plinth, third.plinth]).size, 3);
   });
 });

@@ -98,7 +98,7 @@ export interface RankingResponse {
   period: RankingPeriod;
   entries: RankingEntry[];
   total: number;
-  me: { rank: number | null; value: number; level: number; tier: string; league: LeagueStanding | null } | null;
+  me: { rank: number | null; value: number; level: number; tier: string; league: LeagueStanding | null; record?: number } | null;
 }
 
 export type HallOfFameEntry = {

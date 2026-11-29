@@ -2,13 +2,14 @@
 
 import React, { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Crown } from "lucide-react";
 import { AvatarImage } from "@/components/ui/AvatarImage";
 import { BadgeGlyph } from "@/components/ui/BadgeGlyph";
 import { resolveAvatarFrame, resolveUserBadge } from "@/lib/avatar/avatarCustomizationLogic";
 import type { Cosmetics } from "@/lib/avatar/cosmetics";
 import type { RankingEntry, RankingResponse } from "@/lib/api/services/gamification.service";
-import { METRICS, PERIODS, emptyPlace, formatValue, hasPeriods, initials, leagueLine, valueHeading, type RankingMetric, type RankingPeriod } from "../rankingLogic";
+import { PodiumMedal } from "./PodiumMedal";
+import { METRICS, PERIODS, emptyPlace, formatValue, hasPeriods, initials, leagueLine, podiumStyle, valueHeading, type PodiumPlace as Place, type RankingMetric, type RankingPeriod } from "../rankingLogic";
 
 const TIER_TONE: Record<string, string> = {
   Đồng: "bg-orange-50 text-orange-800 ring-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:ring-orange-900",
@@ -103,28 +104,41 @@ function Segmented<T extends string>({ items, value, onChange, label, size = "md
   );
 }
 
-const MEDAL = {
-  1: { ring: "ring-4 ring-amber-400", badge: "bg-amber-400 text-amber-950", size: 104 },
-  2: { ring: "ring-4 ring-slate-300 dark:ring-slate-500", badge: "bg-slate-300 text-slate-900", size: 80 },
-  3: { ring: "ring-4 ring-orange-300 dark:ring-orange-700", badge: "bg-orange-400 text-orange-950", size: 80 },
-} as const;
-
-function PodiumPlace({ entry, metric, place }: { entry: RankingEntry; metric: RankingMetric; place: 1 | 2 | 3 }) {
+/**
+ * One place on the podium (owner 2026-11-29): the learner, a medal at the corner
+ * of the picture, a crown for first place, and a plinth whose height and number
+ * say the place. Second place stands left of first, third on the right.
+ */
+function PodiumPlace({ entry, metric, place }: { entry: RankingEntry; metric: RankingMetric; place: Place }) {
   const reduce = Boolean(useReducedMotion());
-  const m = MEDAL[place];
+  const style = podiumStyle(place);
   return (
     <motion.div
+      data-podium-place={place}
       initial={reduce ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: place === 1 ? 0 : place === 2 ? 0.1 : 0.2, type: "spring", stiffness: 240, damping: 22 }}
-      className={`flex min-w-0 flex-1 flex-col items-center text-center ${place === 1 ? "order-2 -mt-4" : place === 2 ? "order-1 mt-6" : "order-3 mt-6"}`}
+      className={`flex min-w-0 flex-1 flex-col items-center text-center ${place === 1 ? "order-2" : place === 2 ? "order-1" : "order-3"}`}
     >
       <div className="relative">
-        <PersonAvatar name={entry.displayName} url={entry.avatarUrl} size={m.size} ring={m.ring} frame={entry.avatarFrame} badge={entry.badgeKey} />
-        <span className={`absolute -bottom-2 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full text-sm font-extrabold shadow-sm ${m.badge}`}>{place}</span>
+        {place === 1 && (
+          <Crown size={30} strokeWidth={2} className="absolute -top-8 left-1/2 -translate-x-1/2 fill-amber-300 text-amber-600" aria-hidden="true" />
+        )}
+        <PersonAvatar name={entry.displayName} url={entry.avatarUrl} size={style.avatar} ring={style.ring} frame={entry.avatarFrame} badge={entry.badgeKey} />
+        <PodiumMedal place={place} className="absolute -bottom-1 -right-2 z-40" />
       </div>
-      <p className={`mt-4 w-full truncate font-bold text-slate-900 dark:text-slate-100 ${place === 1 ? "text-lg" : "text-sm"}`}>{entry.displayName}</p>
-      <p className={`font-extrabold tabular-nums ${place === 1 ? "text-xl text-amber-600 dark:text-amber-400" : "text-sm text-slate-700 dark:text-slate-300"}`}>{formatValue(metric, entry.value)}</p>
+      <p className={`mt-3 w-full truncate font-bold text-slate-900 dark:text-slate-100 ${place === 1 ? "text-lg" : "text-sm"}`}>{entry.displayName}</p>
+      <p className={`font-extrabold tabular-nums ${style.value}`}>{formatValue(metric, entry.value)}</p>
+      <div
+        data-podium-plinth={place}
+        role="img"
+        aria-label={style.word}
+        className={`mt-3 flex w-full items-center justify-center rounded-t-xl border border-b-0 ${style.plinth}`}
+      >
+        <span aria-hidden="true" className="text-3xl font-black tabular-nums sm:text-4xl">
+          {place}
+        </span>
+      </div>
     </motion.div>
   );
 }
@@ -169,13 +183,13 @@ export function RankingBoard({
         {hasPeriods(metric) && <Segmented items={PERIODS} value={period} onChange={(p) => { onPeriod(p); setExpanded(false); }} label="Kỳ xếp hạng" size="sm" />}
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white px-4 pb-6 pt-10 dark:border-slate-800 dark:bg-slate-900 sm:px-8">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white px-4 pb-0 pt-12 dark:border-slate-800 dark:bg-slate-900 sm:px-8">
         {isLoading ? (
           <div className="mx-auto h-40 max-w-md animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" aria-hidden="true" />
         ) : top.length === 0 ? (
           <p className="py-10 text-center text-sm text-slate-700 dark:text-slate-300">Chưa có ai trên bảng này. Hãy là người đầu tiên!</p>
         ) : (
-          <div className="flex items-start justify-center gap-3 sm:gap-8">
+          <div className="flex items-end justify-center gap-3 sm:gap-6">
             {top.map((e) => (
               <PodiumPlace key={e.userId} entry={e} metric={metric} place={e.rank as 1 | 2 | 3} />
             ))}
@@ -254,6 +268,9 @@ export function RankingBoard({
                 {me?.rank ? `Hạng ${me.rank} trên ${data?.total.toLocaleString("vi-VN")} học viên` : emptyPlace(metric, period)} · {myName}
               </p>
               {me && leagueLine(me.league) && <p className="break-words text-xs text-emerald-900 dark:text-emerald-200">{leagueLine(me.league)}</p>}
+              {metric === "streak" && me?.record !== undefined && me.record > 0 && (
+                <p className="text-xs text-emerald-900 dark:text-emerald-200">Kỷ lục chuỗi: {me.record.toLocaleString("vi-VN")} ngày</p>
+              )}
             </div>
             <div className="text-right">
               <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Cấp {me?.level ?? 1}</p>
