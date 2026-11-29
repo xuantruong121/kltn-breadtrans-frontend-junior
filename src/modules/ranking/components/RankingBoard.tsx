@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, Crown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { AvatarImage } from "@/components/ui/AvatarImage";
 import { BadgeGlyph } from "@/components/ui/BadgeGlyph";
 import { resolveAvatarFrame, resolveUserBadge } from "@/lib/avatar/avatarCustomizationLogic";
@@ -120,7 +120,6 @@ function PodiumPlace({ entry, metric, place }: { entry: RankingEntry; metric: Ra
       className={`flex min-w-0 flex-1 flex-col items-center text-center ${place === 1 ? "order-2 -mt-4" : place === 2 ? "order-1 mt-6" : "order-3 mt-6"}`}
     >
       <div className="relative">
-        {place === 1 && <Crown size={26} strokeWidth={2.25} className="absolute -top-7 left-1/2 -translate-x-1/2 fill-amber-300 text-amber-500" aria-hidden="true" />}
         <PersonAvatar name={entry.displayName} url={entry.avatarUrl} size={m.size} ring={m.ring} frame={entry.avatarFrame} badge={entry.badgeKey} />
         <span className={`absolute -bottom-2 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full text-sm font-extrabold shadow-sm ${m.badge}`}>{place}</span>
       </div>
@@ -230,7 +229,7 @@ export function RankingBoard({
         </div>
       )}
 
-      <div className="flex items-center gap-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-950/30 sm:px-6">
+      <div className="flex items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-950/30 sm:px-6">
         {isGuest ? (
           <>
             <p className="flex-1 text-sm text-emerald-900 dark:text-emerald-200">Đăng nhập để xem vị trí của bạn trên bảng xếp hạng.</p>
@@ -249,7 +248,7 @@ export function RankingBoard({
               badge={myCosmetics.badgeKey}
             />
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Vị trí của bạn</p>
+              <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">Vị trí của bạn</p>
               {/* Wraps instead of ending in "…" (owner 2026-11-26: the league line was cut). */}
               <p className="break-words text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {me?.rank ? `Hạng ${me.rank} trên ${data?.total.toLocaleString("vi-VN")} học viên` : emptyPlace(metric, period)} · {myName}
