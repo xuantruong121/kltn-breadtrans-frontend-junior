@@ -23,7 +23,6 @@ import {
   Target,
   TrendingUp,
   X,
-  Zap,
 } from "lucide-react";
 import { BreadCoinIcon } from "@/components/ui/BreadCoinIcon";
 import { StreakShieldIcon } from "@/components/ui/StreakShieldIcon";
@@ -47,7 +46,7 @@ import { MistakesDashboardCard } from "@/components/mistakes/MistakesDashboardCa
 import { TodayPlanCard } from "@/components/learning-path/TodayPlanCard";
 import { WeekPlanCard } from "@/components/learning-path/WeekPlanCard";
 import { learningPathService } from "@/lib/api/services/learningPath.service";
-import { ONBOARDING_SKIPPED_KEY, shouldOpenOnboarding } from "@/lib/learning-path/onboarding";
+import { needsLevelChoice, ONBOARDING_SKIPPED_KEY, shouldOpenOnboarding } from "@/lib/learning-path/onboarding";
 import { useRouter } from "next/navigation";
 import { DashboardCompanionCard } from "@/modules/pet/components/DashboardCompanionCard";
 import { PlanExpiryBanner } from "@/modules/subscription/components/PlanExpiryBanner";
@@ -114,78 +113,6 @@ function getQuestProgressText(item: TodayQuestItem): string {
     return `${current}/${target} bài`;
   }
   return `${current}/${target}`;
-}
-
-function getQuestCategoryMeta(type?: string) {
-  const upper = (type || "").toUpperCase();
-  switch (upper) {
-    case "LEARN_VOCAB":
-    case "DO_VOCAB":
-      return {
-        label: "Từ vựng",
-        badgeClass: "bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 border-amber-200 dark:border-amber-800",
-        btnClass: "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/20",
-        progressFill: "bg-amber-500",
-        icon: BookOpen,
-      };
-    case "DO_LISTENING":
-      return {
-        label: "Luyện nghe",
-        badgeClass: "bg-blue-100 dark:bg-blue-950/70 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-        btnClass: "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20",
-        progressFill: "bg-blue-500",
-        icon: Headphones,
-      };
-    case "DO_READING":
-      return {
-        label: "Đọc hiểu",
-        badgeClass: "bg-blue-100 dark:bg-blue-950/70 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-        btnClass: "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20",
-        progressFill: "bg-blue-500",
-        icon: BookOpen,
-      };
-    case "DO_WRITING":
-      return {
-        label: "Luyện viết",
-        badgeClass: "bg-blue-100 dark:bg-blue-950/70 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-        btnClass: "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20",
-        progressFill: "bg-blue-500",
-        icon: PenTool,
-      };
-    case "PERFECT_QUIZ":
-      return {
-        label: "Làm đúng 100%",
-        badgeClass: "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
-        btnClass: "bg-emerald-700 hover:bg-emerald-800 text-white shadow-emerald-600/20",
-        progressFill: "bg-emerald-500",
-        icon: Target,
-      };
-    case "COMPLETE_QUIZ":
-      return {
-        label: "Luyện kỹ năng",
-        badgeClass: "bg-blue-100 dark:bg-blue-950/70 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-        btnClass: "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20",
-        progressFill: "bg-blue-500",
-        icon: CheckCircle2,
-      };
-    case "DO_SPEAKING":
-    case "PRACTICE_SPEAKING":
-      return {
-        label: upper === "PRACTICE_SPEAKING" ? "Phát âm" : "Luyện nói",
-        badgeClass: "bg-teal-100 dark:bg-teal-950/70 text-teal-900 dark:text-teal-300 border-teal-200 dark:border-teal-800",
-        btnClass: "bg-teal-700 hover:bg-teal-800 text-white shadow-teal-600/20",
-        progressFill: "bg-teal-500",
-        icon: Mic,
-      };
-    default:
-      return {
-        label: "Bài học",
-        badgeClass: "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
-        btnClass: "bg-emerald-700 hover:bg-emerald-800 text-white shadow-emerald-600/20",
-        progressFill: "bg-emerald-500",
-        icon: CheckCircle2,
-      };
-  }
 }
 
 // --- MAIN DASHBOARD COMPONENT ---
@@ -407,7 +334,6 @@ export default function DashboardPage() {
   const formatCount = (n: number, unit: string) => `${n.toLocaleString("vi-VN")} ${unit}`;
   const studyDurationText = totals ? formatStudyTime(totals.studySeconds) : "—";
   const questionsPracticedText = totals ? formatCount(totals.questions, "câu") : "—";
-  const vocabLearnedText = totals ? formatCount(totals.vocabMastered, "từ") : "—";
   const xpEarnedText = totals ? formatCount(totals.xp, "XP") : "—";
 
   const shieldCount = stats?.streakFreezes ?? 0;
@@ -453,6 +379,10 @@ export default function DashboardPage() {
 
   const allQuestsCompleted = quests.length > 0 && safeCompleted === safeTotal && safeTotal > 0;
 
+  // The big "choose your level" card is asked first, until a level is chosen; the thin
+  // "Mức luyện tập" strip then sits right above the plan cards (owner 2026-11-29).
+  const levelChosen = Boolean(learnerProfile) && !needsLevelChoice(learnerProfile);
+
   // Consistent Vietnam Timezone Day & Greeting
   const greetingGreeting = useMemo(() => getVietnamGreeting(), []);
   const DAY_LABELS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -462,425 +392,639 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="space-y-8 pb-16 font-['Quicksand',sans-serif]" id="dashboard">
+    <div className="space-y-4 pb-16 font-['Quicksand',sans-serif]" id="dashboard">
       <PlanExpiryBanner />
       {/* ========================================================================= */}
-      {/* 1. STUDENT HERO COMMAND CENTER (BreadTrans Clean Light Visual Language)   */}
+      {/* 1. OVERVIEW: the greeting and "Kết quả học tập" are one card (owner 2026-11-29)   */}
       {/* ========================================================================= */}
-      <section
-        aria-label="Tổng quan học tập sinh viên"
-        className="bg-white dark:bg-slate-900 relative overflow-hidden rounded-3xl border border-amber-200/90 dark:border-amber-900/50 p-6 sm:p-8 shadow-xs text-slate-800 dark:text-slate-200"
-      >
-        {/* Subtle decorative warmth */}
-        <div
-          className="pointer-events-none absolute -right-20 -top-24 size-80 rounded-full bg-amber-400/10 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -left-20 -bottom-24 size-80 rounded-full bg-orange-400/10 blur-3xl"
-          aria-hidden="true"
-        />
+      <div className="overflow-hidden rounded-3xl border border-amber-200/90 bg-white text-slate-800 shadow-xs dark:border-amber-900/50 dark:bg-slate-900 dark:text-slate-200">
+        <section
+          aria-label="Tổng quan học tập sinh viên"
+          className="relative overflow-hidden p-6 sm:p-8"
+        >
+          {/* Subtle decorative warmth */}
+          <div
+            className="pointer-events-none absolute -right-20 -top-24 size-80 rounded-full bg-amber-400/10 blur-3xl"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -left-20 -bottom-24 size-80 rounded-full bg-orange-400/10 blur-3xl"
+            aria-hidden="true"
+          />
 
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          {/* Student Profile Identity */}
-          <div className="flex items-center gap-4 sm:gap-5">
-            <Link
-              href="/hub?tab=account-profile"
-              aria-label="Mở hồ sơ cá nhân"
-              className="group relative flex size-16 sm:size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl ring-2 ring-amber-400/40 border border-amber-300 dark:border-amber-700 bg-amber-100 dark:bg-amber-950 text-2xl sm:text-3xl font-black text-amber-800 dark:text-amber-300 shadow-xs transition-transform hover:scale-105"
-            >
-              {isProfileLoading && !studentAvatar ? (
-                <span className="size-full rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
-              ) : studentAvatar ? (
-                <img src={studentAvatar} alt={studentName || "Avatar"} className="size-full object-cover" />
-              ) : (
-                (studentName ? studentName.charAt(0).toUpperCase() : "H")
-              )}
-              {/* Online presence dot */}
-              <span
-                className="absolute bottom-1 right-1 size-3.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"
-                title="Đang hoạt động"
-                aria-hidden="true"
-              />
-            </Link>
-
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-black uppercase tracking-wider text-amber-900 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-950/60 px-3 py-0.5 rounded-full border border-amber-300/80 dark:border-amber-800/60 shadow-2xs">
-                  {isStatsLoading ? (
-                    <span className="inline-block h-3.5 w-16 rounded bg-slate-200 dark:bg-slate-800 animate-pulse align-middle" />
-                  ) : stats?.tier ? (
-                    `Hạng ${stats.tier}`
-                  ) : (
-                    "Học viên BreadTrans"
-                  )}
-                </span>
-                {diagnosticBadge && (
-                  <span className="text-xs font-bold text-blue-900 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-3 py-0.5 rounded-full border border-blue-200 dark:border-blue-800/60">
-                    {diagnosticBadge}
-                  </span>
+          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            {/* Student Profile Identity */}
+            <div className="flex items-center gap-4 sm:gap-5">
+              <Link
+                href="/hub?tab=account-profile"
+                aria-label="Mở hồ sơ cá nhân"
+                className="group relative flex size-16 sm:size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl ring-2 ring-amber-400/40 border border-amber-300 dark:border-amber-700 bg-amber-100 dark:bg-amber-950 text-2xl sm:text-3xl font-black text-amber-800 dark:text-amber-300 shadow-xs transition-transform hover:scale-105"
+              >
+                {isProfileLoading && !studentAvatar ? (
+                  <span className="size-full rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+                ) : studentAvatar ? (
+                  <img src={studentAvatar} alt={studentName || "Avatar"} className="size-full object-cover" />
+                ) : (
+                  (studentName ? studentName.charAt(0).toUpperCase() : "H")
                 )}
+                {/* Online presence dot */}
+                <span
+                  className="absolute bottom-1 right-1 size-3.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"
+                  title="Đang hoạt động"
+                  aria-hidden="true"
+                />
+              </Link>
+
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-black uppercase tracking-wider text-amber-900 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-950/60 px-3 py-0.5 rounded-full border border-amber-300/80 dark:border-amber-800/60 shadow-2xs">
+                    {isStatsLoading ? (
+                      <span className="inline-block h-3.5 w-16 rounded bg-slate-200 dark:bg-slate-800 animate-pulse align-middle" />
+                    ) : stats?.tier ? (
+                      `Hạng ${stats.tier}`
+                    ) : (
+                      "Học viên BreadTrans"
+                    )}
+                  </span>
+                  {diagnosticBadge && (
+                    <span className="text-xs font-bold text-blue-900 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-3 py-0.5 rounded-full border border-blue-200 dark:border-blue-800/60">
+                      {diagnosticBadge}
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 dark:text-slate-100">
+                  {greetingGreeting},
+                  {isProfileLoading && !studentName ? (
+                    <span className="mt-1 block h-8 w-36 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
+                  ) : (
+                    <span className="block text-amber-800 dark:text-amber-400">{studentName || "Học viên"}!</span>
+                  )}
+                </h1>
+
+                {isProfileError && (
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <span className="text-xs font-semibold text-rose-700 dark:text-rose-400">
+                      Không thể đồng bộ hồ sơ máy chủ.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => refetchProfile()}
+                      className="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 px-3 py-1 rounded-xl border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition cursor-pointer"
+                    >
+                      <RefreshCw size={12} aria-hidden="true" /> Tải lại hồ sơ
+                    </button>
+                  </div>
+                )}
+
+                <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
+                  Luyện Nghe, Nói, Đọc, Viết và theo dõi tiến độ của bạn.
+                </p>
+              </div>
+            </div>
+
+            {/* Quick Metrics & 7-Day Habit Tracker */}
+            <div className="flex flex-col gap-3 sm:items-end">
+              {/* Streak shield (outside, left of the streak tile) + 3 Core Stats Badges */}
+              <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+              {shieldCount > 0 && !isStatsLoading && !isStatsError && (
+                <div
+                  className="flex shrink-0 flex-col items-center gap-0.5"
+                  title={`${shieldCount} khiên giữ chuỗi: lỡ một ngày học, 1 khiên tự được dùng để chuỗi không mất`}
+                >
+                  <StreakShieldIcon count={shieldCount} className="h-9 w-8 sm:h-14 sm:w-[50px]" />
+                  <span className="text-xs font-bold text-blue-800 dark:text-blue-300" aria-hidden="true">
+                    khiên
+                  </span>
+                  <span className="sr-only">{`${shieldCount} khiên giữ chuỗi`}</span>
+                </div>
+              )}
+              <div className="grid flex-1 grid-cols-3 gap-2 sm:flex-none sm:gap-3">
+                {/* Streak */}
+                <div className="rounded-2xl border border-orange-200/90 dark:border-orange-900/50 bg-white/90 dark:bg-slate-900 px-2 py-3 sm:p-3.5 text-center shadow-2xs transition-all hover:border-orange-300 dark:hover:border-orange-700">
+                  <span className="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1">
+                    <Flame size={14} className="text-orange-500 fill-orange-500" />
+                    Chuỗi học
+                  </span>
+                  {isStatsLoading ? (
+                    <span className="inline-block h-6 w-14 rounded bg-slate-200 dark:bg-slate-800 animate-pulse mt-1" />
+                  ) : isStatsError ? (
+                    <span className="text-xs font-bold text-slate-600 mt-1 block dark:text-slate-400">Không khả dụng</span>
+                  ) : (
+                    <strong className="mt-1 block text-base sm:text-xl font-black text-orange-700 dark:text-orange-400">
+                      {stats?.streakCount ?? 0} ngày
+                    </strong>
+                  )}
+                </div>
+
+                {/* Weekly EXP */}
+                <div className="rounded-2xl border border-emerald-200/90 dark:border-emerald-900/50 bg-white/90 dark:bg-slate-900 px-2 py-3 sm:p-3.5 text-center shadow-2xs transition-all hover:border-emerald-300 dark:hover:border-emerald-700">
+                  <span className="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1">
+                    <TrendingUp size={14} className="text-emerald-600 dark:text-emerald-400" />
+                    Điểm tuần
+                  </span>
+                  {isStatsLoading ? (
+                    <span className="inline-block h-6 w-14 rounded bg-slate-200 dark:bg-slate-800 animate-pulse mt-1" />
+                  ) : isStatsError ? (
+                    <span className="text-xs font-bold text-slate-600 mt-1 block dark:text-slate-400">Không khả dụng</span>
+                  ) : (
+                    <strong className="mt-1 block text-base sm:text-xl font-black text-emerald-700 dark:text-emerald-400">
+                      {stats?.weeklyExp ?? 0} XP
+                    </strong>
+                  )}
+                </div>
+
+                {/* Bánh Mì */}
+                <Link
+                href="/hub?tab=account-plan"
+                  className="rounded-2xl border border-amber-200/90 dark:border-amber-900/50 bg-white/90 dark:bg-slate-900 px-2 py-3 sm:p-3.5 text-center shadow-2xs transition-all hover:border-amber-300 dark:hover:border-amber-700 block group"
+                  title="Xem lịch sử và đổi quà Bánh Mì"
+                >
+                  <span className="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1 group-hover:text-amber-800 dark:group-hover:text-amber-300 transition-colors">
+                    <BreadCoinIcon size={14} />
+                    Bánh Mì
+                  </span>
+                  {isStatsLoading ? (
+                    <span className="inline-block h-6 w-14 rounded bg-slate-200 dark:bg-slate-800 animate-pulse mt-1" />
+                  ) : isStatsError ? (
+                    <span className="text-xs font-bold text-slate-600 mt-1 block dark:text-slate-400">Không khả dụng</span>
+                  ) : (
+                    <strong className="mt-1 block text-base sm:text-xl font-black text-amber-700 dark:text-amber-400">
+                      {stats?.totalBanhRan ?? 0}
+                    </strong>
+                  )}
+                </Link>
+              </div>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-                {greetingGreeting},
-                {isProfileLoading && !studentName ? (
-                  <span className="mt-1 block h-8 w-36 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
-                ) : (
-                  <span className="block text-amber-800 dark:text-amber-400">{studentName || "Học viên"}!</span>
-                )}
-              </h1>
-
-              {isProfileError && (
-                <div className="flex items-center gap-2 pt-0.5">
-                  <span className="text-xs font-semibold text-rose-700 dark:text-rose-400">
-                    Không thể đồng bộ hồ sơ máy chủ.
+              {/* Error retry notice if stats failed */}
+              {isStatsError && (
+                <div className="rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/90 dark:bg-rose-950/40 p-2.5 flex items-center justify-between gap-3 text-xs font-bold text-rose-800 dark:text-rose-300 self-stretch sm:self-auto shadow-2xs">
+                  <span className="flex items-center gap-1.5">
+                    <AlertCircle size={14} className="text-rose-600 dark:text-rose-400 shrink-0" />
+                    Không thể đồng bộ chỉ số học tập
                   </span>
                   <button
                     type="button"
-                    onClick={() => refetchProfile()}
-                    className="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 px-3 py-1 rounded-xl border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition cursor-pointer"
+                    onClick={() => refetchStats()}
+                    className="inline-flex min-h-[44px] items-center gap-1 bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-xl transition cursor-pointer shrink-0"
                   >
-                    <RefreshCw size={12} aria-hidden="true" /> Tải lại hồ sơ
+                    <RefreshCw size={12} /> Thử lại
                   </button>
                 </div>
               )}
 
-              <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
-                Luyện Nghe, Nói, Đọc, Viết và theo dõi tiến độ của bạn.
-              </p>
+              {/* 7-Day Weekly Habit Flame Tracker (Vietnam Day Aligned) */}
+              <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/90 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-xs font-bold self-stretch sm:self-auto justify-between sm:justify-end shadow-2xs">
+                <span className="text-xs text-slate-600 dark:text-slate-400 font-bold hidden sm:inline">Tuần này:</span>
+                <div className="flex items-center gap-1.5">
+                  {DAY_LABELS.map((day, idx) => {
+                    const state = weekDayState(
+                      idx,
+                      currentDayOfWeek,
+                      stats?.studiedDaysThisWeek,
+                      safeCompleted > 0,
+                    );
+                    const dayName = idx < 6 ? `Thứ ${idx + 2}` : "Chủ nhật";
+                    const label = WEEK_DAY_TEXT[state](dayName);
+                    return (
+                      <div
+                        key={day}
+                        className={`flex flex-col items-center justify-center size-6 sm:size-7 rounded-lg text-xs font-black transition-all ${WEEK_DAY_CLASS[state]}`}
+                        title={label}
+                      >
+                        <span aria-hidden="true">{day}</span>
+                        <span className="sr-only">{label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
+        </section>
 
-          {/* Quick Metrics & 7-Day Habit Tracker */}
-          <div className="flex flex-col gap-3 sm:items-end">
-            {/* Streak shield (outside, left of the streak tile) + 3 Core Stats Badges */}
-            <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-            {shieldCount > 0 && !isStatsLoading && !isStatsError && (
-              <div
-                className="flex shrink-0 flex-col items-center gap-0.5"
-                title={`${shieldCount} khiên giữ chuỗi: lỡ một ngày học, 1 khiên tự được dùng để chuỗi không mất`}
-              >
-                <StreakShieldIcon count={shieldCount} className="h-9 w-8 sm:h-14 sm:w-[50px]" />
-                <span className="text-xs font-bold text-blue-800 dark:text-blue-300" aria-hidden="true">
-                  khiên
-                </span>
-                <span className="sr-only">{`${shieldCount} khiên giữ chuỗi`}</span>
-              </div>
-            )}
-            <div className="grid flex-1 grid-cols-3 gap-2 sm:flex-none sm:gap-3">
-              {/* Streak */}
-              <div className="rounded-2xl border border-orange-200/90 dark:border-orange-900/50 bg-white/90 dark:bg-slate-900 px-2 py-3 sm:p-3.5 text-center shadow-2xs transition-all hover:border-orange-300 dark:hover:border-orange-700">
-                <span className="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1">
-                  <Flame size={14} className="text-orange-500 fill-orange-500" />
-                  Chuỗi học
-                </span>
-                {isStatsLoading ? (
-                  <span className="inline-block h-6 w-14 rounded bg-slate-200 dark:bg-slate-800 animate-pulse mt-1" />
-                ) : isStatsError ? (
-                  <span className="text-xs font-bold text-slate-600 mt-1 block dark:text-slate-400">Không khả dụng</span>
-                ) : (
-                  <strong className="mt-1 block text-base sm:text-xl font-black text-orange-700 dark:text-orange-400">
-                    {stats?.streakCount ?? 0} ngày
-                  </strong>
-                )}
-              </div>
+        {/* Kết quả học tập: figures to look back on, attached under the greeting */}
+        <section
+          aria-label="Kết quả học tập"
+          className="border-t border-amber-200/80 bg-amber-50/40 px-6 py-5 dark:border-amber-900/50 dark:bg-amber-950/10 sm:px-8"
+        >
+          <div className="relative space-y-4">
+            {/* Section Header & Period Filters */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-base font-black text-slate-900 dark:text-slate-100">
+                Kết quả học tập
+              </h2>
 
-              {/* Weekly EXP */}
-              <div className="rounded-2xl border border-emerald-200/90 dark:border-emerald-900/50 bg-white/90 dark:bg-slate-900 px-2 py-3 sm:p-3.5 text-center shadow-2xs transition-all hover:border-emerald-300 dark:hover:border-emerald-700">
-                <span className="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1">
-                  <TrendingUp size={14} className="text-emerald-600 dark:text-emerald-400" />
-                  Điểm tuần
-                </span>
-                {isStatsLoading ? (
-                  <span className="inline-block h-6 w-14 rounded bg-slate-200 dark:bg-slate-800 animate-pulse mt-1" />
-                ) : isStatsError ? (
-                  <span className="text-xs font-bold text-slate-600 mt-1 block dark:text-slate-400">Không khả dụng</span>
-                ) : (
-                  <strong className="mt-1 block text-base sm:text-xl font-black text-emerald-700 dark:text-emerald-400">
-                    {stats?.weeklyExp ?? 0} XP
-                  </strong>
-                )}
-              </div>
-
-              {/* Bánh Mì */}
-              <Link
-              href="/hub?tab=account-plan"
-                className="rounded-2xl border border-amber-200/90 dark:border-amber-900/50 bg-white/90 dark:bg-slate-900 px-2 py-3 sm:p-3.5 text-center shadow-2xs transition-all hover:border-amber-300 dark:hover:border-amber-700 block group"
-                title="Xem lịch sử và đổi quà Bánh Mì"
-              >
-                <span className="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1 group-hover:text-amber-800 dark:group-hover:text-amber-300 transition-colors">
-                  <BreadCoinIcon size={14} />
-                  Bánh Mì
-                </span>
-                {isStatsLoading ? (
-                  <span className="inline-block h-6 w-14 rounded bg-slate-200 dark:bg-slate-800 animate-pulse mt-1" />
-                ) : isStatsError ? (
-                  <span className="text-xs font-bold text-slate-600 mt-1 block dark:text-slate-400">Không khả dụng</span>
-                ) : (
-                  <strong className="mt-1 block text-base sm:text-xl font-black text-amber-700 dark:text-amber-400">
-                    {stats?.totalBanhRan ?? 0}
-                  </strong>
-                )}
-              </Link>
-            </div>
-            </div>
-
-            {/* Error retry notice if stats failed */}
-            {isStatsError && (
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/90 dark:bg-rose-950/40 p-2.5 flex items-center justify-between gap-3 text-xs font-bold text-rose-800 dark:text-rose-300 self-stretch sm:self-auto shadow-2xs">
-                <span className="flex items-center gap-1.5">
-                  <AlertCircle size={14} className="text-rose-600 dark:text-rose-400 shrink-0" />
-                  Không thể đồng bộ chỉ số học tập
-                </span>
-                <button
-                  type="button"
-                  onClick={() => refetchStats()}
-                  className="inline-flex min-h-[44px] items-center gap-1 bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-xl transition cursor-pointer shrink-0"
-                >
-                  <RefreshCw size={12} /> Thử lại
-                </button>
-              </div>
-            )}
-
-            {/* 7-Day Weekly Habit Flame Tracker (Vietnam Day Aligned) */}
-            <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/90 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-xs font-bold self-stretch sm:self-auto justify-between sm:justify-end shadow-2xs">
-              <span className="text-xs text-slate-600 dark:text-slate-400 font-bold hidden sm:inline">Tuần này:</span>
-              <div className="flex items-center gap-1.5">
-                {DAY_LABELS.map((day, idx) => {
-                  const state = weekDayState(
-                    idx,
-                    currentDayOfWeek,
-                    stats?.studiedDaysThisWeek,
-                    safeCompleted > 0,
-                  );
-                  const dayName = idx < 6 ? `Thứ ${idx + 2}` : "Chủ nhật";
-                  const label = WEEK_DAY_TEXT[state](dayName);
+              <div className="inline-flex max-w-full flex-wrap items-center gap-1 p-1 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                {FILTER_PERIODS.map((period) => {
+                  const isActive = filterPeriod === period.key;
+                  const requiresUpgrade = !canAccessFilterPeriod(period.key, userPlanCode);
                   return (
-                    <div
-                      key={day}
-                      className={`flex flex-col items-center justify-center size-6 sm:size-7 rounded-lg text-xs font-black transition-all ${WEEK_DAY_CLASS[state]}`}
-                      title={label}
+                    <button
+                      key={period.key}
+                      type="button"
+                      onClick={() => handleSelectPeriod(period.key)}
+                      aria-pressed={isActive}
+                      aria-label={
+                        period.requiredTier !== "FREE"
+                          ? `${period.label} (Yêu cầu gói ${period.requiredTier === "PLUS" ? "Plus trở lên" : "Pro"})`
+                          : period.label
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        isActive
+                          ? "border border-blue-500 bg-blue-50/90 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-black shadow-2xs"
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/60 dark:hover:bg-slate-800/60"
+                      }`}
                     >
-                      <span aria-hidden="true">{day}</span>
-                      <span className="sr-only">{label}</span>
-                    </div>
+                      <span>{period.label}</span>
+                      {period.requiredTier !== "FREE" && (
+                        <span
+                          className={`inline-flex items-center ${
+                            requiresUpgrade
+                              ? "text-amber-700 dark:text-amber-400"
+                              : "text-amber-700 dark:text-amber-400"
+                          }`}
+                          title={
+                            period.requiredTier === "PLUS"
+                              ? "Yêu cầu gói Plus trở lên"
+                              : "Yêu cầu gói Pro"
+                          }
+                        >
+                          <Crown size={12} className="fill-amber-500 text-amber-500 shrink-0" aria-hidden="true" />
+                        </span>
+                      )}
+                    </button>
                   );
                 })}
               </div>
             </div>
+
+            {/* Custom Date Range Picker when Custom mode is selected */}
+            {filterPeriod === "custom" && (
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+                <span className="text-slate-600 dark:text-slate-400">Khoảng thời gian:</span>
+                <input
+                  type="date"
+                  value={customStartDate}
+                  onChange={(e) => setCustomStartDate(e.target.value)}
+                  aria-label="Ngày bắt đầu tùy chỉnh"
+                  className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                />
+                <span className="text-slate-600 dark:text-slate-400">đến</span>
+                <input
+                  type="date"
+                  value={customEndDate}
+                  onChange={(e) => setCustomEndDate(e.target.value)}
+                  aria-label="Ngày kết thúc tùy chỉnh"
+                  className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                />
+                <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
+                  ({customDays} ngày)
+                </span>
+              </div>
+            )}
+
+            {/* The three totals of the period, as cards with an icon (owner 2026-11-29: plain text was too bare). The streak tile went 2026-11-25; the words total went 2026-11-29 because the Flashcard tile below counts the same words. */}
+            <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+              {[
+                { label: "Thời gian học", value: studyDurationText, Icon: Clock },
+                { label: "Câu đã luyện", value: questionsPracticedText, Icon: ListChecks },
+                { label: "XP nhận được", value: xpEarnedText, Icon: Target },
+              ].map(({ label, value, Icon }) => (
+                <div
+                  key={label}
+                  className="flex flex-col items-start gap-2 rounded-2xl border border-slate-200/90 bg-white/90 p-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900/90 sm:flex-row sm:items-center sm:gap-3 sm:p-3.5"
+                >
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+                    <Icon size={20} aria-hidden="true" />
+                  </div>
+                  {/* Value above the label on screen; the label comes first for a screen reader. */}
+                  <div className="flex min-w-0 flex-col-reverse break-words">
+                    <dt className="text-sm font-semibold leading-snug text-slate-600 dark:text-slate-400">{label}</dt>
+                    <dd className="text-base font-black text-slate-900 dark:text-slate-100 sm:text-lg lg:text-xl">{value}</dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
+
+            {/* Row 2: 6 Skill Breakdown Cards */}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {breakdownData.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeDetailKey === item.key;
+                const Chevron = isActive ? ChevronUp : ChevronDown;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => handleToggleDetail(item.key)}
+                    className={`group flex flex-col justify-between rounded-2xl px-3 py-2.5 shadow-2xs transition-all cursor-pointer text-left ${
+                      isActive
+                        ? "border-2 border-blue-500 bg-blue-50/60 dark:bg-blue-950/40 shadow-xs ring-2 ring-blue-500/20"
+                        : "border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:border-blue-400 dark:hover:border-blue-600 hover:shadow-xs"
+                    }`}
+                    aria-expanded={isActive}
+                    aria-controls={`skill-detail-${item.key}`}
+                    title={`Xem chi tiết ${item.label}`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <Icon
+                          size={14}
+                          className={
+                            isActive
+                              ? "text-blue-600 dark:text-blue-400 shrink-0"
+                              : "text-slate-600 dark:text-slate-400 shrink-0"
+                          }
+                          aria-hidden="true"
+                        />
+                        <span className={`truncate ${isActive ? "text-blue-600 dark:text-blue-400 font-black" : ""}`}>
+                          {item.label}
+                        </span>
+                      </span>
+                      <Chevron
+                        size={14}
+                        className={
+                          isActive
+                            ? "text-blue-600 dark:text-blue-400 shrink-0"
+                            : "text-slate-600 group-hover:translate-y-0.5 transition-transform shrink-0 dark:text-slate-400"
+                        }
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <div
+                      className={`mt-1 text-base sm:text-lg font-black ${
+                        isActive ? "text-blue-600 dark:text-blue-400" : "text-slate-900 dark:text-slate-100"
+                      }`}
+                    >
+                      {item.count}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Expandable Progress Detail Panel (Accordion dropdown below Row 2) */}
+            {activeSkillData && (
+              <div
+                id={`skill-detail-${activeSkillData.key}`}
+                className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 p-4 sm:p-5 shadow-xs space-y-4 sm:space-y-5 animate-in fade-in duration-150"
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-black text-slate-800 dark:text-slate-200">
+                    Chi tiết · {activeSkillData.title}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setActiveDetailKey(null)}
+                    className="text-xs font-bold text-slate-600 hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer dark:text-slate-400"
+                  >
+                    Đóng
+                  </button>
+                </div>
+
+                {/* Figures of the chosen period (owner 2026-11-26: the made-up parts table went). */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {activeSkillData.quest && (
+                    <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-3 flex flex-col justify-between">
+                      <span className="text-xs font-bold text-slate-600 dark:text-slate-400">Nhiệm vụ hôm nay</span>
+                      <div>
+                        <div className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 mt-1">
+                          {activeSkillData.quest.text}
+                        </div>
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                          <div
+                            className="bg-blue-600 dark:bg-blue-500 h-full rounded-full transition-all duration-300"
+                            style={{ width: `${activeSkillData.quest.percent}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  {[
+                    { label: "Thời gian luyện", value: activeSkillData.timeText },
+                    { label: activeSkillData.doneLabel, value: activeSkillData.countText },
+                    { label: "Ngày có luyện", value: activeSkillData.daysText },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-3 flex flex-col justify-between">
+                      <span className="text-xs font-bold text-slate-600 dark:text-slate-400">{item.label}</span>
+                      <div className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 mt-1">
+                        {item.value}
+                      </div>
+                      <div className="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5">{periodText}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Bottom CTA Button */}
+                <div className="flex justify-end pt-1">
+                  <Link
+                    href={activeSkillData.ctaHref}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 shadow-2xs hover:shadow-xs transition cursor-pointer"
+                  >
+                    <span>{activeSkillData.ctaLabel}</span>
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* ========================================================================= */}
       {/* 2. LEVEL CHOICE: asked first, and only until a level is chosen             */}
       {/* ========================================================================= */}
-      <LevelChoiceCard profile={learnerProfile} />
+      {!levelChosen && <LevelChoiceCard profile={learnerProfile} />}
 
       {/* ========================================================================= */}
       {/* 3. DAILY FOCUS: today's quests (2 cols) and the pet (1 col), under the greeting (owner 2026-11-29) */}
       {/* ========================================================================= */}
-      <section className="grid gap-6 lg:grid-cols-3" aria-labelledby="today-quests-heading">
-        {/* Left Column: Today's Quests List (2 Cols) */}
-        <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs lg:col-span-2 sm:p-7 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div>
-              <h2 id="today-quests-heading" className="text-xl font-black text-slate-900 dark:text-slate-100">
-                Nhiệm vụ hôm nay
-              </h2>
-            </div>
+      <section className="grid gap-4 lg:grid-cols-3" aria-labelledby="today-quests-heading">
+        {/* Left Column: today's quests as one ruled list (owner 2026-11-29: no icon tiles, no colour per quest type) */}
+        <div className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-7 lg:col-span-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="today-quests-heading" className="text-xl font-black text-slate-900 dark:text-slate-100">
+              Nhiệm vụ hôm nay
+            </h2>
 
             {!isTodayLoading && !isTodayError && (
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-black text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold">
+                <span className="text-slate-600 dark:text-slate-400">
                   {safeCompleted}/{safeTotal} hoàn thành
                 </span>
                 {summary.earnedBanh > 0 && (
-                  <span className="rounded-full bg-amber-50 dark:bg-amber-950/60 px-3 py-1 text-xs font-black text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shadow-2xs">
-                    +{summary.earnedBanh} Bánh Mì hôm nay
+                  <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300">
+                    <BreadCoinIcon size={14} />+{summary.earnedBanh} Bánh Mì hôm nay
                   </span>
                 )}
-              </div>
+              </p>
             )}
           </div>
 
-          {/* Daily Progress Energy Bar */}
-          <div className="bg-slate-50 dark:bg-slate-900 space-y-1.5 p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800">
-            <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-              <span className="flex items-center gap-1.5">
-                <Zap size={15} className="text-emerald-600 fill-emerald-600 dark:text-emerald-400 dark:fill-emerald-400" />
-                Tiến độ năng lượng ngày:
-              </span>
-              <strong className="text-emerald-700 dark:text-emerald-400 font-black">
+          {/* The day's progress: blue while under way, green once everything is done */}
+          <div className="mt-4">
+            <div className="flex justify-between text-sm font-semibold text-slate-600 dark:text-slate-400">
+              <span>Tiến độ hôm nay</span>
+              <span className="font-black text-slate-800 dark:text-slate-200">
                 {isTodayLoading ? "-" : `${derivedDailyPercent}%`}
-              </strong>
+              </span>
             </div>
             <div
-              className="h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700"
+              className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
               role="progressbar"
               aria-valuenow={derivedDailyPercent}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="Tiến độ năng lượng nhiệm vụ ngày"
+              aria-label="Tiến độ nhiệm vụ ngày"
             >
               <div
-                className="bg-emerald-500 h-full rounded-full transition-all duration-300"
+                className={`h-full rounded-full transition-all duration-300 ${
+                  allQuestsCompleted ? "bg-emerald-500" : "bg-blue-600"
+                }`}
                 style={{ width: `${derivedDailyPercent}%` }}
               />
             </div>
           </div>
 
-          {/* Quests Item List */}
-          <div className="space-y-3">
+          <div className="mt-2">
             {isTodayLoading ? (
-              <div className="space-y-3" role="status" aria-label="Đang tải nhiệm vụ hôm nay">
+              <ul
+                className="divide-y divide-slate-200 dark:divide-slate-800"
+                role="status"
+                aria-label="Đang tải nhiệm vụ hôm nay"
+              >
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="animate-pulse rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="size-7 shrink-0 rounded-xl bg-slate-200 dark:bg-slate-700" />
-                        <div className="space-y-1.5">
-                          <div className="h-4 w-40 rounded bg-slate-200 dark:bg-slate-700" />
-                          <div className="h-3 w-56 rounded bg-slate-100 dark:bg-slate-800" />
-                        </div>
-                      </div>
-                      <div className="h-10 w-28 rounded-xl bg-slate-200 dark:bg-slate-700" />
+                  <li key={i} className="flex animate-pulse items-start gap-3 py-4">
+                    <span className="mt-0.5 size-5 shrink-0 rounded-full bg-slate-200 dark:bg-slate-700" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 w-40 rounded bg-slate-200 dark:bg-slate-700" />
+                      <div className="h-3 w-3/4 rounded bg-slate-100 dark:bg-slate-800" />
                     </div>
-                  </div>
+                    <div className="h-11 w-28 shrink-0 rounded-xl bg-slate-200 dark:bg-slate-700" />
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : isTodayError ? (
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 p-5 text-center space-y-3">
-                <AlertCircle size={24} className="mx-auto text-rose-500" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-bold text-rose-900 dark:text-rose-300">Không thể tải hoạt động hôm nay</p>
-                  <p className="mt-0.5 text-sm text-rose-700 dark:text-rose-400">Đã xảy ra lỗi khi đồng bộ dữ liệu từ máy chủ.</p>
-                </div>
+              <div
+                role="alert"
+                className="mt-2 rounded-xl border border-rose-200 bg-rose-50/70 p-4 dark:border-rose-800/60 dark:bg-rose-950/30"
+              >
+                <p className="text-sm font-bold text-rose-900 dark:text-rose-300">Không thể tải hoạt động hôm nay</p>
+                <p className="mt-0.5 text-sm text-rose-700 dark:text-rose-400">
+                  Đã xảy ra lỗi khi đồng bộ dữ liệu từ máy chủ.
+                </p>
                 <button
                   type="button"
                   onClick={() => refetchToday()}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-700 cursor-pointer"
+                  className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white transition hover:bg-rose-700"
                 >
                   <RefreshCw size={14} aria-hidden="true" /> Thử lại
                 </button>
               </div>
             ) : quests.length > 0 ? (
-              quests.map((item) => {
-                const questObj = item.quest || item;
-                const targetValue = item.targetValue ?? questObj?.targetValue ?? 1;
-                const title = item.title ?? questObj?.title ?? "Nhiệm vụ học tập";
-                const description = item.description ?? questObj?.description ?? "";
-                const rewardBanh = item.rewardBanh ?? questObj?.rewardBanh ?? 0;
-                const progressText = getQuestProgressText(item);
-                const progressPercent =
-                  typeof item.progressPercent === "number"
-                    ? Math.min(100, Math.max(0, item.progressPercent))
-                    : clampPercentage(item.currentValue, targetValue);
-                const { actionLabel, actionUrl } = resolveQuestAction(item, dailyPractice?.items);
-                const categoryMeta = getQuestCategoryMeta(item.type ?? questObj?.type);
-                const CategoryIcon = categoryMeta.icon;
+              <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+                {quests.map((item) => {
+                  const questObj = item.quest || item;
+                  const targetValue = item.targetValue ?? questObj?.targetValue ?? 1;
+                  const title = item.title ?? questObj?.title ?? "Nhiệm vụ học tập";
+                  const description = item.description ?? questObj?.description ?? "";
+                  const rewardBanh = item.rewardBanh ?? questObj?.rewardBanh ?? 0;
+                  const progressText = getQuestProgressText(item);
+                  const progressPercent =
+                    typeof item.progressPercent === "number"
+                      ? Math.min(100, Math.max(0, item.progressPercent))
+                      : clampPercentage(item.currentValue, targetValue);
+                  const { actionLabel, actionUrl } = resolveQuestAction(item, dailyPractice?.items);
 
-                return (
-                  <div
-                    key={item.id}
-                    className={`rounded-2xl border-2 p-4 transition-all ${
-                      item.isCompleted
-                        ? "border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/20 dark:bg-emerald-950/20 shadow-2xs"
-                        : "border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs"
-                    }`}
-                  >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span
-                          className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-xl ${
-                            item.isCompleted
-                              ? "bg-emerald-500 text-white shadow-xs"
-                              : `${categoryMeta.badgeClass} shadow-2xs`
-                          }`}
+                  return (
+                    <li key={item.id} className="flex items-start gap-3 py-4">
+                      {/* Status, not a quest-type icon: an empty ring until it is done */}
+                      {item.isCompleted ? (
+                        <CheckCircle2
+                          size={20}
+                          className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
                           aria-hidden="true"
-                        >
-                          {item.isCompleted ? <CheckCircle2 size={16} /> : <CategoryIcon size={15} />}
-                        </span>
+                        />
+                      ) : (
+                        <span
+                          className="mt-0.5 size-5 shrink-0 rounded-full border-2 border-slate-300 dark:border-slate-600"
+                          aria-hidden="true"
+                        />
+                      )}
 
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${categoryMeta.badgeClass}`}
-                            >
-                              {categoryMeta.label}
-                            </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="min-w-0">
+                            <h3 className="text-base font-black text-slate-900 dark:text-slate-100">{title}</h3>
+                            {description && (
+                              <p className="mt-0.5 line-clamp-2 text-sm font-medium text-slate-600 dark:text-slate-400">
+                                {description}
+                              </p>
+                            )}
                           </div>
-                          <h3 className="text-sm font-black text-slate-900 dark:text-slate-100">{title}</h3>
-                          {description && (
-                            <p className="text-sm font-medium text-slate-600 dark:text-slate-400 line-clamp-2">
-                              {description}
-                            </p>
-                          )}
+
+                          <div className="flex shrink-0 items-center gap-4">
+                            <span className="inline-flex items-center gap-1 text-sm font-black text-amber-800 dark:text-amber-300">
+                              <BreadCoinIcon size={14} />+{rewardBanh} Bánh Mì
+                            </span>
+
+                            {item.isCompleted ? (
+                              <span className="inline-flex min-h-11 items-center text-sm font-black text-emerald-700 dark:text-emerald-400">
+                                Đã hoàn thành
+                              </span>
+                            ) : (
+                              <Link
+                                href={actionUrl}
+                                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-black text-white transition-colors hover:bg-blue-700"
+                              >
+                                <span>{actionLabel}</span>
+                                <ArrowRight size={14} aria-hidden="true" />
+                              </Link>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-2.5 space-y-1">
+                          <div className="flex justify-between text-sm font-semibold text-slate-600 dark:text-slate-400">
+                            <span>
+                              Tiến độ: <strong className="text-slate-800 dark:text-slate-200">{progressText}</strong>
+                            </span>
+                            <span>{progressPercent}%</span>
+                          </div>
+                          <div
+                            className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                            role="progressbar"
+                            aria-valuenow={progressPercent}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={`Tiến độ nhiệm vụ: ${title}`}
+                          >
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                item.isCompleted ? "bg-emerald-500" : "bg-blue-600"
+                              }`}
+                              style={{ width: `${progressPercent}%` }}
+                            />
+                          </div>
                         </div>
                       </div>
-
-                      <div className="flex shrink-0 items-center gap-3">
-                        <span className="text-xs font-black text-amber-900 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-lg border border-amber-200/90 dark:border-amber-800/60 shadow-2xs">
-                          +{rewardBanh} Bánh Mì
-                        </span>
-
-                        {item.isCompleted ? (
-                          <span className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-100/80 dark:bg-emerald-950/60 px-3.5 text-xs font-black text-emerald-800 dark:text-emerald-300">
-                            <CheckCircle2 size={15} aria-hidden="true" className="text-emerald-600 dark:text-emerald-400" />
-                            Đã hoàn thành
-                          </span>
-                        ) : (
-                          <Link
-                            href={actionUrl}
-                            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl ${categoryMeta.btnClass} px-4 text-xs font-black shadow-xs transition-all hover:scale-[1.02] active:scale-95 cursor-pointer`}
-                          >
-                            <span>{actionLabel}</span>
-                            <ArrowRight size={13} aria-hidden="true" />
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Progress indicator */}
-                    <div className="mt-3 space-y-1">
-                      <div className="flex justify-between text-xs font-bold text-slate-600 dark:text-slate-400">
-                        <span>
-                          Tiến độ: <strong className="text-slate-800 dark:text-slate-200">{progressText}</strong>
-                        </span>
-                        <span>{progressPercent}%</span>
-                      </div>
-                      <div
-                        className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
-                        role="progressbar"
-                        aria-valuenow={progressPercent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label={`Tiến độ nhiệm vụ: ${title}`}
-                      >
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            item.isCompleted ? "bg-emerald-500" : categoryMeta.progressFill
-                          }`}
-                          style={{ width: `${progressPercent}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
+                    </li>
+                  );
+                })}
+              </ul>
             ) : (
-              <p className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-5 text-center text-sm font-semibold text-slate-600 dark:text-slate-400">
+              <p className="py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
                 Chưa có nhiệm vụ nào được thiết lập cho hôm nay.
               </p>
             )}
 
-            {/* 100% Completed Celebration State */}
             {allQuestsCompleted && (
-              <div className="flex items-center justify-center gap-2 p-3.5 rounded-2xl bg-emerald-100/90 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-center text-sm font-black text-emerald-800 dark:text-emerald-200">
-                <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>Xuất sắc! Bạn đã hoàn thành toàn bộ mục tiêu học tập hôm nay!</span>
-              </div>
+              <p className="flex items-center gap-2 border-t border-slate-200 pt-4 text-sm font-black text-emerald-700 dark:border-slate-800 dark:text-emerald-400">
+                <CheckCircle2 size={18} className="shrink-0" aria-hidden="true" />
+                Xuất sắc! Bạn đã hoàn thành toàn bộ mục tiêu học tập hôm nay!
+              </p>
             )}
           </div>
         </div>
@@ -889,349 +1033,81 @@ export default function DashboardPage() {
         <DashboardCompanionCard className="lg:self-start" />
       </section>
 
-      <StarterRoadmapCard profile={learnerProfile} />
-      <TodayPlanCard enabled={enabled && Boolean(learnerProfile?.onboarded)} />
-      <SkillLevelsCard profile={learnerProfile} />
-      <WeekPlanCard enabled={enabled && Boolean(learnerProfile?.onboarded)} />
-      <ProgressCard enabled={enabled && Boolean(learnerProfile?.onboarded)} />
-      <MistakesDashboardCard enabled={enabled && Boolean(learnerProfile?.onboarded)} />
+      {/* The plan cards form one group: 24px from the cards above, 16px between themselves. */}
+      <div className="space-y-4 pt-2">
+        {levelChosen && <LevelChoiceCard profile={learnerProfile} />}
+        <StarterRoadmapCard profile={learnerProfile} />
+        <TodayPlanCard enabled={enabled && Boolean(learnerProfile?.onboarded)} />
+        <SkillLevelsCard profile={learnerProfile} />
+        <WeekPlanCard enabled={enabled && Boolean(learnerProfile?.onboarded)} />
+        <ProgressCard enabled={enabled && Boolean(learnerProfile?.onboarded)} />
+        <MistakesDashboardCard enabled={enabled && Boolean(learnerProfile?.onboarded)} />
+      </div>
 
-      {/* ========================================================================= */}
-      {/* 4. KẾT QUẢ HỌC TẬP: figures to look back on, after the day's actions         */}
-      {/* ========================================================================= */}
-      <section
-        aria-label="Kết quả học tập"
-        className="bg-white dark:bg-slate-900 relative overflow-hidden rounded-3xl border border-amber-200/90 dark:border-amber-900/50 p-6 sm:p-8 shadow-xs text-slate-800 dark:text-slate-200"
-      >
-        {/* KẾT QUẢ HỌC TẬP Command Block */}
-        <div className="relative space-y-4 sm:space-y-5">
-          {/* Section Header & Period Filters */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
-              KẾT QUẢ HỌC TẬP
-            </h2>
-
-            <div className="inline-flex max-w-full flex-wrap items-center gap-1 p-1 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-              {FILTER_PERIODS.map((period) => {
-                const isActive = filterPeriod === period.key;
-                const requiresUpgrade = !canAccessFilterPeriod(period.key, userPlanCode);
-                return (
-                  <button
-                    key={period.key}
-                    type="button"
-                    onClick={() => handleSelectPeriod(period.key)}
-                    aria-pressed={isActive}
-                    aria-label={
-                      period.requiredTier !== "FREE"
-                        ? `${period.label} (Yêu cầu gói ${period.requiredTier === "PLUS" ? "Plus trở lên" : "Pro"})`
-                        : period.label
-                    }
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      isActive
-                        ? "border border-blue-500 bg-blue-50/90 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-black shadow-2xs"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/60 dark:hover:bg-slate-800/60"
-                    }`}
-                  >
-                    <span>{period.label}</span>
-                    {period.requiredTier !== "FREE" && (
-                      <span
-                        className={`inline-flex items-center ${
-                          requiresUpgrade
-                            ? "text-amber-700 dark:text-amber-400"
-                            : "text-amber-700 dark:text-amber-400"
-                        }`}
-                        title={
-                          period.requiredTier === "PLUS"
-                            ? "Yêu cầu gói Plus trở lên"
-                            : "Yêu cầu gói Pro"
-                        }
-                      >
-                        <Crown size={12} className="fill-amber-500 text-amber-500 shrink-0" aria-hidden="true" />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Custom Date Range Picker when Custom mode is selected */}
-          {filterPeriod === "custom" && (
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
-              <span className="text-slate-600 dark:text-slate-400">Khoảng thời gian:</span>
-              <input
-                type="date"
-                value={customStartDate}
-                onChange={(e) => setCustomStartDate(e.target.value)}
-                aria-label="Ngày bắt đầu tùy chỉnh"
-                className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
-              />
-              <span className="text-slate-600 dark:text-slate-400">đến</span>
-              <input
-                type="date"
-                value={customEndDate}
-                onChange={(e) => setCustomEndDate(e.target.value)}
-                aria-label="Ngày kết thúc tùy chỉnh"
-                className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
-              />
-              <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
-                ({customDays} ngày)
-              </span>
-            </div>
-          )}
-
-          {/* Row 1: 4 Summary Metric Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {/* 1. Study Time */}
-            <div className="flex flex-col items-start gap-2 min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 p-3 sm:p-3.5 shadow-2xs">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
-                <Clock size={20} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-base sm:text-lg lg:text-xl font-black text-slate-900 dark:text-slate-100">
-                  {studyDurationText}
-                </div>
-                <div className="text-sm font-semibold leading-snug text-slate-600 dark:text-slate-400">
-                  Thời gian học
-                </div>
-              </div>
-            </div>
-
-            {/* 2. Questions Practiced */}
-            <div className="flex flex-col items-start gap-2 min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 p-3 sm:p-3.5 shadow-2xs">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
-                <ListChecks size={20} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-base sm:text-lg lg:text-xl font-black text-slate-900 dark:text-slate-100">
-                  {questionsPracticedText}
-                </div>
-                <div className="text-sm font-semibold leading-snug text-slate-600 dark:text-slate-400">
-                  Câu đã luyện
-                </div>
-              </div>
-            </div>
-
-            {/* 3. Vocab Learned */}
-            <div className="flex flex-col items-start gap-2 min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 p-3 sm:p-3.5 shadow-2xs">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
-                <BookOpen size={20} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-base sm:text-lg lg:text-xl font-black text-slate-900 dark:text-slate-100">
-                  {vocabLearnedText}
-                </div>
-                <div className="text-sm font-semibold leading-snug text-slate-600 dark:text-slate-400">
-                  Từ vựng đã học
-                </div>
-              </div>
-            </div>
-
-            {/* The streak tile went (owner 2026-11-25); the streak stays in its own places. */}
-            {/* 4. XP Earned */}
-            <div className="flex flex-col items-start gap-2 min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 p-3 sm:p-3.5 shadow-2xs">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
-                <Target size={20} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-base sm:text-lg lg:text-xl font-black text-slate-900 dark:text-slate-100">
-                  {xpEarnedText}
-                </div>
-                <div className="text-sm font-semibold leading-snug text-slate-600 dark:text-slate-400">
-                  XP nhận được
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Row 2: 6 Skill Breakdown Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
-            {breakdownData.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeDetailKey === item.key;
-              const Chevron = isActive ? ChevronUp : ChevronDown;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => handleToggleDetail(item.key)}
-                  className={`group flex flex-col justify-between rounded-2xl p-3 sm:p-3.5 shadow-2xs transition-all cursor-pointer text-left ${
-                    isActive
-                      ? "border-2 border-blue-500 bg-blue-50/60 dark:bg-blue-950/40 shadow-xs ring-2 ring-blue-500/20"
-                      : "border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:border-blue-400 dark:hover:border-blue-600 hover:shadow-xs"
-                  }`}
-                  aria-expanded={isActive}
-                  aria-controls={`skill-detail-${item.key}`}
-                  title={`Xem chi tiết ${item.label}`}
-                >
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <span className="flex items-center gap-1.5 min-w-0">
-                      <Icon
-                        size={14}
-                        className={
-                          isActive
-                            ? "text-blue-600 dark:text-blue-400 shrink-0"
-                            : "text-slate-600 dark:text-slate-400 shrink-0"
-                        }
-                        aria-hidden="true"
-                      />
-                      <span className={`truncate ${isActive ? "text-blue-600 dark:text-blue-400 font-black" : ""}`}>
-                        {item.label}
-                      </span>
-                    </span>
-                    <Chevron
-                      size={14}
-                      className={
-                        isActive
-                          ? "text-blue-600 dark:text-blue-400 shrink-0"
-                          : "text-slate-600 group-hover:translate-y-0.5 transition-transform shrink-0 dark:text-slate-400"
-                      }
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <div
-                    className={`mt-2 text-base sm:text-lg font-black ${
-                      isActive ? "text-blue-600 dark:text-blue-400" : "text-slate-900 dark:text-slate-100"
-                    }`}
-                  >
-                    {item.count}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Expandable Progress Detail Panel (Accordion dropdown below Row 2) */}
-          {activeSkillData && (
-            <div
-              id={`skill-detail-${activeSkillData.key}`}
-              className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 p-4 sm:p-5 shadow-xs space-y-4 sm:space-y-5 animate-in fade-in duration-150"
+      {/* Last child of the page: a fixed overlay must not take the stack's margin. */}
+      {upgradePrompt?.isOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="upgrade-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div className="relative w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl space-y-4">
+            <button
+              type="button"
+              onClick={() => setUpgradePrompt(null)}
+              className="absolute top-4 right-4 p-1 rounded-lg text-slate-600 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer dark:text-slate-400"
+              aria-label="Đóng thông báo"
             >
-              {/* Header */}
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-slate-800 dark:text-slate-200">
-                  Chi tiết · {activeSkillData.title}
+              <X size={18} />
+            </button>
+
+            <div className="flex items-center gap-3">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400">
+                <Crown size={22} className="fill-amber-500 text-amber-500" />
+              </div>
+              <div>
+                <span className="text-sm font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                  {upgradePrompt.requiredTier === "PLUS" ? "Yêu cầu gói Plus trở lên" : "Yêu cầu gói Pro"}
+                </span>
+                <h3 id="upgrade-modal-title" className="text-xl font-black text-slate-900 dark:text-slate-100">
+                  Mở khóa bộ lọc {upgradePrompt.periodLabel}
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => setActiveDetailKey(null)}
-                  className="text-xs font-bold text-slate-600 hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer dark:text-slate-400"
-                >
-                  Đóng
-                </button>
-              </div>
-
-              {/* Figures of the chosen period (owner 2026-11-26: the made-up parts table went). */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                {activeSkillData.quest && (
-                  <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-3 flex flex-col justify-between">
-                    <span className="text-xs font-bold text-slate-600 dark:text-slate-400">Nhiệm vụ hôm nay</span>
-                    <div>
-                      <div className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 mt-1">
-                        {activeSkillData.quest.text}
-                      </div>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
-                        <div
-                          className="bg-blue-600 dark:bg-blue-500 h-full rounded-full transition-all duration-300"
-                          style={{ width: `${activeSkillData.quest.percent}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-                {[
-                  { label: "Thời gian luyện", value: activeSkillData.timeText },
-                  { label: activeSkillData.doneLabel, value: activeSkillData.countText },
-                  { label: "Ngày có luyện", value: activeSkillData.daysText },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-3 flex flex-col justify-between">
-                    <span className="text-xs font-bold text-slate-600 dark:text-slate-400">{item.label}</span>
-                    <div className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 mt-1">
-                      {item.value}
-                    </div>
-                    <div className="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5">{periodText}</div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Bottom CTA Button */}
-              <div className="flex justify-end pt-1">
-                <Link
-                  href={activeSkillData.ctaHref}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 shadow-2xs hover:shadow-xs transition cursor-pointer"
-                >
-                  <span>{activeSkillData.ctaLabel}</span>
-                </Link>
               </div>
             </div>
-          )}
-        </div>
 
-        {/* Modal Dialog yêu cầu nâng cấp gói */}
-        {upgradePrompt?.isOpen && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="upgrade-modal-title"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
-          >
-            <div className="relative w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl space-y-4">
+            <p className="text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+              {upgradePrompt.requiredTier === "PLUS" ? (
+                <>
+                  Chế độ xem thống kê theo <strong>{upgradePrompt.periodLabel}</strong> dành riêng cho học viên đăng ký gói <strong>Plus</strong> hoặc <strong>Pro</strong>. Hãy nâng cấp để theo dõi tiến độ học tập tuần và tháng chi tiết.
+                </>
+              ) : (
+                <>
+                  Chế độ xem thống kê <strong>{upgradePrompt.periodLabel}</strong> dành riêng cho thành viên gói <strong>Pro</strong>. Nâng cấp ngay để mở khóa toàn bộ lịch sử học tập và tùy chỉnh mốc thời gian không giới hạn.
+                </>
+              )}
+            </p>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setUpgradePrompt(null)}
-                className="absolute top-4 right-4 p-1 rounded-lg text-slate-600 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer dark:text-slate-400"
-                aria-label="Đóng thông báo"
+                className="min-h-11 px-4 py-2 rounded-xl text-base font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
-                <X size={18} />
+                Để sau
               </button>
-
-              <div className="flex items-center gap-3">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400">
-                  <Crown size={22} className="fill-amber-500 text-amber-500" />
-                </div>
-                <div>
-                  <span className="text-sm font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                    {upgradePrompt.requiredTier === "PLUS" ? "Yêu cầu gói Plus trở lên" : "Yêu cầu gói Pro"}
-                  </span>
-                  <h3 id="upgrade-modal-title" className="text-xl font-black text-slate-900 dark:text-slate-100">
-                    Mở khóa bộ lọc {upgradePrompt.periodLabel}
-                  </h3>
-                </div>
-              </div>
-
-              <p className="text-base text-slate-700 dark:text-slate-300 leading-relaxed">
-                {upgradePrompt.requiredTier === "PLUS" ? (
-                  <>
-                    Chế độ xem thống kê theo <strong>{upgradePrompt.periodLabel}</strong> dành riêng cho học viên đăng ký gói <strong>Plus</strong> hoặc <strong>Pro</strong>. Hãy nâng cấp để theo dõi tiến độ học tập tuần và tháng chi tiết.
-                  </>
-                ) : (
-                  <>
-                    Chế độ xem thống kê <strong>{upgradePrompt.periodLabel}</strong> dành riêng cho thành viên gói <strong>Pro</strong>. Nâng cấp ngay để mở khóa toàn bộ lịch sử học tập và tùy chỉnh mốc thời gian không giới hạn.
-                  </>
-                )}
-              </p>
-
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setUpgradePrompt(null)}
-                  className="min-h-11 px-4 py-2 rounded-xl text-base font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                >
-                  Để sau
-                </button>
-                <Link
-                  href="/plans"
-                  onClick={() => setUpgradePrompt(null)}
-                  className="inline-flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-xl text-base font-black text-white bg-amber-500 hover:bg-amber-600 transition shadow-xs cursor-pointer"
-                >
-                  <span>Xem các gói</span>
-                  <ArrowRight size={14} />
-                </Link>
-              </div>
+              <Link
+                href="/plans"
+                onClick={() => setUpgradePrompt(null)}
+                className="inline-flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-xl text-base font-black text-white bg-amber-500 hover:bg-amber-600 transition shadow-xs cursor-pointer"
+              >
+                <span>Xem các gói</span>
+                <ArrowRight size={14} />
+              </Link>
             </div>
           </div>
-        )}
-      </section>
+        </div>
+      )}
     </div>
   );
 }

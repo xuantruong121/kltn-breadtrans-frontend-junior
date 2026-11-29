@@ -6,15 +6,12 @@ import { announceFeedReply } from "../petFeedReply";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Heart,
   PawPrint,
-  Smile,
   Utensils,
   ArrowRight,
   RefreshCw,
   AlertCircle,
   Loader2,
-  TrendingUp,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuthStore } from "@/stores/authStore";
@@ -276,21 +273,18 @@ export const DashboardCompanionCard: React.FC<DashboardCompanionCardProps> = ({
 
           <PetSpeechLine satietyState={pet.satietyState} balance={userBalance} feedCost={feedCost} />
 
-          {/* Health & Happiness & Satiety Progress Meters */}
-          <div className="space-y-2.5 bg-slate-50/50 dark:bg-slate-900/80 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800">
-            {/* Level Progress: EXP inside the current level (1,000 EXP a level) */}
+          {/* Level progress and the three stats, compact (owner 2026-11-29): how EXP is earned is not spelled out here */}
+          <div className="space-y-3 rounded-xl border border-slate-200/60 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-900/80">
+            {/* Level progress: EXP inside the current level (1,000 EXP a level) */}
             <div>
-              <div className="flex justify-between text-xs font-medium mb-1">
-                <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
-                  <TrendingUp size={12} className="text-amber-600 dark:text-amber-400" aria-hidden="true" /> Lên Cấp{" "}
-                  {levelProgress.nextLevel}
-                </span>
-                <span className="text-amber-700 dark:text-amber-400 font-bold">
+              <div className="mb-1 flex justify-between text-xs font-medium">
+                <span className="text-slate-600 dark:text-slate-300">Lên Cấp {levelProgress.nextLevel}</span>
+                <span className="font-bold text-amber-700 dark:text-amber-400">
                   {levelProgress.expInLevel}/{levelProgress.expPerLevel} EXP
                 </span>
               </div>
               <div
-                className="h-2 rounded-full bg-slate-200/80 dark:bg-slate-700 overflow-hidden"
+                className="h-2 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700"
                 role="progressbar"
                 aria-valuenow={levelProgress.expInLevel}
                 aria-valuemin={0}
@@ -302,79 +296,35 @@ export const DashboardCompanionCard: React.FC<DashboardCompanionCardProps> = ({
                   style={{ width: `${levelProgress.percent}%` }}
                 />
               </div>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                Còn {levelProgress.expToNext} EXP. Nhận EXP khi luyện bài (+10, tối đa 50/ngày) và khi được cho
-                ăn ({pet.dailyRewardLimit ?? 3} lượt đầu mỗi ngày).
-              </p>
             </div>
 
-            {/* Health Meter */}
-            <div>
-              <div className="flex justify-between text-xs font-medium mb-1">
-                <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
-                  <Heart size={12} className="text-rose-500 fill-rose-500" aria-hidden="true" /> Sức khỏe
-                </span>
-                <span className="text-rose-600 dark:text-rose-400 font-bold">{pet.health}%</span>
-              </div>
-              <div
-                className="h-2 rounded-full bg-slate-200/80 dark:bg-slate-700 overflow-hidden"
-                role="progressbar"
-                aria-valuenow={pet.health}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Sức khỏe thú ảo"
-              >
-                <div
-                  className="h-full rounded-full bg-rose-500 transition-all duration-300 motion-reduce:transition-none"
-                  style={{ width: `${Math.min(100, Math.max(0, pet.health))}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Happiness Meter */}
-            <div>
-              <div className="flex justify-between text-xs font-medium mb-1">
-                <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
-                  <Smile size={12} className="text-amber-600 dark:text-amber-400" aria-hidden="true" /> Vui vẻ
-                </span>
-                <span className="text-amber-600 dark:text-amber-400 font-bold">{pet.happiness}%</span>
-              </div>
-              <div
-                className="h-2 rounded-full bg-slate-200/80 dark:bg-slate-700 overflow-hidden"
-                role="progressbar"
-                aria-valuenow={pet.happiness}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Độ vui vẻ thú ảo"
-              >
-                <div
-                  className="h-full rounded-full bg-amber-500 transition-all duration-300 motion-reduce:transition-none"
-                  style={{ width: `${Math.min(100, Math.max(0, pet.happiness))}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Satiety Meter */}
-            <div>
-              <div className="flex justify-between text-xs font-medium mb-1">
-                <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
-                  <Utensils size={12} className="text-orange-500 dark:text-orange-400" aria-hidden="true" /> Độ no
-                </span>
-                <span className="text-orange-600 dark:text-orange-400 font-bold">{satiety}%</span>
-              </div>
-              <div
-                className="h-2 rounded-full bg-slate-200/80 dark:bg-slate-700 overflow-hidden"
-                role="progressbar"
-                aria-valuenow={satiety}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Độ no thú ảo"
-              >
-                <div
-                  className="h-full rounded-full bg-orange-500 transition-all duration-300 motion-reduce:transition-none"
-                  style={{ width: `${satiety}%` }}
-                />
-              </div>
+            {/* Health, happiness and satiety in one row */}
+            <div className="grid grid-cols-3 gap-2.5">
+              {[
+                { label: "Sức khỏe", aria: "Sức khỏe thú ảo", value: pet.health, text: "text-rose-600 dark:text-rose-400", fill: "bg-rose-500" },
+                { label: "Vui vẻ", aria: "Độ vui vẻ thú ảo", value: pet.happiness, text: "text-amber-600 dark:text-amber-400", fill: "bg-amber-500" },
+                { label: "Độ no", aria: "Độ no thú ảo", value: satiety, text: "text-orange-600 dark:text-orange-400", fill: "bg-orange-500" },
+              ].map((stat) => (
+                <div key={stat.label} className="min-w-0">
+                  <div className="mb-1 flex justify-between gap-1 text-xs font-medium">
+                    <span className="truncate text-slate-600 dark:text-slate-300">{stat.label}</span>
+                    <span className={`font-bold ${stat.text}`}>{stat.value}%</span>
+                  </div>
+                  <div
+                    className="h-2 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700"
+                    role="progressbar"
+                    aria-valuenow={stat.value}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={stat.aria}
+                  >
+                    <div
+                      className={`h-full rounded-full ${stat.fill} transition-all duration-300 motion-reduce:transition-none`}
+                      style={{ width: `${Math.min(100, Math.max(0, stat.value))}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
