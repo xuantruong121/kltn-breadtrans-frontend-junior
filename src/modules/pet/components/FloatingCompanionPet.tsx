@@ -336,8 +336,8 @@ const FloatingCompanionPetInner: React.FC = () => {
               <h4 id="floating-pet-nudge-title" className="mb-1 text-sm font-bold text-amber-900 dark:text-amber-300">
                 {panelLine.header}
               </h4>
-              {/* No onFeed: the feed button is already at the foot of this panel. */}
-              <PetNudgeContent dialogue={panelLine} onAction={() => setIsExpanded(false)} />
+              {/* No action here: the feed button is at the foot of this panel and the next quest has its own card below (the bubble keeps both). */}
+              <PetNudgeContent dialogue={{ ...panelLine, action: undefined }} />
             </section>
           )}
 

@@ -142,10 +142,13 @@ export function activeNudges(input: PetNudgeInput): PetNudge[] {
  * important thing that is true right now. The once-a-day rule governs only the
  * speech bubble that pops up by itself; a learner who opens the panel is asking,
  * so a pet that is still hungry says so even after the bubble was seen or the
- * page was reloaded.
+ * page was reloaded. The quest line (QUESTS) stays in the bubble: the panel has
+ * its own "Nhiệm vụ hôm nay" card, and saying it twice was the owner's
+ * complaint (2026-11-29).
  */
 export function panelNudge(nudges: PetNudge[], held: PetNudge | null): PetNudge | null {
-  return held ?? nudges[0] ?? null;
+  if (held && held.kind !== "QUESTS") return held;
+  return nudges.find((n) => n.kind !== "QUESTS") ?? null;
 }
 
 /** The server's fullness thresholds (gamification getPetSatietyState): FULL from 80, NORMAL from 50. */
