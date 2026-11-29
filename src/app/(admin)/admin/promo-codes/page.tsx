@@ -1,15 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import axiosClient from "@/lib/api/axiosClient";
+import { getApiErrorMessage } from "@/lib/utils/apiError";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { formatVnd } from "@/modules/subscription/planLogic";
 import {
   EMPTY_PROMO_DRAFT,
   digitsOnly,
   promoDraftToBody,
+  promoEditBody,
+  promoEditLocks,
+  promoRowActions,
+  promoToDraft,
   todayVn,
   promoStatus,
   type AdminPromoCode,
@@ -19,7 +25,9 @@ import {
 const KEY = ["admin", "promo-codes"] as const;
 const TH = "px-4 py-3";
 const INPUT =
-  "mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-400/30";
+  "mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-400/30 disabled:bg-slate-100 disabled:text-slate-600 read-only:bg-slate-100 read-only:text-slate-600";
+const ROW_BUTTON =
+  "rounded-lg border px-3 py-1.5 text-xs font-semibold disabled:cursor-wait";
 
 const dateText = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—";
@@ -33,9 +41,14 @@ const STATUS_STYLE: Record<string, string> = {
 
 export default function PromoCodesPage() {
   const queryClient = useQueryClient();
+  const formRef = useRef<HTMLElement>(null);
   const [source, setSource] = useState<"ADMIN" | "WINBACK">("ADMIN");
   const [draft, setDraft] = useState<PromoCodeDraft>(EMPTY_PROMO_DRAFT);
   const [formError, setFormError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<AdminPromoCode | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AdminPromoCode | null>(null);
+
+  const locks = editing ? promoEditLocks(editing) : null;
 
   const list = useQuery({
     queryKey: [...KEY, source],
@@ -43,16 +56,32 @@ export default function PromoCodesPage() {
       axiosClient.get("/admin/promo-codes", { params: { source } }) as Promise<AdminPromoCode[]>,
   });
 
+  const resetForm = () => {
+    setEditing(null);
+    setDraft(EMPTY_PROMO_DRAFT);
+    setFormError(null);
+  };
+
   const create = useMutation({
     mutationFn: (body: Record<string, unknown>) =>
       axiosClient.post("/admin/promo-codes", body) as Promise<AdminPromoCode>,
     onSuccess: (row) => {
       toast.success(`Đã tạo mã ${row.code}`);
-      setDraft(EMPTY_PROMO_DRAFT);
+      resetForm();
       queryClient.invalidateQueries({ queryKey: KEY });
     },
-    onError: (error: { response?: { data?: { message?: string } }; message?: string }) =>
-      setFormError(error?.response?.data?.message ?? error?.message ?? "Không tạo được mã."),
+    onError: (error) => setFormError(getApiErrorMessage(error, "Không tạo được mã.")),
+  });
+
+  const update = useMutation({
+    mutationFn: ({ id, body }: { id: number; body: Record<string, unknown> }) =>
+      axiosClient.patch(`/admin/promo-codes/${id}`, body) as Promise<AdminPromoCode>,
+    onSuccess: (row) => {
+      toast.success(`Đã lưu mã ${row.code}`);
+      resetForm();
+      queryClient.invalidateQueries({ queryKey: KEY });
+    },
+    onError: (error) => setFormError(getApiErrorMessage(error, "Chưa lưu được mã.")),
   });
 
   const toggle = useMutation({
@@ -62,11 +91,48 @@ export default function PromoCodesPage() {
       toast.success(row.active ? `Đã bật mã ${row.code}` : `Đã tắt mã ${row.code}`);
       queryClient.invalidateQueries({ queryKey: KEY });
     },
-    onError: () => toast.error("Không đổi được trạng thái mã."),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Không đổi được trạng thái mã.")),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: number) => axiosClient.delete(`/admin/promo-codes/${id}`),
+    onSuccess: () => {
+      toast.success(`Đã xoá mã ${pendingDelete?.code ?? ""}`.trim());
+      if (editing && editing.id === pendingDelete?.id) resetForm();
+      queryClient.invalidateQueries({ queryKey: KEY });
+    },
+    onError: (error) => toast.error(getApiErrorMessage(error, "Chưa xoá được mã.")),
+    onSettled: () => setPendingDelete(null),
   });
 
   const set = (field: keyof PromoCodeDraft) => (value: string) =>
     setDraft((d) => ({ ...d, [field]: value }));
+
+  const startEdit = (row: AdminPromoCode) => {
+    setEditing(row);
+    setDraft(promoToDraft(row));
+    setFormError(null);
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const switchSource = (value: "ADMIN" | "WINBACK") => {
+    if (value === source) return;
+    resetForm();
+    setSource(value);
+  };
+
+  const submit = () => {
+    const result = editing ? promoEditBody(draft, editing) : promoDraftToBody(draft);
+    if (!result.ok) {
+      setFormError(result.error);
+      return;
+    }
+    setFormError(null);
+    if (editing) update.mutate({ id: editing.id, body: result.body });
+    else create.mutate(result.body);
+  };
+
+  const saving = create.isPending || update.isPending;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-12">
@@ -78,34 +144,51 @@ export default function PromoCodesPage() {
         </p>
       </header>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="new-code">
+      <section
+        ref={formRef}
+        className="scroll-mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+        aria-labelledby="new-code"
+      >
         <h2 id="new-code" className="text-sm font-semibold text-slate-900">
-          Tạo mã mới
+          {editing ? `Sửa mã ${editing.code}` : "Tạo mã mới"}
         </h2>
         <form
           className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6"
           onSubmit={(e) => {
             e.preventDefault();
-            const result = promoDraftToBody(draft);
-            if (!result.ok) {
-              setFormError(result.error);
-              return;
-            }
-            setFormError(null);
-            create.mutate(result.body);
+            submit();
           }}
         >
           <label className="text-sm font-medium text-slate-700 lg:col-span-2">
             Mã
-            <input className={`${INPUT} uppercase`} value={draft.code} onChange={(e) => set("code")(e.target.value)} placeholder="TET2027" maxLength={30} />
+            <input
+              className={`${INPUT} uppercase`}
+              value={draft.code}
+              onChange={(e) => set("code")(e.target.value)}
+              placeholder="TET2027"
+              maxLength={30}
+              readOnly={editing !== null}
+            />
           </label>
           <label className="text-sm font-medium text-slate-700">
             Giảm (%)
-            <input className={INPUT} inputMode="numeric" maxLength={2} value={draft.percentOff} onChange={(e) => set("percentOff")(digitsOnly(e.target.value))} />
+            <input
+              className={INPUT}
+              inputMode="numeric"
+              maxLength={2}
+              value={draft.percentOff}
+              onChange={(e) => set("percentOff")(digitsOnly(e.target.value))}
+              readOnly={locks?.termsLocked}
+            />
           </label>
           <label className="text-sm font-medium text-slate-700">
             Gói áp dụng
-            <select className={INPUT} value={draft.plan} onChange={(e) => set("plan")(e.target.value)}>
+            <select
+              className={INPUT}
+              value={draft.plan}
+              onChange={(e) => set("plan")(e.target.value)}
+              disabled={locks?.termsLocked}
+            >
               <option value="ALL">Mọi gói</option>
               <option value="PLUS">Chỉ Plus</option>
               <option value="PRO">Chỉ Pro</option>
@@ -117,21 +200,49 @@ export default function PromoCodesPage() {
           </label>
           <label className="text-sm font-medium text-slate-700">
             Lượt tối đa
-            <input className={INPUT} inputMode="numeric" maxLength={6} value={draft.maxRedemptions} onChange={(e) => set("maxRedemptions")(digitsOnly(e.target.value))} placeholder="Không giới hạn" />
+            <input
+              className={INPUT}
+              inputMode="numeric"
+              maxLength={6}
+              value={draft.maxRedemptions}
+              onChange={(e) => set("maxRedemptions")(digitsOnly(e.target.value))}
+              placeholder="Không giới hạn"
+            />
           </label>
           <label className="text-sm font-medium text-slate-700 sm:col-span-2 lg:col-span-4">
             Mô tả
             <input className={INPUT} value={draft.note} onChange={(e) => set("note")(e.target.value)} maxLength={200} />
           </label>
-          <div className="flex items-end lg:col-span-2">
+          <div className="flex items-end gap-2 lg:col-span-2">
             <button
               type="submit"
-              disabled={create.isPending}
+              disabled={saving}
               className="h-10 w-full rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-wait"
             >
-              {create.isPending ? "Đang tạo…" : "Tạo mã"}
+              {editing ? (update.isPending ? "Đang lưu…" : "Lưu thay đổi") : create.isPending ? "Đang tạo…" : "Tạo mã"}
             </button>
+            {editing && (
+              <button
+                type="button"
+                onClick={resetForm}
+                disabled={saving}
+                className="h-10 shrink-0 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-wait"
+              >
+                Huỷ
+              </button>
+            )}
           </div>
+          {locks?.termsLocked && (
+            <p className="text-xs text-slate-600 sm:col-span-2 lg:col-span-6">
+              Mã đã có lượt mua nên không đổi mức giảm và gói. Muốn đổi, tắt mã này và tạo mã mới.
+            </p>
+          )}
+          {locks && locks.minMaxRedemptions > 0 && (
+            <p className="text-xs text-slate-600 sm:col-span-2 lg:col-span-6">
+              Lượt tối đa không thấp hơn {locks.minMaxRedemptions} (lượt đã dùng và đơn đang chờ thanh toán). Để trống nếu
+              không giới hạn.
+            </p>
+          )}
           <p className="text-xs text-slate-600 sm:col-span-2 lg:col-span-6">
             Mỗi học viên dùng một mã một lần. Phần giảm làm tròn xuống bội số 1.000 đ.
           </p>
@@ -157,7 +268,7 @@ export default function PromoCodesPage() {
                 key={value}
                 type="button"
                 aria-pressed={source === value}
-                onClick={() => setSource(value)}
+                onClick={() => switchSource(value)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                   source === value
                     ? "bg-slate-900 text-white"
@@ -204,8 +315,9 @@ export default function PromoCodesPage() {
                 ) : (
                   (list.data ?? []).map((row) => {
                     const status = promoStatus(row);
+                    const actions = promoRowActions(row);
                     return (
-                      <tr key={row.id}>
+                      <tr key={row.id} className={editing?.id === row.id ? "bg-slate-50" : undefined}>
                         <td className={`${TH} pl-5 font-mono font-semibold text-slate-900`}>{row.code}</td>
                         <td className={`${TH} tabular-nums`}>{row.percentOff}%</td>
                         <td className={TH}>{row.planCodes.length ? row.planCodes.join(", ") : "Mọi gói"}</td>
@@ -221,15 +333,38 @@ export default function PromoCodesPage() {
                             {status}
                           </span>
                         </td>
-                        <td className={`${TH} pr-5 text-right`}>
-                          <button
-                            type="button"
-                            disabled={toggle.isPending}
-                            onClick={() => toggle.mutate({ id: row.id, active: !row.active })}
-                            className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-wait"
-                          >
-                            {row.active ? "Tắt" : "Bật"}
-                          </button>
+                        <td className={`${TH} pr-5`}>
+                          <div className="flex justify-end gap-2">
+                            {actions.includes("edit") && (
+                              <button
+                                type="button"
+                                onClick={() => startEdit(row)}
+                                className={`${ROW_BUTTON} border-slate-200 text-slate-700 hover:bg-slate-50`}
+                              >
+                                Sửa
+                              </button>
+                            )}
+                            {actions.includes("toggle") && (
+                              <button
+                                type="button"
+                                disabled={toggle.isPending}
+                                onClick={() => toggle.mutate({ id: row.id, active: !row.active })}
+                                className={`${ROW_BUTTON} border-slate-200 text-slate-700 hover:bg-slate-50`}
+                              >
+                                {row.active ? "Tắt" : "Bật"}
+                              </button>
+                            )}
+                            {actions.includes("delete") && (
+                              <button
+                                type="button"
+                                disabled={remove.isPending}
+                                onClick={() => setPendingDelete(row)}
+                                className={`${ROW_BUTTON} border-rose-200 text-rose-700 hover:bg-rose-50`}
+                              >
+                                Xoá
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -240,6 +375,17 @@ export default function PromoCodesPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Xoá mã ${pendingDelete?.code ?? ""}?`}
+        description="Mã chưa ai dùng nên xoá hẳn, không khôi phục được."
+        confirmLabel="Xoá"
+        cancelLabel="Huỷ"
+        isPending={remove.isPending}
+        onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }
