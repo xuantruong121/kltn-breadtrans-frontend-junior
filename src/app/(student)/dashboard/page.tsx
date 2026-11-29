@@ -10,14 +10,17 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Clock,
   Crown,
   FileText,
   Flame,
   Headphones,
   Layers,
+  ListChecks,
   Mic,
   PenTool,
   RefreshCw,
+  Target,
   TrendingUp,
   X,
 } from "lucide-react";
@@ -331,7 +334,6 @@ export default function DashboardPage() {
   const formatCount = (n: number, unit: string) => `${n.toLocaleString("vi-VN")} ${unit}`;
   const studyDurationText = totals ? formatStudyTime(totals.studySeconds) : "—";
   const questionsPracticedText = totals ? formatCount(totals.questions, "câu") : "—";
-  const vocabLearnedText = totals ? formatCount(totals.vocabMastered, "từ") : "—";
   const xpEarnedText = totals ? formatCount(totals.xp, "XP") : "—";
 
   const shieldCount = stats?.streakFreezes ?? 0;
@@ -683,17 +685,25 @@ export default function DashboardPage() {
               </div>
             )}
 
-            {/* The four totals of the period: one row, no boxes (owner 2026-11-29). The streak tile went 2026-11-25. */}
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-slate-200 dark:lg:divide-slate-800">
+            {/* The three totals of the period, as cards with an icon (owner 2026-11-29: plain text was too bare). The streak tile went 2026-11-25; the words total went 2026-11-29 because the Flashcard tile below counts the same words. */}
+            <dl className="grid grid-cols-3 gap-2 sm:gap-3">
               {[
-                { label: "Thời gian học", value: studyDurationText },
-                { label: "Câu đã luyện", value: questionsPracticedText },
-                { label: "Từ vựng đã học", value: vocabLearnedText },
-                { label: "XP nhận được", value: xpEarnedText },
-              ].map((item) => (
-                <div key={item.label} className="min-w-0 lg:px-5 lg:first:pl-0">
-                  <dt className="text-sm font-semibold leading-snug text-slate-600 dark:text-slate-400">{item.label}</dt>
-                  <dd className="mt-0.5 text-lg font-black text-slate-900 dark:text-slate-100 sm:text-xl">{item.value}</dd>
+                { label: "Thời gian học", value: studyDurationText, Icon: Clock },
+                { label: "Câu đã luyện", value: questionsPracticedText, Icon: ListChecks },
+                { label: "XP nhận được", value: xpEarnedText, Icon: Target },
+              ].map(({ label, value, Icon }) => (
+                <div
+                  key={label}
+                  className="flex flex-col items-start gap-2 rounded-2xl border border-slate-200/90 bg-white/90 p-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900/90 sm:flex-row sm:items-center sm:gap-3 sm:p-3.5"
+                >
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+                    <Icon size={20} aria-hidden="true" />
+                  </div>
+                  {/* Value above the label on screen; the label comes first for a screen reader. */}
+                  <div className="flex min-w-0 flex-col-reverse break-words">
+                    <dt className="text-sm font-semibold leading-snug text-slate-600 dark:text-slate-400">{label}</dt>
+                    <dd className="text-base font-black text-slate-900 dark:text-slate-100 sm:text-lg lg:text-xl">{value}</dd>
+                  </div>
                 </div>
               ))}
             </dl>
