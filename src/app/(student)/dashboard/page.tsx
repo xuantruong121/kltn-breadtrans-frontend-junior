@@ -43,7 +43,7 @@ import { MistakesDashboardCard } from "@/components/mistakes/MistakesDashboardCa
 import { TodayPlanCard } from "@/components/learning-path/TodayPlanCard";
 import { WeekPlanCard } from "@/components/learning-path/WeekPlanCard";
 import { learningPathService } from "@/lib/api/services/learningPath.service";
-import { ONBOARDING_SKIPPED_KEY, shouldOpenOnboarding } from "@/lib/learning-path/onboarding";
+import { needsLevelChoice, ONBOARDING_SKIPPED_KEY, shouldOpenOnboarding } from "@/lib/learning-path/onboarding";
 import { useRouter } from "next/navigation";
 import { DashboardCompanionCard } from "@/modules/pet/components/DashboardCompanionCard";
 import { PlanExpiryBanner } from "@/modules/subscription/components/PlanExpiryBanner";
@@ -376,6 +376,10 @@ export default function DashboardPage() {
   }, [activeDetailKey, learningSummary, quests]);
 
   const allQuestsCompleted = quests.length > 0 && safeCompleted === safeTotal && safeTotal > 0;
+
+  // The big "choose your level" card is asked first, until a level is chosen; the thin
+  // "Mức luyện tập" strip then sits right above the plan cards (owner 2026-11-29).
+  const levelChosen = Boolean(learnerProfile) && !needsLevelChoice(learnerProfile);
 
   // Consistent Vietnam Timezone Day & Greeting
   const greetingGreeting = useMemo(() => getVietnamGreeting(), []);
@@ -822,7 +826,7 @@ export default function DashboardPage() {
       {/* ========================================================================= */}
       {/* 2. LEVEL CHOICE: asked first, and only until a level is chosen             */}
       {/* ========================================================================= */}
-      <LevelChoiceCard profile={learnerProfile} />
+      {!levelChosen && <LevelChoiceCard profile={learnerProfile} />}
 
       {/* ========================================================================= */}
       {/* 3. DAILY FOCUS: today's quests (2 cols) and the pet (1 col), under the greeting (owner 2026-11-29) */}
@@ -1021,6 +1025,7 @@ export default function DashboardPage() {
 
       {/* The plan cards form one group: 24px from the cards above, 16px between themselves. */}
       <div className="space-y-4 pt-2">
+        {levelChosen && <LevelChoiceCard profile={learnerProfile} />}
         <StarterRoadmapCard profile={learnerProfile} />
         <TodayPlanCard enabled={enabled && Boolean(learnerProfile?.onboarded)} />
         <SkillLevelsCard profile={learnerProfile} />
