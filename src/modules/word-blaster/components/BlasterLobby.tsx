@@ -18,14 +18,14 @@ const PREVIEW: Record<BlasterMode, { text: string; hint?: string }[]> = {
   copy: [{ text: "negotiate" }, { text: "budget" }, { text: "renewal" }],
   missing: [{ text: "neg_ti_te" }, { text: "b_dg_t" }, { text: "r_n_wal" }],
   vi_to_en: [
-    { text: "đàm phán", hint: "_________" },
-    { text: "ngân sách", hint: "______" },
-    { text: "sự gia hạn", hint: "_______" },
+    { text: "đàm phán", hint: "n________" },
+    { text: "ngân sách", hint: "b_____" },
+    { text: "sự gia hạn", hint: "r______" },
   ],
   en_to_vi: [
-    { text: "negotiate", hint: "___ ____" },
-    { text: "budget", hint: "____ ____" },
-    { text: "renewal", hint: "__ ___ ___" },
+    { text: "negotiate", hint: "đ__ p___" },
+    { text: "budget", hint: "n___ s___" },
+    { text: "renewal", hint: "s_ g__ h__" },
   ],
 };
 const PREVIEW_STARS = Array.from({ length: 34 }, (_, i) => ({

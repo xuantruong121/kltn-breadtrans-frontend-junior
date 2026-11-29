@@ -91,6 +91,32 @@ describe("pickTarget and stepInput", () => {
   });
 });
 
+describe("first-letter hints in pickTarget and stepInput", () => {
+  test("pickTarget prefers matching first letters and keeps the locked block when it fits", () => {
+    const live = [
+      block(1, "en_to_vi", "negotiate", "đ__ p___", 9000),
+      block(2, "en_to_vi", "rent", "t__ n__", 5000),
+    ];
+    assert.equal(pickTarget(live, "dam", null)?.id, 1);
+    assert.equal(pickTarget(live, "ten", null)?.id, 2);
+    assert.equal(pickTarget(live, "te", 2)?.id, 2);
+  });
+
+  test("stepInput tracks a vi_to_en block from first letter through completion", () => {
+    const live = [block(1, "vi_to_en", "đàm phán", "n________")];
+    const first = stepInput(live, "", "n", null);
+    assert.equal(first.accepted, true);
+    assert.equal(first.targetId, 1);
+
+    const second = stepInput(live, "n", "ne", 1);
+    assert.equal(second.accepted, true);
+    assert.equal(second.targetId, 1);
+
+    const done = stepInput(live, "negotiat", "negotiate", 1);
+    assert.equal(done.accepted && done.complete, true);
+  });
+});
+
 describe("shotCell", () => {
   test("the bullet goes to the letter just typed", () => {
     assert.equal(shotCell(block(1, "copy", "budget"), "bud"), 2);

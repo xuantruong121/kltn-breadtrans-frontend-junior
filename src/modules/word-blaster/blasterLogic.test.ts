@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
 import { blasterResultCopy } from "./blasterResult.ts";
-import { STAKE_PACE_PERCENT, blockMarks, easeAngle, fillHint, fitsHint, stakePaceLine } from "./blasterLogic.ts";
+import { STAKE_PACE_PERCENT, blockMarks, easeAngle, fillHint, firstLettersFit, fitsHint, hintLabel, stakePaceLine } from "./blasterLogic.ts";
 import { aimTarget, clockOffset, fallProgress, gameProgress, gameTime, liveBlocks, localState, type ClientBlock } from "./blasterLogic.ts";
 
 const block = (id: number, spawnAtMs: number, fallMs: number, kind: ClientBlock["kind"] = "copy", prompt = `w${id}`): ClientBlock => ({
@@ -112,6 +112,67 @@ describe("letter hints (word-to-meaning mode)", () => {
     ];
     assert.equal(aimTarget(live, "dam")?.id, 2, "three letters do not fit a two-letter word");
     assert.equal(aimTarget(live, "di t")?.id, 1, "both fit: the block closest to landing");
+  });
+});
+
+describe("first-letter hints (meaning modes)", () => {
+  test("fillHint shows given first letters until typed over", () => {
+    const empty = fillHint("đ__ p___", "");
+    assert.deepEqual(empty[0][0], { char: "đ", filled: false, given: true });
+    assert.deepEqual(empty[0][1], { char: "_", filled: false, given: false });
+    assert.deepEqual(empty[0][2], { char: "_", filled: false, given: false });
+    assert.deepEqual(empty[1][0], { char: "p", filled: false, given: true });
+
+    const partial = fillHint("đ__ p___", "dam ph");
+    assert.deepEqual(
+      partial[0],
+      ["d", "a", "m"].map((char) => ({ char, filled: true, given: false })),
+    );
+    assert.deepEqual(partial[1], [
+      { char: "p", filled: true, given: false },
+      { char: "h", filled: true, given: false },
+      { char: "_", filled: false, given: false },
+      { char: "_", filled: false, given: false },
+    ]);
+
+    const legacy = fillHint("___ ____", "đàm ph");
+    assert.equal(
+      legacy.flat().filter((cell) => !cell.filled).every((cell) => !cell.given),
+      true,
+    );
+  });
+
+  test("hintLabel describes letter count and given first letters", () => {
+    assert.equal(hintLabel("vi_to_en", "n________"), "Từ có 9 chữ cái, bắt đầu bằng n");
+    assert.equal(hintLabel("en_to_vi", "đ__ p___"), "Nghĩa có 7 chữ cái, các từ bắt đầu bằng đ, p");
+    assert.equal(hintLabel("en_to_vi", "___ ____"), "Nghĩa có 7 chữ cái");
+  });
+
+  test("firstLettersFit ignores Vietnamese marks and case, and accepts all-underscore hints", () => {
+    assert.equal(firstLettersFit("đ__ p___", "d"), true);
+    assert.equal(firstLettersFit("đ__ p___", "dam p"), true);
+    assert.equal(firstLettersFit("đ__ p___", "đàm ph"), true);
+    assert.equal(firstLettersFit("đ__ p___", "x"), false);
+    assert.equal(firstLettersFit("đ__ p___", "dam x"), false);
+    assert.equal(firstLettersFit("___ ____", "x"), true);
+    assert.equal(firstLettersFit("n________", "N"), true);
+  });
+
+  test("aimTarget prefers matching first letters among blocks whose length fits (en_to_vi)", () => {
+    const live = [
+      { ...block(1, 0, 5000, "en_to_vi", "rent"), hint: "t__ n__" },
+      { ...block(2, 0, 9000, "en_to_vi", "negotiate"), hint: "đ__ p___" },
+    ];
+    assert.equal(aimTarget(live, "dam")?.id, 2);
+    assert.equal(aimTarget(live, "ten")?.id, 1);
+  });
+
+  test("aimTarget prefers matching first letters for vi_to_en", () => {
+    const live = [
+      { ...block(1, 0, 5000, "vi_to_en", "đàm phán"), hint: "n________" },
+      { ...block(2, 0, 9000, "vi_to_en", "ngân sách"), hint: "b_____" },
+    ];
+    assert.equal(aimTarget(live, "bud")?.id, 2);
   });
 });
 

@@ -175,6 +175,40 @@ test("panelNudge: a held line wins; nothing true means nothing to show; the most
   assert.equal(panelNudge(activeNudges(base), null), null);
 });
 
+test("panelNudge: the quest line stays in the bubble, never in the panel", () => {
+  const quests = [quest("nghe", true), quest("doc", false), quest("viet", false)];
+  const nudges = activeNudges({ ...base, quests });
+  assert.equal(nudges.some((n) => n.kind === "QUESTS"), true);
+  assert.equal(panelNudge(nudges, null), null);
+  assert.equal(panelNudge(nudges, nudges.find((n) => n.kind === "QUESTS") ?? null), null);
+});
+
+test("panelNudge: with a quest line and hunger, the panel shows the hunger", () => {
+  const quests = [quest("nghe", true), quest("doc", false), quest("viet", false)];
+  const nudges = activeNudges({ ...base, satietyState: "HUNGRY", quests });
+  assert.equal(panelNudge(nudges, nudges.find((n) => n.kind === "QUESTS") ?? null)?.kind, "HUNGRY");
+  assert.equal(panelNudge(nudges, null)?.kind, "HUNGRY");
+});
+
+test("panelNudge: the streak reminder still shows", () => {
+  const nudges = activeNudges({ ...base, streak: 4, hourVN: 20, quests: [quest("nghe", false)] });
+  assert.equal(nudges.some((n) => n.kind === "STREAK"), true);
+  assert.equal(panelNudge(nudges, null)?.kind, "STREAK");
+});
+
+test("panelNudge: the thank-you after a feed is never filtered", () => {
+  const reply = feedReply({
+    petName: "Bready",
+    satiety: 100,
+    feedCost: 10,
+    balanceAfter: 50,
+    expAwarded: 5,
+    feedCount: 1,
+    quests: [],
+  });
+  assert.equal(panelNudge([], reply)?.kind, "FED");
+});
+
 // ---- the pet's answer to a feed
 
 const fed: FeedReplyInput = {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Gift } from "lucide-react";
+import { Copy } from "lucide-react";
 import toast from "react-hot-toast";
 import axiosClient from "@/lib/api/axiosClient";
 import { normalizeReferralCode, referralLink, type ReferralSummary } from "@/lib/referral/referral";
@@ -37,7 +37,6 @@ export function ReferralCard() {
       className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="flex items-start gap-3">
-        <Gift size={22} strokeWidth={2} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h2 id="referral-title" className="text-base font-bold text-slate-900 dark:text-slate-100">
             Mời bạn cùng học, cả hai được thêm {data.rewardDays} ngày

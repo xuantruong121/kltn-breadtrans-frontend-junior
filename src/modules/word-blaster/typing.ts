@@ -7,7 +7,7 @@
  * It works on the input's value, not on single keys, so a Vietnamese input
  * method (Telex, VNI) that rewrites "dam" into "đàm" still reads right.
  */
-import { landsAt, type ClientBlock } from "./blasterLogic.ts";
+import { firstLettersFit, landsAt, type ClientBlock } from "./blasterLogic.ts";
 
 /** Letters as the learner sees them: "đàm" is three. */
 export function letters(text: string): string[] {
@@ -59,7 +59,9 @@ export function pickTarget(live: ClientBlock[], typed: string, lockedId: number 
   if (!typed.trim()) return null;
   const locked = lockedId === null ? null : live.find((b) => b.id === lockedId);
   if (locked && fitsBlock(locked, typed)) return locked;
-  return [...live].sort((a, b) => landsAt(a) - landsAt(b)).find((b) => fitsBlock(b, typed)) ?? null;
+  const fits = [...live].sort((a, b) => landsAt(a) - landsAt(b)).filter((b) => fitsBlock(b, typed));
+  // Of the blocks that fit, the one whose given first letters match comes first (owner 2026-11-29).
+  return fits.find((b) => !b.hint || firstLettersFit(b.hint, typed)) ?? fits[0] ?? null;
 }
 
 export type InputStep =
