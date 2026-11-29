@@ -18,10 +18,8 @@ import {
   Mic,
   PenTool,
   RefreshCw,
-  Target,
   TrendingUp,
   X,
-  Zap,
 } from "lucide-react";
 import { BreadCoinIcon } from "@/components/ui/BreadCoinIcon";
 import { StreakShieldIcon } from "@/components/ui/StreakShieldIcon";
@@ -112,78 +110,6 @@ function getQuestProgressText(item: TodayQuestItem): string {
     return `${current}/${target} bài`;
   }
   return `${current}/${target}`;
-}
-
-function getQuestCategoryMeta(type?: string) {
-  const upper = (type || "").toUpperCase();
-  switch (upper) {
-    case "LEARN_VOCAB":
-    case "DO_VOCAB":
-      return {
-        label: "Từ vựng",
-        badgeClass: "bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 border-amber-200 dark:border-amber-800",
-        btnClass: "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/20",
-        progressFill: "bg-amber-500",
-        icon: BookOpen,
-      };
-    case "DO_LISTENING":
-      return {
-        label: "Luyện nghe",
-        badgeClass: "bg-blue-100 dark:bg-blue-950/70 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-        btnClass: "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20",
-        progressFill: "bg-blue-500",
-        icon: Headphones,
-      };
-    case "DO_READING":
-      return {
-        label: "Đọc hiểu",
-        badgeClass: "bg-blue-100 dark:bg-blue-950/70 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-        btnClass: "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20",
-        progressFill: "bg-blue-500",
-        icon: BookOpen,
-      };
-    case "DO_WRITING":
-      return {
-        label: "Luyện viết",
-        badgeClass: "bg-blue-100 dark:bg-blue-950/70 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-        btnClass: "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20",
-        progressFill: "bg-blue-500",
-        icon: PenTool,
-      };
-    case "PERFECT_QUIZ":
-      return {
-        label: "Làm đúng 100%",
-        badgeClass: "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
-        btnClass: "bg-emerald-700 hover:bg-emerald-800 text-white shadow-emerald-600/20",
-        progressFill: "bg-emerald-500",
-        icon: Target,
-      };
-    case "COMPLETE_QUIZ":
-      return {
-        label: "Luyện kỹ năng",
-        badgeClass: "bg-blue-100 dark:bg-blue-950/70 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-        btnClass: "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20",
-        progressFill: "bg-blue-500",
-        icon: CheckCircle2,
-      };
-    case "DO_SPEAKING":
-    case "PRACTICE_SPEAKING":
-      return {
-        label: upper === "PRACTICE_SPEAKING" ? "Phát âm" : "Luyện nói",
-        badgeClass: "bg-teal-100 dark:bg-teal-950/70 text-teal-900 dark:text-teal-300 border-teal-200 dark:border-teal-800",
-        btnClass: "bg-teal-700 hover:bg-teal-800 text-white shadow-teal-600/20",
-        progressFill: "bg-teal-500",
-        icon: Mic,
-      };
-    default:
-      return {
-        label: "Bài học",
-        badgeClass: "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
-        btnClass: "bg-emerald-700 hover:bg-emerald-800 text-white shadow-emerald-600/20",
-        progressFill: "bg-emerald-500",
-        icon: CheckCircle2,
-      };
-  }
 }
 
 // --- MAIN DASHBOARD COMPONENT ---
@@ -902,205 +828,189 @@ export default function DashboardPage() {
       {/* 3. DAILY FOCUS: today's quests (2 cols) and the pet (1 col), under the greeting (owner 2026-11-29) */}
       {/* ========================================================================= */}
       <section className="grid gap-4 lg:grid-cols-3" aria-labelledby="today-quests-heading">
-        {/* Left Column: Today's Quests List (2 Cols) */}
-        <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs lg:col-span-2 sm:p-7 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div>
-              <h2 id="today-quests-heading" className="text-xl font-black text-slate-900 dark:text-slate-100">
-                Nhiệm vụ hôm nay
-              </h2>
-            </div>
+        {/* Left Column: today's quests as one ruled list (owner 2026-11-29: no icon tiles, no colour per quest type) */}
+        <div className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-7 lg:col-span-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="today-quests-heading" className="text-xl font-black text-slate-900 dark:text-slate-100">
+              Nhiệm vụ hôm nay
+            </h2>
 
             {!isTodayLoading && !isTodayError && (
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-black text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold">
+                <span className="text-slate-600 dark:text-slate-400">
                   {safeCompleted}/{safeTotal} hoàn thành
                 </span>
                 {summary.earnedBanh > 0 && (
-                  <span className="rounded-full bg-amber-50 dark:bg-amber-950/60 px-3 py-1 text-xs font-black text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shadow-2xs">
-                    +{summary.earnedBanh} Bánh Mì hôm nay
+                  <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300">
+                    <BreadCoinIcon size={14} />+{summary.earnedBanh} Bánh Mì hôm nay
                   </span>
                 )}
-              </div>
+              </p>
             )}
           </div>
 
-          {/* Daily Progress Energy Bar */}
-          <div className="bg-slate-50 dark:bg-slate-900 space-y-1.5 p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800">
-            <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-              <span className="flex items-center gap-1.5">
-                <Zap size={15} className="text-emerald-600 fill-emerald-600 dark:text-emerald-400 dark:fill-emerald-400" />
-                Tiến độ năng lượng ngày:
-              </span>
-              <strong className="text-emerald-700 dark:text-emerald-400 font-black">
+          {/* The day's progress: blue while under way, green once everything is done */}
+          <div className="mt-4">
+            <div className="flex justify-between text-sm font-semibold text-slate-600 dark:text-slate-400">
+              <span>Tiến độ hôm nay</span>
+              <span className="font-black text-slate-800 dark:text-slate-200">
                 {isTodayLoading ? "-" : `${derivedDailyPercent}%`}
-              </strong>
+              </span>
             </div>
             <div
-              className="h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700"
+              className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
               role="progressbar"
               aria-valuenow={derivedDailyPercent}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="Tiến độ năng lượng nhiệm vụ ngày"
+              aria-label="Tiến độ nhiệm vụ ngày"
             >
               <div
-                className="bg-emerald-500 h-full rounded-full transition-all duration-300"
+                className={`h-full rounded-full transition-all duration-300 ${
+                  allQuestsCompleted ? "bg-emerald-500" : "bg-blue-600"
+                }`}
                 style={{ width: `${derivedDailyPercent}%` }}
               />
             </div>
           </div>
 
-          {/* Quests Item List */}
-          <div className="space-y-3">
+          <div className="mt-2">
             {isTodayLoading ? (
-              <div className="space-y-3" role="status" aria-label="Đang tải nhiệm vụ hôm nay">
+              <ul
+                className="divide-y divide-slate-200 dark:divide-slate-800"
+                role="status"
+                aria-label="Đang tải nhiệm vụ hôm nay"
+              >
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="animate-pulse rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="size-7 shrink-0 rounded-xl bg-slate-200 dark:bg-slate-700" />
-                        <div className="space-y-1.5">
-                          <div className="h-4 w-40 rounded bg-slate-200 dark:bg-slate-700" />
-                          <div className="h-3 w-56 rounded bg-slate-100 dark:bg-slate-800" />
-                        </div>
-                      </div>
-                      <div className="h-10 w-28 rounded-xl bg-slate-200 dark:bg-slate-700" />
+                  <li key={i} className="flex animate-pulse items-start gap-3 py-4">
+                    <span className="mt-0.5 size-5 shrink-0 rounded-full bg-slate-200 dark:bg-slate-700" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 w-40 rounded bg-slate-200 dark:bg-slate-700" />
+                      <div className="h-3 w-3/4 rounded bg-slate-100 dark:bg-slate-800" />
                     </div>
-                  </div>
+                    <div className="h-11 w-28 shrink-0 rounded-xl bg-slate-200 dark:bg-slate-700" />
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : isTodayError ? (
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 p-5 text-center space-y-3">
-                <AlertCircle size={24} className="mx-auto text-rose-500" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-bold text-rose-900 dark:text-rose-300">Không thể tải hoạt động hôm nay</p>
-                  <p className="mt-0.5 text-sm text-rose-700 dark:text-rose-400">Đã xảy ra lỗi khi đồng bộ dữ liệu từ máy chủ.</p>
-                </div>
+              <div
+                role="alert"
+                className="mt-2 rounded-xl border border-rose-200 bg-rose-50/70 p-4 dark:border-rose-800/60 dark:bg-rose-950/30"
+              >
+                <p className="text-sm font-bold text-rose-900 dark:text-rose-300">Không thể tải hoạt động hôm nay</p>
+                <p className="mt-0.5 text-sm text-rose-700 dark:text-rose-400">
+                  Đã xảy ra lỗi khi đồng bộ dữ liệu từ máy chủ.
+                </p>
                 <button
                   type="button"
                   onClick={() => refetchToday()}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-700 cursor-pointer"
+                  className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white transition hover:bg-rose-700"
                 >
                   <RefreshCw size={14} aria-hidden="true" /> Thử lại
                 </button>
               </div>
             ) : quests.length > 0 ? (
-              quests.map((item) => {
-                const questObj = item.quest || item;
-                const targetValue = item.targetValue ?? questObj?.targetValue ?? 1;
-                const title = item.title ?? questObj?.title ?? "Nhiệm vụ học tập";
-                const description = item.description ?? questObj?.description ?? "";
-                const rewardBanh = item.rewardBanh ?? questObj?.rewardBanh ?? 0;
-                const progressText = getQuestProgressText(item);
-                const progressPercent =
-                  typeof item.progressPercent === "number"
-                    ? Math.min(100, Math.max(0, item.progressPercent))
-                    : clampPercentage(item.currentValue, targetValue);
-                const { actionLabel, actionUrl } = resolveQuestAction(item, dailyPractice?.items);
-                const categoryMeta = getQuestCategoryMeta(item.type ?? questObj?.type);
-                const CategoryIcon = categoryMeta.icon;
+              <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+                {quests.map((item) => {
+                  const questObj = item.quest || item;
+                  const targetValue = item.targetValue ?? questObj?.targetValue ?? 1;
+                  const title = item.title ?? questObj?.title ?? "Nhiệm vụ học tập";
+                  const description = item.description ?? questObj?.description ?? "";
+                  const rewardBanh = item.rewardBanh ?? questObj?.rewardBanh ?? 0;
+                  const progressText = getQuestProgressText(item);
+                  const progressPercent =
+                    typeof item.progressPercent === "number"
+                      ? Math.min(100, Math.max(0, item.progressPercent))
+                      : clampPercentage(item.currentValue, targetValue);
+                  const { actionLabel, actionUrl } = resolveQuestAction(item, dailyPractice?.items);
 
-                return (
-                  <div
-                    key={item.id}
-                    className={`rounded-2xl border-2 p-4 transition-all ${
-                      item.isCompleted
-                        ? "border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/20 dark:bg-emerald-950/20 shadow-2xs"
-                        : "border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs"
-                    }`}
-                  >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span
-                          className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-xl ${
-                            item.isCompleted
-                              ? "bg-emerald-500 text-white shadow-xs"
-                              : `${categoryMeta.badgeClass} shadow-2xs`
-                          }`}
+                  return (
+                    <li key={item.id} className="flex items-start gap-3 py-4">
+                      {/* Status, not a quest-type icon: an empty ring until it is done */}
+                      {item.isCompleted ? (
+                        <CheckCircle2
+                          size={20}
+                          className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
                           aria-hidden="true"
-                        >
-                          {item.isCompleted ? <CheckCircle2 size={16} /> : <CategoryIcon size={15} />}
-                        </span>
+                        />
+                      ) : (
+                        <span
+                          className="mt-0.5 size-5 shrink-0 rounded-full border-2 border-slate-300 dark:border-slate-600"
+                          aria-hidden="true"
+                        />
+                      )}
 
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${categoryMeta.badgeClass}`}
-                            >
-                              {categoryMeta.label}
-                            </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="min-w-0">
+                            <h3 className="text-base font-black text-slate-900 dark:text-slate-100">{title}</h3>
+                            {description && (
+                              <p className="mt-0.5 line-clamp-2 text-sm font-medium text-slate-600 dark:text-slate-400">
+                                {description}
+                              </p>
+                            )}
                           </div>
-                          <h3 className="text-sm font-black text-slate-900 dark:text-slate-100">{title}</h3>
-                          {description && (
-                            <p className="text-sm font-medium text-slate-600 dark:text-slate-400 line-clamp-2">
-                              {description}
-                            </p>
-                          )}
+
+                          <div className="flex shrink-0 items-center gap-4">
+                            <span className="inline-flex items-center gap-1 text-sm font-black text-amber-800 dark:text-amber-300">
+                              <BreadCoinIcon size={14} />+{rewardBanh} Bánh Mì
+                            </span>
+
+                            {item.isCompleted ? (
+                              <span className="inline-flex min-h-11 items-center text-sm font-black text-emerald-700 dark:text-emerald-400">
+                                Đã hoàn thành
+                              </span>
+                            ) : (
+                              <Link
+                                href={actionUrl}
+                                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-black text-white transition-colors hover:bg-blue-700"
+                              >
+                                <span>{actionLabel}</span>
+                                <ArrowRight size={14} aria-hidden="true" />
+                              </Link>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-2.5 space-y-1">
+                          <div className="flex justify-between text-sm font-semibold text-slate-600 dark:text-slate-400">
+                            <span>
+                              Tiến độ: <strong className="text-slate-800 dark:text-slate-200">{progressText}</strong>
+                            </span>
+                            <span>{progressPercent}%</span>
+                          </div>
+                          <div
+                            className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                            role="progressbar"
+                            aria-valuenow={progressPercent}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={`Tiến độ nhiệm vụ: ${title}`}
+                          >
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                item.isCompleted ? "bg-emerald-500" : "bg-blue-600"
+                              }`}
+                              style={{ width: `${progressPercent}%` }}
+                            />
+                          </div>
                         </div>
                       </div>
-
-                      <div className="flex shrink-0 items-center gap-3">
-                        <span className="text-xs font-black text-amber-900 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-lg border border-amber-200/90 dark:border-amber-800/60 shadow-2xs">
-                          +{rewardBanh} Bánh Mì
-                        </span>
-
-                        {item.isCompleted ? (
-                          <span className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-100/80 dark:bg-emerald-950/60 px-3.5 text-xs font-black text-emerald-800 dark:text-emerald-300">
-                            <CheckCircle2 size={15} aria-hidden="true" className="text-emerald-600 dark:text-emerald-400" />
-                            Đã hoàn thành
-                          </span>
-                        ) : (
-                          <Link
-                            href={actionUrl}
-                            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl ${categoryMeta.btnClass} px-4 text-xs font-black shadow-xs transition-all hover:scale-[1.02] active:scale-95 cursor-pointer`}
-                          >
-                            <span>{actionLabel}</span>
-                            <ArrowRight size={13} aria-hidden="true" />
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Progress indicator */}
-                    <div className="mt-3 space-y-1">
-                      <div className="flex justify-between text-xs font-bold text-slate-600 dark:text-slate-400">
-                        <span>
-                          Tiến độ: <strong className="text-slate-800 dark:text-slate-200">{progressText}</strong>
-                        </span>
-                        <span>{progressPercent}%</span>
-                      </div>
-                      <div
-                        className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
-                        role="progressbar"
-                        aria-valuenow={progressPercent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label={`Tiến độ nhiệm vụ: ${title}`}
-                      >
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            item.isCompleted ? "bg-emerald-500" : categoryMeta.progressFill
-                          }`}
-                          style={{ width: `${progressPercent}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
+                    </li>
+                  );
+                })}
+              </ul>
             ) : (
-              <p className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-5 text-center text-sm font-semibold text-slate-600 dark:text-slate-400">
+              <p className="py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
                 Chưa có nhiệm vụ nào được thiết lập cho hôm nay.
               </p>
             )}
 
-            {/* 100% Completed Celebration State */}
             {allQuestsCompleted && (
-              <div className="flex items-center justify-center gap-2 p-3.5 rounded-2xl bg-emerald-100/90 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-center text-sm font-black text-emerald-800 dark:text-emerald-200">
-                <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>Xuất sắc! Bạn đã hoàn thành toàn bộ mục tiêu học tập hôm nay!</span>
-              </div>
+              <p className="flex items-center gap-2 border-t border-slate-200 pt-4 text-sm font-black text-emerald-700 dark:border-slate-800 dark:text-emerald-400">
+                <CheckCircle2 size={18} className="shrink-0" aria-hidden="true" />
+                Xuất sắc! Bạn đã hoàn thành toàn bộ mục tiêu học tập hôm nay!
+              </p>
             )}
           </div>
         </div>
