@@ -2,11 +2,14 @@
  * Bảng xếp hạng in the browser: labels, how a value reads, how long ago, the
  * initials for a learner without a picture, and the weekly league line. Pure.
  */
-export type RankingMetric = "xp" | "streak" | "referral";
+import { formatStudyTime } from "../../lib/practice/studyTime.ts";
+
+export type RankingMetric = "xp" | "time" | "streak" | "referral";
 export type RankingPeriod = "today" | "week" | "month" | "all";
 
 export const METRICS: { id: RankingMetric; label: string }[] = [
   { id: "xp", label: "XP" },
+  { id: "time", label: "Thời gian" },
   { id: "streak", label: "Chuỗi" },
   { id: "referral", label: "Giới thiệu" },
 ];
@@ -23,15 +26,16 @@ export function hasPeriods(metric: RankingMetric): boolean {
   return metric !== "streak";
 }
 
-/** "27.900 XP", "233 ngày", "3 bạn". */
+/** "27.900 XP", "3 giờ 20 phút" (the value is seconds), "233 ngày", "3 bạn". */
 export function formatValue(metric: RankingMetric, value: number): string {
+  if (metric === "time") return formatStudyTime(value);
   const n = value.toLocaleString("vi-VN");
   return metric === "xp" ? `${n} XP` : metric === "streak" ? `${n} ngày` : `${n} bạn`;
 }
 
 /** The column heading for the value. */
 export function valueHeading(metric: RankingMetric): string {
-  return metric === "xp" ? "XP" : metric === "streak" ? "Chuỗi" : "Đã mời";
+  return metric === "xp" ? "XP" : metric === "time" ? "Thời gian" : metric === "streak" ? "Chuỗi" : "Đã mời";
 }
 
 /** "vừa xong", "4 phút trước", "2 giờ trước", "3 ngày trước". */
@@ -77,5 +81,7 @@ export function leagueLine(league: LeagueStandingLike | null): string | null {
 export function emptyPlace(metric: RankingMetric, period: RankingPeriod): string {
   if (metric === "streak") return "Chưa có chuỗi ngày học";
   if (metric === "referral") return "Chưa mời được bạn nào";
+  if (metric === "time")
+    return period === "today" ? "Chưa học hôm nay" : period === "week" ? "Chưa học tuần này" : period === "month" ? "Chưa học tháng này" : "Chưa có thời gian học";
   return period === "today" ? "Chưa có XP hôm nay" : period === "week" ? "Chưa có XP tuần này" : period === "month" ? "Chưa có XP tháng này" : "Chưa có XP";
 }

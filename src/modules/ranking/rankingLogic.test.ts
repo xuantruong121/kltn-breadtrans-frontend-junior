@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { emptyPlace, formatValue, hasPeriods, initials, leagueLine, timeAgo, valueHeading } from "./rankingLogic.ts";
+import { METRICS, emptyPlace, formatValue, hasPeriods, initials, leagueLine, timeAgo, valueHeading } from "./rankingLogic.ts";
 
 describe("values", () => {
   test("each metric reads its own way", () => {
@@ -10,9 +10,24 @@ describe("values", () => {
     assert.equal(formatValue("referral", 3356), "3.356 bạn");
     assert.equal(valueHeading("referral"), "Đã mời");
   });
+  test("study time reads in hours and minutes, from seconds", () => {
+    assert.equal(formatValue("time", 0), "0 phút");
+    assert.equal(formatValue("time", 2700), "45 phút");
+    assert.equal(formatValue("time", 12000), "3 giờ 20 phút");
+    assert.equal(formatValue("time", 7200), "2 giờ");
+    assert.equal(valueHeading("time"), "Thời gian");
+  });
+  test("the tabs are XP, study time, streak and referrals, in that order", () => {
+    assert.deepEqual(
+      METRICS.map((m) => m.id),
+      ["xp", "time", "streak", "referral"],
+    );
+    assert.equal(METRICS.find((m) => m.id === "time")?.label, "Thời gian");
+  });
   test("the streak has no period", () => {
     assert.equal(hasPeriods("streak"), false);
     assert.equal(hasPeriods("xp"), true);
+    assert.equal(hasPeriods("time"), true);
   });
 });
 
@@ -51,5 +66,9 @@ describe("leagueLine", () => {
   test("an empty place says what is missing", () => {
     assert.equal(emptyPlace("xp", "week"), "Chưa có XP tuần này");
     assert.equal(emptyPlace("streak", "all"), "Chưa có chuỗi ngày học");
+    assert.equal(emptyPlace("time", "today"), "Chưa học hôm nay");
+    assert.equal(emptyPlace("time", "week"), "Chưa học tuần này");
+    assert.equal(emptyPlace("time", "month"), "Chưa học tháng này");
+    assert.equal(emptyPlace("time", "all"), "Chưa có thời gian học");
   });
 });

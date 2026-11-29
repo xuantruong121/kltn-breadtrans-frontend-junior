@@ -66,7 +66,7 @@ export interface ArenaStats {
   netBanh: number;
 }
 
-export type RankingMetric = "xp" | "streak" | "referral";
+export type RankingMetric = "xp" | "time" | "streak" | "referral";
 export type RankingPeriod = "today" | "week" | "month" | "all";
 
 export interface RankingEntry {

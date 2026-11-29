@@ -7,6 +7,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { cosmeticsOf } from "@/lib/avatar/cosmetics";
 import { gamificationService } from "@/lib/api/services/gamification.service";
 import { NO_BADGE_FACTS } from "@/modules/arena/badges";
+import { ReferralCard } from "@/components/referral/ReferralCard";
 import { RankingBoard } from "@/modules/ranking/components/RankingBoard";
 import { RankingSidebar } from "@/modules/ranking/components/RankingSidebar";
 import type { RankingMetric, RankingPeriod } from "@/modules/ranking/rankingLogic";
@@ -53,19 +54,23 @@ export default function RankingPage() {
       </header>
 
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_380px] [&>*]:min-w-0">
-        <RankingBoard
-          data={board}
-          isLoading={isLoading}
-          metric={metric}
-          period={period}
-          onMetric={setMetric}
-          onPeriod={setPeriod}
-          isGuest={isGuest}
-          myName={myName}
-          myAvatar={myAvatar}
-          myCosmetics={cosmeticsOf(user?.profile)}
-          onLogin={() => router.push("/login?redirect=/ranking")}
-        />
+        <div className="space-y-6">
+          <RankingBoard
+            data={board}
+            isLoading={isLoading}
+            metric={metric}
+            period={period}
+            onMetric={setMetric}
+            onPeriod={setPeriod}
+            isGuest={isGuest}
+            myName={myName}
+            myAvatar={myAvatar}
+            myCosmetics={cosmeticsOf(user?.profile)}
+            onLogin={() => router.push("/login?redirect=/ranking")}
+          />
+          {/* The referral board is where learners look for their invite link. */}
+          {metric === "referral" && !isGuest && <ReferralCard />}
+        </div>
         <RankingSidebar hall={hall} activity={activity} isGuest={isGuest} myBadges={myBadges ?? []} facts={badgeProgress?.facts ?? NO_BADGE_FACTS} />
       </div>
     </div>
