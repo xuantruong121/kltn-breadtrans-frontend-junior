@@ -173,7 +173,10 @@ export default function AdminLayout({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  if (!isReady || !user) return null;
+  // A signed-in learner who types /admin must not see the admin menu while the
+  // redirect above waits for the other tabs (authSettled): render nothing for any
+  // role but ADMIN. The API refuses admin routes by role either way.
+  if (!isReady || !user || user.role !== "ADMIN") return null;
 
   const isOverviewActive = pathname === "/admin";
 
