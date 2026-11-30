@@ -27,23 +27,10 @@ import { normalizeAuthResponse } from "@/lib/auth/authResponse";
 import { hydrateSession } from "@/lib/auth/hydrateSession";
 import { getApiErrorMessage } from "@/lib/utils/apiError";
 import { pendingDeletionOf, type PendingDeletion } from "@/lib/auth/accountPrivacy";
+import { getSafeRedirect } from "@/lib/auth/safeRedirect";
 import { PendingDeletionDialog } from "@/components/auth/PendingDeletionDialog";
 
 const emptySubscribe = () => () => {};
-
-function getSafeRedirect(raw: string | null): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (
-    trimmed.startsWith("/") &&
-    !trimmed.startsWith("//") &&
-    !trimmed.includes(":") &&
-    !trimmed.startsWith("/login")
-  ) {
-    return trimmed;
-  }
-  return null;
-}
 
 function LoginForm() {
   const router = useRouter();

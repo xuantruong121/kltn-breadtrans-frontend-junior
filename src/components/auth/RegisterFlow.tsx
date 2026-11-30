@@ -21,6 +21,7 @@ import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import GoogleAccountLinkModal from "@/components/auth/GoogleAccountLinkModal";
 import { getApiErrorMessage } from "@/lib/utils/apiError";
 import { PASSWORD_PLACEHOLDER, PASSWORD_HINT, newPasswordProblem } from "@/lib/auth/passwordPolicy";
+import { getSafeRedirect } from "@/lib/auth/safeRedirect";
 import { ConsentCheckbox } from "@/components/auth/ConsentCheckbox";
 
 type RegisterStep = "details" | "success";
@@ -35,20 +36,6 @@ interface RegistrationForm {
 
 interface ApiErrorShape {
   response?: { status?: number };
-}
-
-function getSafeRedirect(raw: string | null) {
-  if (!raw) return null;
-  const value = raw.trim();
-  if (
-    value.startsWith("/") &&
-    !value.startsWith("//") &&
-    !value.includes(":") &&
-    !value.startsWith("/login")
-  ) {
-    return value;
-  }
-  return null;
 }
 
 function getErrorMessage(error: unknown) {
