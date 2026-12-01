@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import React, { useEffect, useState } from "react";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
   Search,
@@ -28,8 +28,11 @@ import AdminRewardCreateEditModal from "@/modules/admin/market/components/AdminR
 import AdminRejectOrderModal from "@/modules/admin/market/components/AdminRejectOrderModal";
 import AdminFulfillmentFailedModal from "@/modules/admin/market/components/AdminFulfillmentFailedModal";
 import { getApiErrorMessage } from "@/lib/utils/apiError";
+import { Pagination } from "@/components/ui";
 
 type ActiveTab = "catalog" | "orders";
+
+const PAGE_SIZE = 20;
 
 export default function AdminMarketPage() {
   const queryClient = useQueryClient();
@@ -40,6 +43,7 @@ export default function AdminMarketPage() {
   const [catalogActiveFilter, setCatalogActiveFilter] = useState<string>("all");
   const [catalogFulfillmentFilter, setCatalogFulfillmentFilter] = useState<string>("all");
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState<string>("all");
+  const [catalogPage, setCatalogPage] = useState(1);
 
   // State: Modals Catalog
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
@@ -48,6 +52,7 @@ export default function AdminMarketPage() {
   // State: Tab Orders
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>("all");
   const [orderSearch, setOrderSearch] = useState("");
+  const [orderPage, setOrderPage] = useState(1);
 
   // State: Modals Orders
   const [rejectingOrder, setRejectingOrder] = useState<AdminMarketOrder | null>(null);
@@ -61,6 +66,7 @@ export default function AdminMarketPage() {
       catalogActiveFilter,
       catalogFulfillmentFilter,
       catalogCategoryFilter,
+      catalogPage,
     ],
     queryFn: () =>
       adminMarketService.getProducts({
@@ -69,24 +75,53 @@ export default function AdminMarketPage() {
         fulfillmentType:
           catalogFulfillmentFilter !== "all" ? catalogFulfillmentFilter : undefined,
         category: catalogCategoryFilter !== "all" ? catalogCategoryFilter : undefined,
+        page: catalogPage,
+        limit: PAGE_SIZE,
       }),
+    placeholderData: keepPreviousData,
   });
 
-  const products: AdminMarketProduct[] = Array.isArray(productsData?.data)
-    ? productsData.data
-    : Array.isArray(productsData)
-      ? productsData
-      : [];
+  const products: AdminMarketProduct[] = productsData?.data ?? [];
+  const productsMeta = productsData?.meta;
+
+  // A filter or search change starts from page 1; so does a page that no longer exists.
+  const changeCatalogFilter = (apply: () => void) => {
+    apply();
+    setCatalogPage(1);
+  };
+  useEffect(() => {
+    if (productsMeta && catalogPage > productsMeta.totalPages) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the last row of the last page was just removed
+      setCatalogPage(productsMeta.totalPages);
+    }
+  }, [productsMeta, catalogPage]);
 
   // Query: Orders List
-  const { data: orders = [], isLoading: isLoadingOrders } = useQuery<AdminMarketOrder[]>({
-    queryKey: ["admin-market-orders", orderStatusFilter, orderSearch],
+  const { data: ordersData, isLoading: isLoadingOrders } = useQuery({
+    queryKey: ["admin-market-orders", orderStatusFilter, orderSearch, orderPage],
     queryFn: () =>
       adminMarketService.getOrders({
         status: orderStatusFilter !== "all" ? orderStatusFilter : undefined,
         search: orderSearch.trim() || undefined,
+        page: orderPage,
+        limit: PAGE_SIZE,
       }),
+    placeholderData: keepPreviousData,
   });
+
+  const orders: AdminMarketOrder[] = ordersData?.data ?? [];
+  const ordersMeta = ordersData?.meta;
+
+  const changeOrderFilter = (apply: () => void) => {
+    apply();
+    setOrderPage(1);
+  };
+  useEffect(() => {
+    if (ordersMeta && orderPage > ordersMeta.totalPages) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the last row of the last page was just removed
+      setOrderPage(ordersMeta.totalPages);
+    }
+  }, [ordersMeta, orderPage]);
 
   // Mutation: Approve Order
   const approveOrderMutation = useMutation({
@@ -98,6 +133,18 @@ export default function AdminMarketPage() {
     },
     onError: (err: any) => {
       toast.error(getApiErrorMessage(err, "Không thể phê duyệt đơn hàng"));
+    },
+  });
+
+  // Mutation: close an approved order as delivered
+  const deliverOrderMutation = useMutation({
+    mutationFn: (orderId: number) => adminMarketService.markDelivered(orderId),
+    onSuccess: (_, orderId) => {
+      toast.success(`Đã chốt đơn #${orderId} là giao xong.`);
+      queryClient.invalidateQueries({ queryKey: ["admin-market-orders"] });
+    },
+    onError: (err: any) => {
+      toast.error(getApiErrorMessage(err, "Không thể chốt đơn giao xong"));
     },
   });
 
@@ -122,11 +169,13 @@ export default function AdminMarketPage() {
     toggleProductActiveMutation.mutate({ id: p.id, isActive: !p.isActive });
   };
 
-  const activeProductsCount = products.filter((p) => p.isActive).length;
-  const pendingOrdersCount = orders.filter((o) => o.status === "pending").length;
-  const completedOrdersCount = orders.filter(
-    (o) => o.status === "approved" || o.status === "completed",
-  ).length;
+  // The cards and tab badges count the whole shop, not the page on screen.
+  const activeProductsCount = productsMeta?.catalogActive ?? 0;
+  const totalProductsCount = productsMeta?.catalogTotal ?? 0;
+  const pendingOrdersCount = ordersMeta?.counts.pending ?? 0;
+  const totalOrdersCount = ordersMeta?.counts.all ?? 0;
+  const completedOrdersCount =
+    (ordersMeta?.counts.approved ?? 0) + (ordersMeta?.counts.completed ?? 0);
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-16">
@@ -166,7 +215,7 @@ export default function AdminMarketPage() {
             {activeProductsCount}
           </div>
           <div className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
-            Đang hiển thị trên tổng số <span className="font-bold text-slate-800 font-mono">{products.length}</span> vật phẩm
+            Đang hiển thị trên tổng số <span className="font-bold text-slate-800 font-mono">{totalProductsCount}</span> vật phẩm
           </div>
         </div>
 
@@ -193,7 +242,7 @@ export default function AdminMarketPage() {
             <ShoppingBag className="size-4 text-slate-500" />
           </div>
           <div className="mt-2 text-3xl font-bold tracking-tight text-slate-950 font-mono tabular-nums">
-            {orders.length}
+            {totalOrdersCount}
           </div>
           <div className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
             <span className="font-bold text-emerald-700 font-mono dark:text-emerald-400">{completedOrdersCount}</span> yêu cầu đã duyệt thành công
@@ -219,7 +268,7 @@ export default function AdminMarketPage() {
                 : "bg-slate-100 text-slate-600"
             }`}
           >
-            {products.length}
+            {totalProductsCount}
           </span>
         </button>
 
@@ -241,7 +290,7 @@ export default function AdminMarketPage() {
                   : "bg-slate-100 text-slate-600"
             }`}
           >
-            {orders.length}
+            {totalOrdersCount}
           </span>
         </button>
       </div>
@@ -259,7 +308,7 @@ export default function AdminMarketPage() {
               <input
                 type="text"
                 value={catalogSearch}
-                onChange={(e) => setCatalogSearch(e.target.value)}
+                onChange={(e) => changeCatalogFilter(() => setCatalogSearch(e.target.value))}
                 placeholder="Tìm tên hoặc slug quà..."
                 className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400 shadow-2xs"
               />
@@ -267,7 +316,7 @@ export default function AdminMarketPage() {
 
             <select
               value={catalogActiveFilter}
-              onChange={(e) => setCatalogActiveFilter(e.target.value)}
+              onChange={(e) => changeCatalogFilter(() => setCatalogActiveFilter(e.target.value))}
               className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400 shadow-2xs cursor-pointer"
             >
               <option value="all">Tất cả trạng thái</option>
@@ -277,7 +326,7 @@ export default function AdminMarketPage() {
 
             <select
               value={catalogFulfillmentFilter}
-              onChange={(e) => setCatalogFulfillmentFilter(e.target.value)}
+              onChange={(e) => changeCatalogFilter(() => setCatalogFulfillmentFilter(e.target.value))}
               className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400 shadow-2xs cursor-pointer"
             >
               <option value="all">Tất cả hình thức</option>
@@ -287,7 +336,7 @@ export default function AdminMarketPage() {
 
             <select
               value={catalogCategoryFilter}
-              onChange={(e) => setCatalogCategoryFilter(e.target.value)}
+              onChange={(e) => changeCatalogFilter(() => setCatalogCategoryFilter(e.target.value))}
               className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400 shadow-2xs cursor-pointer"
             >
               <option value="all">Tất cả danh mục</option>
@@ -405,6 +454,16 @@ export default function AdminMarketPage() {
                 Không tìm thấy quà tặng nào phù hợp với bộ lọc hiện tại.
               </div>
             )}
+            {productsMeta && (
+              <Pagination
+                className="mx-5 pb-4"
+                currentPage={productsMeta.page}
+                totalPages={productsMeta.totalPages}
+                totalItems={productsMeta.total}
+                pageSize={PAGE_SIZE}
+                onPageChange={setCatalogPage}
+              />
+            )}
           </div>
         </div>
       )}
@@ -422,7 +481,7 @@ export default function AdminMarketPage() {
               <input
                 type="text"
                 value={orderSearch}
-                onChange={(e) => setOrderSearch(e.target.value)}
+                onChange={(e) => changeOrderFilter(() => setOrderSearch(e.target.value))}
                 placeholder="Tìm mã đơn, tên hoặc email học viên..."
                 className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400 shadow-2xs"
               />
@@ -433,12 +492,13 @@ export default function AdminMarketPage() {
                 { key: "all", label: "Tất cả" },
                 { key: "pending", label: "Chờ duyệt" },
                 { key: "approved", label: "Đã duyệt" },
+                { key: "completed", label: "Hoàn tất" },
                 { key: "rejected", label: "Từ chối" },
                 { key: "refunded", label: "Đã hoàn tiền" },
               ].map((st) => (
                 <button
                   key={st.key}
-                  onClick={() => setOrderStatusFilter(st.key)}
+                  onClick={() => changeOrderFilter(() => setOrderStatusFilter(st.key))}
                   className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all shadow-2xs cursor-pointer ${
                     orderStatusFilter === st.key
                       ? "bg-slate-900 text-white"
@@ -476,7 +536,10 @@ export default function AdminMarketPage() {
                     {orders.map((ord) => {
                       const itemsList = Array.isArray(ord.items)
                         ? ord.items
-                            .map((i: any) => `${i.name} (x${i.quantity || 1})`)
+                            .map(
+                              (i: any) =>
+                                `${i.name || i.title || i.productName || "Vật phẩm không rõ tên"} (x${i.quantity || 1})`,
+                            )
                             .join(", ")
                         : "Vật phẩm";
 
@@ -591,14 +654,27 @@ export default function AdminMarketPage() {
                                 </button>
                               </div>
                             ) : ord.status === "approved" || ord.status === "completed" ? (
-                              <button
-                                onClick={() => setFailingOrder(ord)}
-                                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition active:scale-[0.98] cursor-pointer"
-                                title="Đánh dấu giao/thực hiện thất bại và hoàn Bánh Mì"
-                              >
-                                <AlertTriangle size={13} />
-                                <span>Giao thất bại</span>
-                              </button>
+                              <div className="flex items-center justify-end gap-2">
+                                {ord.status === "approved" && (
+                                  <button
+                                    disabled={deliverOrderMutation.isPending}
+                                    onClick={() => deliverOrderMutation.mutate(ord.id)}
+                                    className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition active:scale-[0.98] cursor-pointer"
+                                    title="Quà đã tới tay học viên: chốt đơn hoàn tất"
+                                  >
+                                    <CheckCircle size={13} />
+                                    <span>Đã giao xong</span>
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => setFailingOrder(ord)}
+                                  className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition active:scale-[0.98] cursor-pointer"
+                                  title="Đánh dấu giao/thực hiện thất bại và hoàn Bánh Mì"
+                                >
+                                  <AlertTriangle size={13} />
+                                  <span>Giao thất bại</span>
+                                </button>
+                              </div>
                             ) : (
                               <span className="text-xs text-slate-300">—</span>
                             )}
@@ -613,6 +689,16 @@ export default function AdminMarketPage() {
               <div className="py-16 text-center text-sm font-medium text-slate-600 dark:text-slate-400">
                 Không có yêu cầu đổi quà nào phù hợp với bộ lọc hiện tại.
               </div>
+            )}
+            {ordersMeta && (
+              <Pagination
+                className="mx-5 pb-4"
+                currentPage={ordersMeta.page}
+                totalPages={ordersMeta.totalPages}
+                totalItems={ordersMeta.total}
+                pageSize={PAGE_SIZE}
+                onPageChange={setOrderPage}
+              />
             )}
           </div>
         </div>

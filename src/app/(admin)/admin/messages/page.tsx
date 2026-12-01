@@ -1,9 +1,15 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import {
   ArrowLeft,
   Loader2,
@@ -16,6 +22,7 @@ import toast from "react-hot-toast";
 import {
   supportService,
   type SupportMessageItem,
+  type SupportPaginatedMessages,
 } from "@/lib/api/services/support.service";
 import { ChatMessageContent } from "@/components/chat/ChatMessageContent";
 import {
@@ -68,6 +75,9 @@ function AdminMessagesContent() {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const prevSelectedIdRef = useRef<number | null>(null);
   const isNearBottomRef = useRef<boolean>(true);
+  // Scroll position taken just before older messages are added on top, so the
+  // message the admin was reading stays where it is.
+  const olderAnchorRef = useRef<{ height: number; top: number } | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(
@@ -77,21 +87,32 @@ function AdminMessagesContent() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const conversationsQuery = useQuery({
+  // 60 conversations a page, more on request. Every loaded page is refreshed
+  // together every 4 seconds, so the unread counts further down stay current.
+  const conversationsQuery = useInfiniteQuery({
     queryKey: ["admin-support", "conversations", filter, debouncedSearch],
-    queryFn: () =>
-      supportService.getAdminConversations(1, 60, {
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      supportService.getAdminConversations(pageParam, 60, {
         search: debouncedSearch || undefined,
         unreadOnly: filter === "unread",
       }),
+    getNextPageParam: (last) =>
+      last.page < last.totalPages ? last.page + 1 : undefined,
     refetchInterval: 4000,
   });
 
+  // A new message moves a conversation to the top, so two pages can overlap.
+  const rows = useMemo(() => {
+    const seen = new Set<number>();
+    return (conversationsQuery.data?.pages ?? [])
+      .flatMap((page) => page.data)
+      .filter((item) => !seen.has(item.id) && seen.add(item.id));
+  }, [conversationsQuery.data]);
+
   const selectedConversation = useMemo(
-    () =>
-      conversationsQuery.data?.data.find((item) => item.id === selectedId) ??
-      null,
-    [conversationsQuery.data?.data, selectedId],
+    () => rows.find((item) => item.id === selectedId) ?? null,
+    [rows, selectedId],
   );
 
   const learnerResultsQuery = useQuery({
@@ -100,12 +121,48 @@ function AdminMessagesContent() {
     enabled: debouncedSearch.length >= 2,
   });
 
-  const messagesQuery = useQuery({
+  // The first page is the newest 50 messages; each next page is the 50 before
+  // the oldest one loaded. A refresh re-derives every page's cursor from the
+  // page above it, so new messages never leave a gap between pages.
+  const messagesQuery = useInfiniteQuery<
+    SupportPaginatedMessages,
+    Error,
+    InfiniteData<SupportPaginatedMessages, number | undefined>,
+    readonly unknown[],
+    number | undefined
+  >({
     queryKey: ["admin-support", "messages", selectedId],
-    queryFn: () => supportService.getAdminMessages(selectedId!, 1, 100),
+    initialPageParam: undefined,
+    queryFn: ({ pageParam }) =>
+      supportService.getAdminMessages(selectedId!, 1, 50, pageParam),
+    getNextPageParam: (last) =>
+      last.hasMore && last.data.length > 0 ? Number(last.data[0].id) : undefined,
     enabled: !!selectedId,
     refetchInterval: 4000,
   });
+
+  const messages = useMemo(() => {
+    const seen = new Set<string | number>();
+    return [...(messagesQuery.data?.pages ?? [])]
+      .reverse()
+      .flatMap((page) => page.data)
+      .filter((message) => !seen.has(message.id) && seen.add(message.id));
+  }, [messagesQuery.data]);
+
+  const loadOlderMessages = () => {
+    const el = messagesContainerRef.current;
+    if (el) olderAnchorRef.current = { height: el.scrollHeight, top: el.scrollTop };
+    void messagesQuery.fetchNextPage();
+  };
+
+  // Older messages were added on top: put the viewport back on what it showed.
+  useLayoutEffect(() => {
+    const el = messagesContainerRef.current;
+    const anchor = olderAnchorRef.current;
+    if (!el || !anchor || messagesQuery.isFetchingNextPage) return;
+    el.scrollTop = el.scrollHeight - anchor.height + anchor.top;
+    olderAnchorRef.current = null;
+  }, [messages, messagesQuery.isFetchingNextPage]);
 
   const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
     const el = messagesContainerRef.current;
@@ -194,9 +251,6 @@ function AdminMessagesContent() {
     if (!selectedId || !draft.trim() || sendMutation.isPending) return;
     sendMutation.mutate({ conversationId: selectedId, content: draft.trim() });
   };
-
-  const rows = conversationsQuery.data?.data ?? [];
-  const messages = messagesQuery.data?.data ?? [];
 
   return (
     <div className="mx-auto flex h-[calc(100dvh-5.5rem)] md:h-[calc(100dvh-5rem)] max-w-[1500px] flex-col gap-3 min-h-[500px] pb-1">
@@ -358,6 +412,19 @@ function AdminMessagesContent() {
                 </button>
               ))
             )}
+            {conversationsQuery.hasNextPage && (
+              <button
+                type="button"
+                disabled={conversationsQuery.isFetchingNextPage}
+                onClick={() => void conversationsQuery.fetchNextPage()}
+                className="flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-wait dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                {conversationsQuery.isFetchingNextPage && (
+                  <Loader2 className="animate-spin" size={14} />
+                )}
+                Xem thêm cuộc trò chuyện
+              </button>
+            )}
           </div>
         </aside>
 
@@ -467,7 +534,23 @@ function AdminMessagesContent() {
                     Chưa có tin nhắn. Hãy gửi tin nhắn hỗ trợ học viên.
                   </p>
                 ) : (
-                  messages.map((message: SupportMessageItem, idx: number) => {
+                  <>
+                    {messagesQuery.hasNextPage && (
+                      <div className="flex justify-center pb-2">
+                        <button
+                          type="button"
+                          disabled={messagesQuery.isFetchingNextPage}
+                          onClick={loadOlderMessages}
+                          className="inline-flex min-h-8 items-center gap-2 rounded-full border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-wait dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          {messagesQuery.isFetchingNextPage && (
+                            <Loader2 className="animate-spin" size={13} />
+                          )}
+                          Xem tin cũ hơn
+                        </button>
+                      </div>
+                    )}
+                  {messages.map((message: SupportMessageItem, idx: number) => {
                     const isAdmin = message.senderRole === "ADMIN";
                     const isSystem = message.senderRole === "SYSTEM";
                     const isAi = message.senderRole === "AI";
@@ -618,7 +701,8 @@ function AdminMessagesContent() {
                         )}
                       </React.Fragment>
                     );
-                  })
+                  })}
+                  </>
                 )}
               </div>
 

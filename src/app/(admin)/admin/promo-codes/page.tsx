@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import axiosClient from "@/lib/api/axiosClient";
 import { getApiErrorMessage } from "@/lib/utils/apiError";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Pagination } from "@/components/ui";
 import { formatVnd } from "@/modules/subscription/planLogic";
 import {
   EMPTY_PROMO_DRAFT,
@@ -23,6 +24,12 @@ import {
 } from "@/lib/admin/promoCodes";
 
 const KEY = ["admin", "promo-codes"] as const;
+const PAGE_SIZE = 20;
+
+type PromoCodePage = {
+  data: AdminPromoCode[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+};
 const TH = "px-3 py-3";
 const INPUT =
   "mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-400/30 disabled:bg-slate-100 disabled:text-slate-600 read-only:bg-slate-100 read-only:text-slate-600";
@@ -50,11 +57,26 @@ export default function PromoCodesPage() {
 
   const locks = editing ? promoEditLocks(editing) : null;
 
+  const [page, setPage] = useState(1);
+
   const list = useQuery({
-    queryKey: [...KEY, source],
+    queryKey: [...KEY, source, page],
     queryFn: () =>
-      axiosClient.get("/admin/promo-codes", { params: { source } }) as Promise<AdminPromoCode[]>,
+      axiosClient.get("/admin/promo-codes", {
+        params: { source, page, limit: PAGE_SIZE },
+      }) as unknown as Promise<PromoCodePage>,
+    placeholderData: keepPreviousData,
   });
+  const rows = list.data?.data ?? [];
+  const meta = list.data?.meta;
+
+  // The page that no longer exists (its last row was just deleted) steps back one.
+  useEffect(() => {
+    if (meta && page > meta.totalPages) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the last row of the last page was just removed
+      setPage(meta.totalPages);
+    }
+  }, [meta, page]);
 
   const resetForm = () => {
     setEditing(null);
@@ -119,6 +141,7 @@ export default function PromoCodesPage() {
     if (value === source) return;
     resetForm();
     setSource(value);
+    setPage(1);
   };
 
   const submit = () => {
@@ -306,14 +329,14 @@ export default function PromoCodesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
-                {(list.data ?? []).length === 0 ? (
+                {rows.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="px-5 py-8 text-center text-slate-500">
                       Chưa có mã nào.
                     </td>
                   </tr>
                 ) : (
-                  (list.data ?? []).map((row) => {
+                  rows.map((row) => {
                     const status = promoStatus(row);
                     const actions = promoRowActions(row);
                     return (
@@ -373,6 +396,16 @@ export default function PromoCodesPage() {
               </tbody>
             </table>
           </div>
+        )}
+        {meta && (
+          <Pagination
+            className="mx-4 pb-4"
+            currentPage={meta.page}
+            totalPages={meta.totalPages}
+            totalItems={meta.total}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
         )}
       </section>
 

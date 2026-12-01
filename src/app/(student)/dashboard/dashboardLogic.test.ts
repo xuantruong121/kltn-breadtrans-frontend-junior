@@ -96,13 +96,13 @@ test("Quest routing correctly separates COMPLETE_QUIZ from DO_LISTENING", () => 
   // DO_LISTENING -> canonical Listening home
   const listening = getTypeSpecificQuestFallback("DO_LISTENING");
   assert.equal(listening.actionUrl, "/listening");
-  assert.equal(listening.actionLabel, "Luyện nghe");
+  assert.equal(listening.actionLabel, "Luyện");
 
   // COMPLETE_QUIZ counts standalone Listening/Reading/Writing practice only,
   // never a TOEIC exam, so its fallback is a practice home.
   const quiz = getTypeSpecificQuestFallback("COMPLETE_QUIZ");
   assert.equal(quiz.actionUrl, "/listening");
-  assert.equal(quiz.actionLabel, "Luyện kỹ năng");
+  assert.equal(quiz.actionLabel, "Luyện");
 
   // DO_SPEAKING -> canonical Speaking home
   const speaking = getTypeSpecificQuestFallback("DO_SPEAKING");
@@ -137,7 +137,7 @@ test("a skill-practice quest never opens the exam pages", () => {
     plan("WRITING", "/writing/3"),
   ];
   assert.deepEqual(resolveQuestAction({ type: "COMPLETE_QUIZ" }, planned), {
-    actionLabel: "Luyện kỹ năng",
+    actionLabel: "Luyện",
     actionUrl: "/writing/3",
   });
   // A planned route that does not open the planned skill is not followed.
@@ -262,7 +262,7 @@ test("each daily quest opens practice of the kind it counts", () => {
   // Free speech for "Luyện Speaking", read-aloud for "Thực hành phát âm".
   assert.equal(go("DO_SPEAKING").actionUrl, "/speaking/16");
   assert.equal(go("PRACTICE_SPEAKING").actionUrl, "/speaking/129");
-  assert.equal(go("PRACTICE_SPEAKING").actionLabel, "Luyện phát âm");
+  assert.equal(go("PRACTICE_SPEAKING").actionLabel, "Luyện");
   // Without a fitting planned item, the skill catalog, never an exam page.
   for (const type of ["DO_LISTENING", "DO_READING", "DO_WRITING", "PERFECT_QUIZ", "DO_SPEAKING", "PRACTICE_SPEAKING"]) {
     const url = resolveQuestAction({ type, actionUrl: "/exams" }).actionUrl;

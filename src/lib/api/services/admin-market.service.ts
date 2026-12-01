@@ -99,10 +99,38 @@ export interface AdminMarketOrder {
   }>;
 }
 
+export interface AdminMarketProductsPage {
+  data: AdminMarketProduct[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    /** Over the whole catalog, whatever the filter: they feed the summary card. */
+    catalogTotal: number;
+    catalogActive: number;
+  };
+}
+
+export interface AdminMarketOrdersPage {
+  data: AdminMarketOrder[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    /** Over every order, whatever the filter: they feed the summary cards. */
+    counts: Record<
+      'all' | 'pending' | 'approved' | 'completed' | 'rejected' | 'refunded',
+      number
+    >;
+  };
+}
+
 export const adminMarketService = {
-  async getProducts(params?: AdminMarketProductQueryParams) {
-    const res: any = await axiosClient.get('/market/admin/products', { params });
-    return res?.data !== undefined ? res.data : res;
+  async getProducts(params?: AdminMarketProductQueryParams): Promise<AdminMarketProductsPage> {
+    // The axios interceptor already unwrapped the envelope: this is { data, meta }.
+    return (await axiosClient.get('/market/admin/products', { params })) as unknown as AdminMarketProductsPage;
   },
 
   async getProductById(id: number): Promise<AdminMarketProduct> {
@@ -130,9 +158,14 @@ export const adminMarketService = {
     return res?.data !== undefined ? res.data : res;
   },
 
-  async getOrders(params?: { status?: string; search?: string }): Promise<AdminMarketOrder[]> {
-    const res: any = await axiosClient.get('/market/orders', { params });
-    return Array.isArray(res) ? res : res?.data || [];
+  async getOrders(params?: {
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<AdminMarketOrdersPage> {
+    // The axios interceptor already unwrapped the envelope: this is { data, meta }.
+    return (await axiosClient.get('/market/orders', { params })) as unknown as AdminMarketOrdersPage;
   },
 
   async reviewOrder(
@@ -141,6 +174,11 @@ export const adminMarketService = {
     reason?: string,
   ): Promise<AdminMarketOrder> {
     const res: any = await axiosClient.patch(`/market/orders/${id}/review`, { status, reason });
+    return res?.data !== undefined ? res.data : res;
+  },
+
+  async markDelivered(id: number): Promise<AdminMarketOrder> {
+    const res: any = await axiosClient.patch(`/market/orders/${id}/mark-delivered`);
     return res?.data !== undefined ? res.data : res;
   },
 
