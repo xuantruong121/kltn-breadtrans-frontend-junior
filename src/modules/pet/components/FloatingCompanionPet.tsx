@@ -193,6 +193,17 @@ const FloatingCompanionPetInner: React.FC = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isExpanded]);
 
+  // The panel is a modal bottom sheet on a phone: the page behind it stays still
+  // (from sm it is a popover next to the pet and the page keeps scrolling).
+  useEffect(() => {
+    if (!isExpanded || wideScreen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [isExpanded, wideScreen]);
+
   // Authoritative Feed Mutation
   const feedMutation = useMutation({
     mutationFn: gamificationService.feedPet,
@@ -285,7 +296,7 @@ const FloatingCompanionPetInner: React.FC = () => {
         <>
           {/* Mobile backdrop scrim */}
           <div
-            className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs z-50 sm:hidden animate-in fade-in"
+            className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs z-50 touch-none sm:hidden animate-in fade-in"
             onClick={() => setIsExpanded(false)}
             aria-hidden="true"
           />
@@ -293,10 +304,10 @@ const FloatingCompanionPetInner: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="floating-pet-dialog-title"
-            className="fixed inset-x-0 bottom-0 rounded-t-3xl bg-card dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl p-5 max-h-[85dvh] pb-[calc(1.5rem+env(safe-area-inset-bottom))] overflow-y-auto z-50 animate-in slide-in-from-bottom duration-300 sm:inset-auto sm:absolute sm:bottom-full sm:right-0 sm:mb-3 sm:w-88 sm:rounded-2xl sm:border sm:border-slate-200 dark:sm:border-slate-800 sm:p-5 sm:max-h-[calc(100dvh-14.5rem)] md:max-h-[calc(100dvh-11.5rem)] lg:max-h-[calc(100dvh-12rem)] sm:pb-5 sm:animate-in sm:fade-in sm:zoom-in-95 sm:duration-200"
+            className="fixed inset-x-0 bottom-0 rounded-t-3xl bg-card dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 max-h-[78dvh] pb-[calc(1rem+env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain z-50 animate-in slide-in-from-bottom duration-300 sm:inset-auto sm:absolute sm:bottom-full sm:right-0 sm:mb-3 sm:w-88 sm:rounded-2xl sm:border sm:border-slate-200 dark:sm:border-slate-800 sm:p-5 sm:max-h-[calc(100dvh-14.5rem)] md:max-h-[calc(100dvh-11.5rem)] lg:max-h-[calc(100dvh-12rem)] sm:pb-5 sm:animate-in sm:fade-in sm:zoom-in-95 sm:duration-200"
           >
           {/* Header */}
-          <div className="flex items-start justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-3.5">
+          <div className="flex items-start justify-between pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-slate-800 mb-3 sm:mb-3.5">
             <div className="flex items-center gap-3">
               <div className="size-12 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700/60 flex items-center justify-center shrink-0">
                 <CompanionPet2D speciesId={speciesId} state={visualEmotion} level={level} size="sm" />
@@ -331,7 +342,7 @@ const FloatingCompanionPetInner: React.FC = () => {
             <section
               aria-labelledby="floating-pet-nudge-title"
               data-pet-nudge={panelLine.kind}
-              className="mb-3.5 rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 dark:border-amber-800/60 dark:bg-amber-950/30"
+              className="mb-3 sm:mb-3.5 rounded-xl border border-amber-200 bg-amber-50/80 p-3 sm:p-3.5 dark:border-amber-800/60 dark:bg-amber-950/30"
             >
               <h4 id="floating-pet-nudge-title" className="mb-1 text-sm font-bold text-amber-900 dark:text-amber-300">
                 {panelLine.header}
@@ -342,10 +353,10 @@ const FloatingCompanionPetInner: React.FC = () => {
           )}
 
           {/* Level Progress & Stats Meters */}
-          <div className="space-y-3 bg-slate-50/70 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200/60 dark:border-slate-700/60 mb-3.5">
+          <div className="grid grid-cols-3 gap-x-3 gap-y-2.5 bg-slate-50/70 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 mb-3 sm:block sm:space-y-3 sm:p-3 sm:mb-3.5">
             {/* Level EXP */}
-            <div>
-              <div className="flex justify-between text-xs font-medium mb-1">
+            <div className="col-span-3 sm:col-span-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-1 text-xs font-medium mb-1">
                 <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
                   <TrendingUp size={12} className="text-amber-600 dark:text-amber-400" aria-hidden="true" /> Tiến trình cấp
                 </span>
@@ -368,7 +379,7 @@ const FloatingCompanionPetInner: React.FC = () => {
 
             {/* Health */}
             <div>
-              <div className="flex justify-between text-xs font-medium mb-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-1 text-xs font-medium mb-1">
                 <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
                   <Heart size={12} className="text-rose-500 fill-rose-500" aria-hidden="true" /> Sức khỏe
                 </span>
@@ -391,7 +402,7 @@ const FloatingCompanionPetInner: React.FC = () => {
 
             {/* Happiness */}
             <div>
-              <div className="flex justify-between text-xs font-medium mb-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-1 text-xs font-medium mb-1">
                 <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
                   <Smile size={12} className="text-amber-600 dark:text-amber-400" aria-hidden="true" /> Vui vẻ
                 </span>
@@ -414,7 +425,7 @@ const FloatingCompanionPetInner: React.FC = () => {
 
             {/* Satiety */}
             <div>
-              <div className="flex justify-between text-xs font-medium mb-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-1 text-xs font-medium mb-1">
                 <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
                   <Utensils size={12} className="text-orange-500 dark:text-orange-400" aria-hidden="true" /> Độ no
                 </span>
@@ -437,15 +448,15 @@ const FloatingCompanionPetInner: React.FC = () => {
           </div>
 
           {/* Current Bánh Mì Balance */}
-          <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/40 text-xs font-bold text-amber-900 dark:text-amber-300 mb-3.5">
+          <div className="flex items-center justify-between px-3 py-1.5 sm:py-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/40 text-xs font-bold text-amber-900 dark:text-amber-300 mb-3 sm:mb-3.5">
             <span className="font-semibold text-slate-700 dark:text-slate-300">Số dư Bánh Mì:</span>
             <span>{balance} Bánh Mì</span>
           </div>
 
           {/* Daily Quest Recommendation Card */}
           {recommendation && (
-            <div className="p-3 rounded-xl bg-card dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 mb-3.5 shadow-2xs">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400 block mb-1">
+            <div className="p-2.5 sm:p-3 rounded-xl bg-card dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 mb-3 sm:mb-3.5 shadow-2xs">
+              <span className="text-xs font-bold text-amber-800 dark:text-amber-400 block mb-1">
                 Nhiệm vụ hôm nay
               </span>
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 line-clamp-2">
@@ -463,7 +474,7 @@ const FloatingCompanionPetInner: React.FC = () => {
           )}
 
           {/* Shared learning entry point: the pet opens the existing tutor panel. */}
-          <TutorEntryButton onOpen={() => setIsExpanded(false)} className="mb-3.5" />
+          <TutorEntryButton onOpen={() => setIsExpanded(false)} className="mb-3 sm:mb-3.5" />
 
           {/* Feed Button & Satiety */}
           <div className="space-y-2 pt-1 border-t border-slate-100 dark:border-slate-800">
@@ -492,13 +503,13 @@ const FloatingCompanionPetInner: React.FC = () => {
             </button>
 
             {!feedEligibility.allowed && (pet?.satietyState === "FULL" || satiety >= 80) ? (
-              <p className="text-center text-sm font-medium text-slate-600 dark:text-slate-400">{satietyText}</p>
+              <p className="text-center text-xs sm:text-sm leading-snug font-medium text-slate-600 dark:text-slate-400">{satietyText}</p>
             ) : balance < feedCost ? (
-              <p className="text-center text-sm font-semibold text-rose-700 dark:text-rose-400">
+              <p className="text-center text-xs sm:text-sm leading-snug font-semibold text-rose-700 dark:text-rose-400">
                 Cần {feedCost} Bánh Mì (Số dư: {balance})
               </p>
             ) : (
-              <p className="text-center text-sm text-slate-600 dark:text-slate-400">
+              <p className="text-center text-xs sm:text-sm leading-snug text-slate-600 dark:text-slate-400">
                 Tiêu hao {feedCost} Bánh Mì • {satietyText} • EXP hôm nay {pet?.dailyRewardedFeedCount ?? 0}/{pet?.dailyRewardLimit ?? 3}
               </p>
             )}
