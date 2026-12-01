@@ -199,6 +199,14 @@ export default function SocketProvider({ children }: { children: React.ReactNode
           toast.success(`Đơn đổi quà #${data.orderId} đã được DUYỆT bởi ${data.reviewerName || "Ban Quản Trị"}!`, {
             duration: 5000,
           });
+        } else if (data.status === "completed") {
+          toast.success(`Quà của đơn #${data.orderId} đã được giao. Đơn hoàn tất.`, {
+            duration: 5000,
+          });
+        } else if (data.status === "refunded") {
+          toast.error(`Đơn đổi quà #${data.orderId} không giao được. Bánh Mì đã được hoàn lại.`, {
+            duration: 5000,
+          });
         } else {
           toast.error(`Đơn đổi quà #${data.orderId} đã bị từ chối bởi ${data.reviewerName || "Ban Quản Trị"}.`, {
             duration: 5000,

@@ -144,6 +144,11 @@ export const adminMarketService = {
     return res?.data !== undefined ? res.data : res;
   },
 
+  async markDelivered(id: number): Promise<AdminMarketOrder> {
+    const res: any = await axiosClient.patch(`/market/orders/${id}/mark-delivered`);
+    return res?.data !== undefined ? res.data : res;
+  },
+
   async markFulfillmentFailed(id: number, reason: string): Promise<AdminMarketOrder> {
     const res: any = await axiosClient.patch(`/market/orders/${id}/mark-fulfillment-failed`, { reason });
     return res?.data !== undefined ? res.data : res;

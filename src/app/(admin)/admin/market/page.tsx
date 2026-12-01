@@ -101,6 +101,18 @@ export default function AdminMarketPage() {
     },
   });
 
+  // Mutation: close an approved order as delivered
+  const deliverOrderMutation = useMutation({
+    mutationFn: (orderId: number) => adminMarketService.markDelivered(orderId),
+    onSuccess: (_, orderId) => {
+      toast.success(`Đã chốt đơn #${orderId} là giao xong.`);
+      queryClient.invalidateQueries({ queryKey: ["admin-market-orders"] });
+    },
+    onError: (err: any) => {
+      toast.error(getApiErrorMessage(err, "Không thể chốt đơn giao xong"));
+    },
+  });
+
   // Mutation: Toggle Product Active State
   const toggleProductActiveMutation = useMutation({
     mutationFn: ({ id, isActive }: { id: number; isActive: boolean }) =>
@@ -433,6 +445,7 @@ export default function AdminMarketPage() {
                 { key: "all", label: "Tất cả" },
                 { key: "pending", label: "Chờ duyệt" },
                 { key: "approved", label: "Đã duyệt" },
+                { key: "completed", label: "Hoàn tất" },
                 { key: "rejected", label: "Từ chối" },
                 { key: "refunded", label: "Đã hoàn tiền" },
               ].map((st) => (
@@ -476,7 +489,10 @@ export default function AdminMarketPage() {
                     {orders.map((ord) => {
                       const itemsList = Array.isArray(ord.items)
                         ? ord.items
-                            .map((i: any) => `${i.name} (x${i.quantity || 1})`)
+                            .map(
+                              (i: any) =>
+                                `${i.name || i.title || i.productName || "Vật phẩm không rõ tên"} (x${i.quantity || 1})`,
+                            )
                             .join(", ")
                         : "Vật phẩm";
 
@@ -591,14 +607,27 @@ export default function AdminMarketPage() {
                                 </button>
                               </div>
                             ) : ord.status === "approved" || ord.status === "completed" ? (
-                              <button
-                                onClick={() => setFailingOrder(ord)}
-                                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition active:scale-[0.98] cursor-pointer"
-                                title="Đánh dấu giao/thực hiện thất bại và hoàn Bánh Mì"
-                              >
-                                <AlertTriangle size={13} />
-                                <span>Giao thất bại</span>
-                              </button>
+                              <div className="flex items-center justify-end gap-2">
+                                {ord.status === "approved" && (
+                                  <button
+                                    disabled={deliverOrderMutation.isPending}
+                                    onClick={() => deliverOrderMutation.mutate(ord.id)}
+                                    className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition active:scale-[0.98] cursor-pointer"
+                                    title="Quà đã tới tay học viên: chốt đơn hoàn tất"
+                                  >
+                                    <CheckCircle size={13} />
+                                    <span>Đã giao xong</span>
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => setFailingOrder(ord)}
+                                  className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition active:scale-[0.98] cursor-pointer"
+                                  title="Đánh dấu giao/thực hiện thất bại và hoàn Bánh Mì"
+                                >
+                                  <AlertTriangle size={13} />
+                                  <span>Giao thất bại</span>
+                                </button>
+                              </div>
                             ) : (
                               <span className="text-xs text-slate-300">—</span>
                             )}
