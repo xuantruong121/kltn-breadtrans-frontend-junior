@@ -30,22 +30,22 @@ export function getTypeSpecificQuestFallback(type?: string): { actionLabel: stri
     case "DO_VOCAB":
       return { actionLabel: "Học từ vựng", actionUrl: "/flashcard" };
     case "DO_LISTENING":
-      return { actionLabel: "Luyện nghe", actionUrl: "/listening" };
+      return { actionLabel: "Luyện", actionUrl: "/listening" };
     case "DO_READING":
       // Đọc hiểu only: grammar practice does not count (owner 2026-11-24).
-      return { actionLabel: "Luyện đọc hiểu", actionUrl: "/reading" };
+      return { actionLabel: "Luyện", actionUrl: "/reading" };
     case "DO_WRITING":
-      return { actionLabel: "Luyện viết", actionUrl: "/writing" };
+      return { actionLabel: "Luyện", actionUrl: "/writing" };
     case "PERFECT_QUIZ":
-      return { actionLabel: "Luyện nghe", actionUrl: "/listening" };
+      return { actionLabel: "Luyện", actionUrl: "/listening" };
     case "COMPLETE_QUIZ":
       // Advances only on standalone Listening, Reading or Writing practice
       // (backend reward-eligibility.ts); a TOEIC exam never counts.
-      return { actionLabel: "Luyện kỹ năng", actionUrl: "/listening" };
+      return { actionLabel: "Luyện", actionUrl: "/listening" };
     case "DO_SPEAKING":
-      return { actionLabel: "Luyện nói", actionUrl: "/speaking" };
+      return { actionLabel: "Luyện", actionUrl: "/speaking" };
     case "PRACTICE_SPEAKING":
-      return { actionLabel: "Luyện phát âm", actionUrl: "/speaking" };
+      return { actionLabel: "Luyện", actionUrl: "/speaking" };
     default:
       return { actionLabel: "Khám phá bài học", actionUrl: "/dashboard" };
   }
@@ -72,13 +72,13 @@ const QUEST_SKILLS: Record<string, PlannerSkill[]> = {
 };
 
 const PLANNED_LABEL: Record<string, string> = {
-  DO_LISTENING: "Luyện nghe",
-  DO_READING: "Luyện đọc",
-  DO_WRITING: "Luyện viết",
+  DO_LISTENING: "Luyện",
+  DO_READING: "Luyện",
+  DO_WRITING: "Luyện",
   PERFECT_QUIZ: "Luyện",
-  COMPLETE_QUIZ: "Luyện kỹ năng",
-  DO_SPEAKING: "Luyện nói",
-  PRACTICE_SPEAKING: "Luyện phát âm",
+  COMPLETE_QUIZ: "Luyện",
+  DO_SPEAKING: "Luyện",
+  PRACTICE_SPEAKING: "Luyện",
 };
 
 /**

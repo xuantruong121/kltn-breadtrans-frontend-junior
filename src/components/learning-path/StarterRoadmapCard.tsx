@@ -71,7 +71,7 @@ export function StarterRoadmapCard({ profile }: { profile: LearnerProfile | unde
                       : "inline-flex min-h-10 items-center px-2 text-sm font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300"
                   }
                 >
-                  {next ? "Học tiếp" : step.done ? "Làm lại" : "Mở bài"}
+                  {next ? "Luyện" : step.done ? "Làm lại" : "Luyện"}
                   {next && <ArrowRight size={15} aria-hidden="true" />}
                 </Link>
               )}
