@@ -188,6 +188,7 @@ function LoginForm() {
         <div className="mb-6">
           <GoogleSignInButton
             redirectUrl={safeRedirect}
+            rememberMe={rememberMe}
             onAccountLinkRequired={({ credential }) =>
               setLinkModalData({ isOpen: true, credential })
             }
@@ -365,6 +366,7 @@ function LoginForm() {
         credential={linkModalData.credential}
         defaultEmail={email}
         redirectUrl={safeRedirect}
+        rememberMe={rememberMe}
         onClose={() => setLinkModalData({ isOpen: false, credential: "" })}
       />
     </>

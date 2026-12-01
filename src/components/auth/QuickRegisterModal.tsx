@@ -154,6 +154,7 @@ export function QuickRegisterModal({
         <div className="mb-4">
           <GoogleSignInButton
             redirectUrl={targetRoute || "/dashboard"}
+            rememberMe
             onError={(msg) => setErrorMsg(msg)}
           />
         </div>

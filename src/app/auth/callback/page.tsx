@@ -9,6 +9,7 @@ import { useGamificationStore } from "@/stores/gamificationStore";
 import { useQueryClient } from "@tanstack/react-query";
 import { normalizeAuthResponse } from "@/lib/auth/authResponse";
 import { hydrateSession } from "@/lib/auth/hydrateSession";
+import { takeRememberChoice } from "@/lib/auth/rememberChoice";
 import toast from "react-hot-toast";
 import {
   CONSENT_REQUIRED,
@@ -25,6 +26,9 @@ function GoogleCallbackHandler() {
   const queryClient = useQueryClient();
   const { setAuth } = useAuthStore();
   const handledCodeRef = useRef<string | null>(null);
+  // The "Ghi nhớ đăng nhập" choice made before leaving for Google, read once: the
+  // consent retry sends the exchange again.
+  const rememberRef = useRef(false);
   // A first Google sign-in waits for consent (owner 2026-11-16); the backend
   // keeps the login code for five more minutes while the learner decides.
   const [consentCode, setConsentCode] = useState<string | null>(null);
@@ -38,6 +42,7 @@ function GoogleCallbackHandler() {
       try {
         const rawResponse = await axiosClient.post("/auth/google/exchange", {
           code,
+          rememberMe: rememberRef.current,
           ...(acceptTerms ? { acceptTerms: true } : {}),
         });
         if (!activeRef.current) return;
@@ -79,6 +84,7 @@ function GoogleCallbackHandler() {
     }
     if (handledCodeRef.current === code) return;
     handledCodeRef.current = code;
+    rememberRef.current = takeRememberChoice();
     void exchange(code);
     return () => {
       activeRef.current = false;
