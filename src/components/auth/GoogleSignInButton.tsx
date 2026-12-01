@@ -12,6 +12,7 @@ import { normalizeAuthResponse } from "@/lib/auth/authResponse";
 import { hydrateSession } from "@/lib/auth/hydrateSession";
 import { API_BASE_URL } from "@/lib/auth/refreshSession";
 import { googleRedirectUrl } from "@/lib/auth/googleRedirect";
+import { saveRememberChoice } from "@/lib/auth/rememberChoice";
 import {
   CONSENT_REQUIRED,
   apiErrorCode,
@@ -72,6 +73,8 @@ declare global {
 
 interface GoogleSignInButtonProps {
   redirectUrl?: string | null;
+  /** Hộp "Ghi nhớ đăng nhập" của form; mặc định không ghi nhớ. */
+  rememberMe?: boolean;
   onAccountLinkRequired?: (data: {
     credential: string;
     message: string;
@@ -112,6 +115,7 @@ const GOOGLE_FACE =
 
 export default function GoogleSignInButton({
   redirectUrl,
+  rememberMe = false,
   onAccountLinkRequired,
   onError,
 }: GoogleSignInButtonProps) {
@@ -125,6 +129,14 @@ export default function GoogleSignInButton({
   // refused origin): the full-page sign-in still works then.
   const [showRedirectHint, setShowRedirectHint] = useState(false);
   const redirectHref = googleRedirectUrl(API_BASE_URL);
+  // The full-page sign-in leaves the site; the choice waits in sessionStorage for /auth/callback.
+  const rememberBeforeRedirect = () => saveRememberChoice(rememberMe);
+  // Read when Google answers. A ref, so ticking the box does not rebuild the handler
+  // and with it Google's rendered button.
+  const rememberRef = useRef(rememberMe);
+  useEffect(() => {
+    rememberRef.current = rememberMe;
+  }, [rememberMe]);
 
   const hintTimer = useRef<number | undefined>(undefined);
   // A press on the button: if Google shows nothing within 3 s, offer the
@@ -167,6 +179,7 @@ export default function GoogleSignInButton({
         const res = normalizeAuthResponse(
           await axiosClient.post("/auth/google", {
             credential,
+            rememberMe: rememberRef.current,
             ...(acceptTerms ? { acceptTerms: true } : {}),
           }),
         );
@@ -385,7 +398,11 @@ export default function GoogleSignInButton({
           </div>
         ) : (
           // Google's button has not loaded: the same face starts the full-page sign-in.
-          <a href={redirectHref} className={`cursor-pointer ${GOOGLE_FACE}`}>
+          <a
+            href={redirectHref}
+            onClick={rememberBeforeRedirect}
+            className={`cursor-pointer ${GOOGLE_FACE}`}
+          >
             {googleFace}
           </a>
         )}
@@ -402,6 +419,7 @@ export default function GoogleSignInButton({
           Không thấy cửa sổ Google?{" "}
           <a
             href={redirectHref}
+            onClick={rememberBeforeRedirect}
             className="font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-900 dark:text-sky-300 dark:hover:text-sky-200"
           >
             Mở trang đăng nhập Google

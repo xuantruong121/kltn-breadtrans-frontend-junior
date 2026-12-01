@@ -18,6 +18,8 @@ interface GoogleAccountLinkModalProps {
   credential: string;
   defaultEmail?: string;
   redirectUrl?: string | null;
+  /** Hộp "Ghi nhớ đăng nhập" của form đăng nhập; mặc định không ghi nhớ. */
+  rememberMe?: boolean;
 }
 
 export default function GoogleAccountLinkModal({
@@ -26,6 +28,7 @@ export default function GoogleAccountLinkModal({
   credential,
   defaultEmail = "",
   redirectUrl,
+  rememberMe = false,
 }: GoogleAccountLinkModalProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -64,6 +67,7 @@ export default function GoogleAccountLinkModal({
           email,
           password,
           credential,
+          rememberMe,
         }),
       );
 
