@@ -14,7 +14,10 @@ import { BreadTurret, TURRET_BARREL, TURRET_BOX, TURRET_PIVOT } from "./BreadTur
 import { FxLayer, type Aim } from "./FxLayer";
 import { NightSky } from "./NightSky";
 import { TypingBar } from "./TypingBar";
-import { reopenKeyboard, useGameScreen } from "@/lib/viewport/useGameScreen";
+import { useGameScreen } from "@/lib/viewport/useGameScreen";
+import { applyKey, type GameKey } from "@/lib/game-keyboard/keys";
+import { useTouchKeyboard } from "@/lib/game-keyboard/useTouchKeyboard";
+import { GameKeyboard } from "@/modules/arena/components/GameKeyboard";
 import { WordCard } from "./WordCard";
 
 /** What the page alone knows at the end: the result dialog shows it beside the server's result. */
@@ -41,6 +44,7 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
   const reduce = Boolean(useReducedMotion());
   // The field is what the keyboard leaves visible (owner 2026-12-02, iOS).
   const visible = useGameScreen("#060A18");
+  const touch = useTouchKeyboard();
   const [view, setView] = useState(initial);
   // Measured once on arrival, then again with every reply.
   const [firstOffset] = useState(() => clockOffset(initial.serverNow, Date.now()));
@@ -105,8 +109,8 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
 
   // Layout: the HUD on top, the cannon and the typing bar at the bottom.
   const compact = size.w < 640 || size.h < 560;
-  // A phone with its keyboard up: smaller furniture, a longer fall.
-  const tight = size.h < 520;
+  // A phone with a keyboard under the field: smaller furniture, a longer fall.
+  const tight = size.h < 520 || (touch && size.h < 640);
   const top = tight ? 52 : compact ? 64 : 88;
   const barH = tight ? 60 : compact ? 76 : 92;
   const turret = tight ? 56 : compact ? 80 : 108;
@@ -306,6 +310,13 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
     if (step.complete && target) void fire(step.typed, target.id);
   };
 
+  /** A key of the game's own keyboard, on the same path as a typed one. */
+  const press = (key: GameKey) => {
+    if (leaveOpen || view.result) return;
+    if (key.type === "enter") void fire(text, activeLock);
+    else apply(text, applyKey(text, key));
+  };
+
   const leave = async () => {
     setLeaving(true);
     try {
@@ -323,14 +334,13 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
     // The night fills the whole screen, under Safari's bars too; the game itself
     // stays in the part that can be seen.
     <div className="fixed inset-0 z-40 overflow-hidden bg-[#060A18]">
-    <div className="absolute inset-x-0 overflow-hidden" style={visible ?? { top: 0, height: "100%" }}>
+    <div className="absolute inset-x-0 flex flex-col overflow-hidden" style={visible ?? { top: 0, height: "100%" }}>
+    <div className="relative min-h-0 flex-1">
       <div
         ref={fieldRef}
         className="absolute inset-0 isolate overflow-hidden will-change-transform"
         onPointerUp={() => {
-          if (leaveOpen) return;
-          reopenKeyboard(inputRef.current);
-          inputRef.current?.focus({ preventScroll: true });
+          if (!leaveOpen) inputRef.current?.focus({ preventScroll: true });
         }}
       >
         <NightSky progress={progress} reduce={reduce} />
@@ -423,6 +433,8 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
         reduce={reduce}
         compact={compact}
         tight={tight}
+        touch={touch}
+        placeholder={touch && view.mode === "en_to_vi" ? "Gõ nghĩa không dấu…" : "Gõ chữ đầu để ngắm…"}
         onChange={(next) => {
           if (composing.current) setTyped(next);
           else apply(text, next);
@@ -458,6 +470,8 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
           onLeave={() => void leave()}
         />
       )}
+    </div>
+    {touch && <GameKeyboard onKey={press} submitLabel="Bắn" />}
     </div>
     </div>
   );

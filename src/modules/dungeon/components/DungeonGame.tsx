@@ -8,10 +8,13 @@ import { buzz } from "@/modules/arena/sound/arenaSound";
 import { playBlaster } from "@/modules/word-blaster/blasterSound";
 import { createFx, shake, spawnExplosion, spawnSparks, type FxState } from "@/modules/word-blaster/fx";
 import { FxLayer, type Aim } from "@/modules/word-blaster/components/FxLayer";
-import { clockAt, clockOffset, recordPassedLine } from "../dungeonLogic";
+import { clockAt, clockOffset, fitsHint, recordPassedLine } from "../dungeonLogic";
 import { monsterLine, saysOnHit } from "../dungeonStory";
 import { overlayArea, stageMode, type Rect } from "../stageLayout";
 import { useGameScreen } from "@/lib/viewport/useGameScreen";
+import { applyKey, type GameKey } from "@/lib/game-keyboard/keys";
+import { useTouchKeyboard } from "@/lib/game-keyboard/useTouchKeyboard";
+import { GameKeyboard } from "@/modules/arena/components/GameKeyboard";
 import { FloorMap } from "./FloorMap";
 import { BossTyping } from "./BossTyping";
 import { DungeonHud, MonsterPlate } from "./DungeonHud";
@@ -42,6 +45,9 @@ export function DungeonGame({ initial, onDone }: { initial: DungeonView; onDone:
   const reduce = Boolean(useReducedMotion());
   // The cellar is what the keyboard leaves visible (owner 2026-12-02, iOS).
   const visible = useGameScreen("#1a100c");
+  const touch = useTouchKeyboard();
+  /** The cellar above the keyboard: what the layout has to fit in. */
+  const stageRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState(initial);
   const [offset, setOffset] = useState(() => clockOffset(initial.serverNow, now()));
   const [tick, setTick] = useState(() => now());
@@ -89,12 +95,13 @@ export function DungeonGame({ initial, onDone }: { initial: DungeonView; onDone:
     const measure = () => {
       const hud = document.querySelector("[data-dungeon-hud]")?.getBoundingClientRect();
       const ans = document.querySelector("[data-dungeon-answers]")?.getBoundingClientRect();
-      // Sizes of the visible screen, and boxes measured from its top: with the
-      // keyboard up the cellar is shorter than the page and slid down.
-      const shift = window.visualViewport?.offsetTop ?? 0;
+      // Measured from the cellar's own box: on a phone it ends where the game's
+      // keyboard starts.
+      const base = stageRef.current?.getBoundingClientRect();
+      const shift = base?.top ?? 0;
       const next = {
         w: window.innerWidth,
-        h: Math.round(window.visualViewport?.height ?? window.innerHeight),
+        h: Math.round(base?.height ?? window.innerHeight),
         hudBottom: hud ? Math.round(hud.bottom - shift) : 96,
         answers: ans ? { top: Math.round(ans.top - shift), left: Math.round(ans.left), right: Math.round(ans.right), bottom: Math.round(ans.bottom - shift) } : null,
       };
@@ -274,6 +281,18 @@ export function DungeonGame({ initial, onDone }: { initial: DungeonView; onDone:
   };
 
   const question = shown?.question ?? view.question;
+  const typing = question?.type === "typed" && !(view.phase === "pick" && !shown);
+  /** A key of the game's own keyboard, under the same rules as a typed one. */
+  const press = (key: GameKey) => {
+    if (pending || shown || leaveOpen || view.phase !== "fight" || view.question?.type !== "typed") return;
+    if (view.questionStartsAt !== null && serverNow < view.questionStartsAt) return;
+    if (key.type === "enter") {
+      if (typed.trim()) void answer({ text: typed });
+      return;
+    }
+    const next = applyKey(typed, key);
+    if (fitsHint(view.question.hint, next)) setTyped(next);
+  };
   const choosing = view.phase === "pick" && !shown;
   const monsterSize = mode.monsterSize;
   const sideBySide = mode.landscape && !choosing;
@@ -282,7 +301,8 @@ export function DungeonGame({ initial, onDone }: { initial: DungeonView; onDone:
     // The cellar's dark fills the whole screen, under Safari's bars too; the game
     // itself stays in the part that can be seen.
     <div className="fixed inset-0 z-40 overflow-hidden bg-[#1a100c] text-white">
-    <div className="absolute inset-x-0 overflow-hidden" style={visible ?? { top: 0, height: "100%" }}>
+    <div className="absolute inset-x-0 flex flex-col overflow-hidden" style={visible ?? { top: 0, height: "100%" }}>
+    <div ref={stageRef} className="relative min-h-0 flex-1">
       <div ref={fieldRef} className="absolute inset-0 isolate flex flex-col overflow-hidden">
         <DungeonScene boss={view.monster.boss} reduce={reduce} />
         {/* Low health: the edges of the cellar close in. */}
@@ -380,6 +400,7 @@ export function DungeonGame({ initial, onDone }: { initial: DungeonView; onDone:
                 shakeKey={typeShake}
                 onChange={setTyped}
                 onSubmit={() => void answer({ text: typed })}
+                touch={touch}
                 compact={mode.compact}
               />
             ) : null}
@@ -449,6 +470,8 @@ export function DungeonGame({ initial, onDone }: { initial: DungeonView; onDone:
           onLeave={() => void leave()}
         />
       )}
+    </div>
+    {touch && typing && <GameKeyboard onKey={press} submitLabel="Đánh" />}
     </div>
     </div>
   );

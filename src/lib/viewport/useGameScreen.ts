@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { keyboardOpen, visibleBox, type VisibleBox } from "./visibleViewport";
+import { visibleBox, type VisibleBox } from "./visibleViewport";
 
 /**
  * For a full-screen game that is typed in: the box of what is visible. The
@@ -63,18 +63,4 @@ export function useGameScreen(color: string): VisibleBox | null {
   }, [color]);
 
   return box;
-}
-
-/**
- * Call from a tap on a typing box. iOS leaves a box focused by code with a
- * caret and no keyboard, and tapping it again does nothing; giving up the
- * focus and taking it back inside the tap opens the keyboard.
- */
-export function reopenKeyboard(input: HTMLInputElement | null): void {
-  if (!input || document.activeElement !== input) return;
-  const visual = window.visualViewport;
-  if (visual && keyboardOpen(window.innerHeight, visual.height)) return;
-  if (!window.matchMedia("(pointer: coarse)").matches) return;
-  input.blur();
-  input.focus({ preventScroll: true });
 }
