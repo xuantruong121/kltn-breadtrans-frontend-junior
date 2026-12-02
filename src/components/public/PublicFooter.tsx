@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GraduationCap, MapPin } from "lucide-react";
+import { Mail, GraduationCap, MapPin } from "lucide-react";
 import { BrandLogo } from "@/components/brand";
 
 export function PublicFooter() {
@@ -65,6 +65,10 @@ export function PublicFooter() {
             <div className="flex items-start gap-3 text-sm text-slate-600 dark:text-slate-400 font-medium">
               <GraduationCap size={16} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <span>Đồ án Khóa luận Tốt nghiệp Kỹ thuật Phần mềm — Nhóm 139</span>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-slate-500 dark:text-slate-400 font-medium">
+              <Mail size={16} className="text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>contact@breadtrans.com</span>
             </div>
             <div className="flex items-start gap-3 text-sm text-slate-500 dark:text-slate-400 font-medium">
               <MapPin size={16} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
