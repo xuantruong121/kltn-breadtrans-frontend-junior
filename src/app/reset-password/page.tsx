@@ -12,7 +12,9 @@ import { resetCheckProblem, resetLinkProblem } from "@/lib/auth/resetLink";
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
-  const token = searchParams.get("token") || "";
+  // Read once and keep in state: the URL is cleaned below, and a later read of
+  // the address would find no token.
+  const [token] = useState(() => searchParams.get("token") || "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -27,6 +29,13 @@ function ResetPasswordForm() {
   // The check does not use the link up. An unclear answer leaves the form.
   const needsCheck = resetLinkProblem(token) === null;
   const [checking, setChecking] = useState(needsCheck);
+
+  // Take the token out of the address bar and history, so it is not left on
+  // screen, in a screenshot or in the browser's history list. A reload then
+  // shows the "link cannot be used" panel; the mail link still works once.
+  useEffect(() => {
+    if (token) window.history.replaceState(null, "", window.location.pathname);
+  }, [token]);
 
   useEffect(() => {
     if (!needsCheck) return;
