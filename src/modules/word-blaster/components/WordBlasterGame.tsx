@@ -320,7 +320,10 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
   const callout = count ?? banner;
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-[#060A18]" style={visible ? { top: visible.top, height: visible.height, bottom: "auto" } : undefined}>
+    // The night fills the whole screen, under Safari's bars too; the game itself
+    // stays in the part that can be seen.
+    <div className="fixed inset-0 z-40 overflow-hidden bg-[#060A18]">
+    <div className="absolute inset-x-0 overflow-hidden" style={visible ?? { top: 0, height: "100%" }}>
       <div
         ref={fieldRef}
         className="absolute inset-0 isolate overflow-hidden will-change-transform"
@@ -455,6 +458,7 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
           onLeave={() => void leave()}
         />
       )}
+    </div>
     </div>
   );
 }

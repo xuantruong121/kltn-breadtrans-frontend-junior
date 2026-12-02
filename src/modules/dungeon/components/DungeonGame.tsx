@@ -279,7 +279,10 @@ export function DungeonGame({ initial, onDone }: { initial: DungeonView; onDone:
   const sideBySide = mode.landscape && !choosing;
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-[#1a100c] text-white" style={visible ? { top: visible.top, height: visible.height, bottom: "auto" } : undefined}>
+    // The cellar's dark fills the whole screen, under Safari's bars too; the game
+    // itself stays in the part that can be seen.
+    <div className="fixed inset-0 z-40 overflow-hidden bg-[#1a100c] text-white">
+    <div className="absolute inset-x-0 overflow-hidden" style={visible ?? { top: 0, height: "100%" }}>
       <div ref={fieldRef} className="absolute inset-0 isolate flex flex-col overflow-hidden">
         <DungeonScene boss={view.monster.boss} reduce={reduce} />
         {/* Low health: the edges of the cellar close in. */}
@@ -446,6 +449,7 @@ export function DungeonGame({ initial, onDone }: { initial: DungeonView; onDone:
           onLeave={() => void leave()}
         />
       )}
+    </div>
     </div>
   );
 }
