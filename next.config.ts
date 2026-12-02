@@ -14,6 +14,8 @@ const removedRoutes = [
 ];
 
 const nextConfig: NextConfig = {
+  // The "X-Powered-By: Next.js" header tells scanners which framework to target.
+  poweredByHeader: false,
   // A second dev server (the disposable QA harness) needs its own build
   // directory so it never shares .next with the owner's running instance.
   distDir: process.env.NEXT_DIST_DIR || '.next',
