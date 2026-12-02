@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
 import { blasterResultCopy } from "./blasterResult.ts";
-import { STAKE_PACE_PERCENT, blockMarks, easeAngle, fillHint, firstLettersFit, fitsHint, hintLabel, stakePaceLine, blockHalfWidth, blockX } from "./blasterLogic.ts";
+import { STAKE_PACE_PERCENT, blockMarks, easeAngle, fillHint, firstLettersFit, fitsHint, hintLabel, stakePaceLine, blockHalfWidth, blockX, layoutBlocks, stackCards } from "./blasterLogic.ts";
 import { aimTarget, clockOffset, fallProgress, gameProgress, gameTime, liveBlocks, localState, type ClientBlock } from "./blasterLogic.ts";
 
 const block = (id: number, spawnAtMs: number, fallMs: number, kind: ClientBlock["kind"] = "copy", prompt = `w${id}`): ClientBlock => ({
@@ -233,5 +233,70 @@ describe("a long word stays whole on a phone (owner 2026-12-02)", () => {
 
   test("half a card is never more than the card's own limit", () => {
     assert.ok(blockHalfWidth(card("a".repeat(80), 0.5), 430) <= 430 * 0.39 + 8);
+  });
+});
+
+describe("cards do not cover one another (owner 2026-12-02)", () => {
+  const card = (id: number, prompt: string, lane: number, spawnAtMs: number, fallMs = 10000) => ({ id, kind: "copy" as const, prompt, lane, spawnAtMs, fallMs, hint: null });
+  const apart = (cards: ReturnType<typeof card>[], x: Map<number, number>, a: number, b: number, width: number) =>
+    Math.abs(x.get(a)! - x.get(b)!) >= blockHalfWidth(cards[a - 1], width) + blockHalfWidth(cards[b - 1], width) - 0.5;
+
+  test("two long words falling level in the same lane take separate columns", () => {
+    const cards = [card(1, "overbooked", 0.3, 0), card(2, "requirement", 0.45, 200)];
+    const x = layoutBlocks(cards, 430, 72, 300);
+    assert.equal(x.get(1), blockHalfWidth(cards[0], 430));
+    assert.ok(apart(cards, x, 1, 2, 430));
+    assert.ok(x.get(2)! + blockHalfWidth(cards[1], 430) <= 430.5);
+  });
+
+  test("a faster card that would pass a slower one is kept beside it", () => {
+    const cards = [card(1, "amendment", 0.5, 0, 20000), card(2, "workforce", 0.5, 3000, 5000)];
+    assert.ok(apart(cards, layoutBlocks(cards, 430, 72, 300), 1, 2, 430));
+  });
+
+  test("a wide field keeps the lanes of cards far apart in height", () => {
+    const cards = [card(1, "amendment", 0.5, 0), card(2, "workforce", 0.3, 5000)];
+    const x = layoutBlocks(cards, 1200, 120, 500);
+    assert.equal(x.get(1), 600);
+    assert.equal(x.get(2), 360);
+  });
+
+  test("a phone puts a middle lane to one side, leaving room beside it", () => {
+    const x = layoutBlocks([card(1, "amendment", 0.5, 0)], 430, 72, 300);
+    assert.equal(x.get(1), 430 - blockHalfWidth(card(1, "amendment", 0.5, 0), 430));
+  });
+
+  test("a later card never moves an earlier one, and the answer is the same each time", () => {
+    const first = [card(1, "overbooked", 0.3, 0), card(2, "requirement", 0.45, 200)];
+    const more = [...first, card(3, "amendment", 0.4, 400)];
+    const before = layoutBlocks(first, 430, 72, 300);
+    const after = layoutBlocks([...more].reverse(), 430, 72, 300);
+    assert.equal(after.get(1), before.get(1));
+    assert.equal(after.get(2), before.get(2));
+    assert.ok(after.get(3)! >= 0 && after.get(3)! <= 430);
+  });
+});
+
+describe("cards that still meet are stacked, the urgent one in place (owner 2026-12-02)", () => {
+  const item = (id: number, x: number, y: number, landsAt: number) => ({ id, x, y, half: 80, height: 56, landsAt });
+
+  test("the card that lands later waits above the one it would cover", () => {
+    const y = stackCards([item(1, 100, 300, 5000), item(2, 150, 320, 9000)], 60);
+    assert.equal(y.get(1), 300);
+    assert.equal(y.get(2), 234);
+  });
+
+  test("a push is carried on past the next card up", () => {
+    const y = stackCards([item(1, 100, 300, 1), item(2, 100, 240, 2), item(3, 100, 310, 3)], 0);
+    assert.equal(y.get(1), 300);
+    assert.equal(y.get(2), 234);
+    assert.equal(y.get(3), 168);
+  });
+
+  test("cards side by side are left alone, and nothing goes above the top", () => {
+    const side = stackCards([item(1, 80, 300, 1), item(2, 300, 300, 2)], 60);
+    assert.equal(side.get(2), 300);
+    const high = stackCards([item(1, 100, 100, 1), item(2, 100, 100, 2)], 60);
+    assert.equal(high.get(2), 88);
   });
 });

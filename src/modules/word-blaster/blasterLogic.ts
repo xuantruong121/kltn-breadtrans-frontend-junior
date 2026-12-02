@@ -235,3 +235,77 @@ export function blockX(block: Pick<ClientBlock, "kind" | "prompt" | "hint" | "la
   const margin = Math.min(fieldWidth / 2, Math.max(edge, blockHalfWidth(block, fieldWidth)));
   return Math.min(Math.max(block.lane * fieldWidth, margin), fieldWidth - margin);
 }
+
+/** About a card's height: one line for a spelled word, prompt plus underscores for the meaning modes. */
+export function cardHeight(b: Pick<ClientBlock, "kind" | "oftenForgotten">): number {
+  return (b.kind === "copy" || b.kind === "missing" ? 56 : 84) + (b.oftenForgotten ? 18 : 0);
+}
+
+/** Whether two falling cards are ever within a card's height of each other while both are in the air. */
+function everLevel(a: ClientBlock, b: ClientBlock, span: number): boolean {
+  const from = Math.max(a.spawnAtMs, b.spawnAtMs);
+  const to = Math.min(landsAt(a), landsAt(b));
+  if (from > to) return false;
+  // Both fall at a steady speed, so the gap between them changes linearly.
+  const gap = (t: number) => ((t - a.spawnAtMs) / a.fallMs - (t - b.spawnAtMs) / b.fallMs) * span;
+  const start = gap(from);
+  const end = gap(to);
+  const closest = start * end <= 0 ? 0 : Math.min(Math.abs(start), Math.abs(end));
+  return closest < (cardHeight(a) + cardHeight(b)) / 2 + 6;
+}
+
+/**
+ * Where each card falls (owner 2026-12-02: cards covered one another on a
+ * phone). A phone has room for two cards side by side and no more, so there a
+ * card takes the left or the right side its lane is on; wider fields keep the
+ * lane. A card that would pass level with an earlier one it overlaps takes the
+ * nearest free column, and when there is none, the column that overlaps least. Decided once from the whole
+ * schedule in order of appearance, so a card never moves sideways as it falls
+ * and a later card never moves an earlier one. `span` is the fall in pixels.
+ */
+export function layoutBlocks(blocks: ClientBlock[], fieldWidth: number, edge: number, span: number): Map<number, number> {
+  const placed: { block: ClientBlock; x: number; half: number }[] = [];
+  const columns = new Map<number, number>();
+  for (const block of [...blocks].sort((a, b) => a.spawnAtMs - b.spawnAtMs || a.id - b.id)) {
+    const half = blockHalfWidth(block, fieldWidth);
+    const low = Math.min(half, fieldWidth / 2);
+    const clamp = (x: number) => Math.min(Math.max(x, low), fieldWidth - low);
+    // Off the middle on a phone: a card there leaves no room on either side.
+    const preferred = fieldWidth < 600 ? clamp(block.lane < 0.5 ? 0 : fieldWidth) : blockX(block, fieldWidth, edge);
+    const near = placed.filter((other) => everLevel(block, other.block, span));
+    const room = (x: number) => Math.min(Infinity, ...near.map((other) => Math.abs(x - other.x) - (half + other.half)));
+    const options = [preferred, clamp(0), clamp(fieldWidth), ...near.flatMap((o) => [clamp(o.x - o.half - half), clamp(o.x + o.half + half)])];
+    const free = options.filter((x) => room(x) >= -0.5).sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred));
+    const x = free[0] ?? options.reduce((best, next) => (room(next) > room(best) ? next : best), preferred);
+    placed.push({ block, x, half });
+    columns.set(block.id, x);
+  }
+  return columns;
+}
+
+export type StackItem = { id: number; x: number; y: number; half: number; height: number; landsAt: number };
+
+/**
+ * The heights drawn in one frame. Columns cannot part every pair: a faster card
+ * catches a slower one, and a phone has two columns for more cards than that.
+ * The card that lands first stays exactly where it is, since it is the urgent
+ * one; a card that would cover it waits just above until it is gone. Nothing is
+ * pushed above `minTop` (the HUD). Only the drawing: the server times landings.
+ */
+export function stackCards(items: StackItem[], minTop: number): Map<number, number> {
+  const placed: StackItem[] = [];
+  const heights = new Map<number, number>();
+  for (const item of [...items].sort((a, b) => a.landsAt - b.landsAt || a.id - b.id)) {
+    let y = item.y;
+    // Lowest first, so a push above one card is checked against the next one up.
+    for (const other of [...placed].sort((a, b) => b.y - a.y)) {
+      // The gap covers the cards' sway and the height being an estimate.
+      const clear = (item.height + other.height) / 2 + 10;
+      if (Math.abs(item.x - other.x) < item.half + other.half && Math.abs(y - other.y) < clear) y = other.y - clear;
+    }
+    y = Math.max(y, Math.min(item.y, minTop + item.height / 2));
+    placed.push({ ...item, y });
+    heights.set(item.id, y);
+  }
+  return heights;
+}
