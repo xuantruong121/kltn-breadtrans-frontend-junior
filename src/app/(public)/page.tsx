@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Fraunces } from "next/font/google";
 import { LandingPage } from "@/components/landing/LandingPage";
+import { LandingRedirect } from "@/components/landing/LandingRedirect";
 
 // `/` shows TOEIC only, so it does not take the root layout's description
 // ("nhiều dạng chứng chỉ"). The words follow the hero: BreadTrans's own
@@ -27,5 +28,10 @@ const beVietnam = Be_Vietnam_Pro({
 });
 
 export default function PublicLandingPage() {
-  return <LandingPage className={`${fraunces.variable} ${beVietnam.variable}`} />;
+  return (
+    <>
+      <LandingRedirect />
+      <LandingPage className={`${fraunces.variable} ${beVietnam.variable}`} />
+    </>
+  );
 }
