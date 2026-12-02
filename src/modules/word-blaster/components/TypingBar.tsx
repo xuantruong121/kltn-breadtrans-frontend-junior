@@ -3,7 +3,6 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { ChevronRight, Crosshair } from "lucide-react";
-import { reopenKeyboard } from "@/lib/viewport/useGameScreen";
 
 /**
  * The command line under the cannon: what is typed, large, and which block
@@ -19,6 +18,8 @@ export function TypingBar({
   reduce,
   compact,
   tight = false,
+  touch = false,
+  placeholder,
   onChange,
   onKeyDown,
   onCompositionStart,
@@ -34,6 +35,9 @@ export function TypingBar({
   compact: boolean;
   /** The keyboard is up: one line, so the field above keeps its height. */
   tight?: boolean;
+  /** The game draws its own keyboard: the system one stays closed. */
+  touch?: boolean;
+  placeholder: string;
   onChange: (next: string) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   onCompositionStart: () => void;
@@ -58,7 +62,7 @@ export function TypingBar({
           <input
             ref={inputRef}
             value={value}
-            onPointerDown={(e) => reopenKeyboard(e.currentTarget)}
+            inputMode={touch ? "none" : undefined}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={onKeyDown}
             onCompositionStart={onCompositionStart}
@@ -70,7 +74,7 @@ export function TypingBar({
             spellCheck={false}
             enterKeyHint="send"
             aria-label="Gõ đáp án: gõ đủ chữ là tự bắn, Enter để bắn ngay, Esc để bỏ ngắm"
-            placeholder="Gõ chữ đầu để ngắm…"
+            placeholder={placeholder}
             className={`w-full bg-transparent font-mono font-bold tracking-wide text-amber-100 caret-amber-300 outline-none placeholder:font-sans placeholder:font-medium placeholder:tracking-normal placeholder:text-white/45 ${
               compact ? "text-lg" : "text-xl sm:text-2xl"
             }`}
@@ -86,13 +90,15 @@ export function TypingBar({
             )}
           </p>
         </div>
-        <button
-          type="submit"
-          className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 font-extrabold text-white transition-colors hover:bg-amber-600 ${disabled ? "invisible" : ""}`}
-        >
-          <Crosshair size={17} strokeWidth={2.5} aria-hidden="true" />
-          Bắn
-        </button>
+        {!touch && (
+          <button
+            type="submit"
+            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 font-extrabold text-white transition-colors hover:bg-amber-600 ${disabled ? "invisible" : ""}`}
+          >
+            <Crosshair size={17} strokeWidth={2.5} aria-hidden="true" />
+            Bắn
+          </button>
+        )}
       </motion.form>
     </div>
   );

@@ -7,15 +7,7 @@
  */
 export type VisibleBox = { top: number; height: number };
 
-/** A keyboard takes much more than a toolbar sliding away. */
-const KEYBOARD_MIN = 150;
-
 export function visibleBox(visual: { offsetTop: number; height: number } | null | undefined): VisibleBox | null {
   if (!visual || visual.height <= 0) return null;
   return { top: Math.max(0, Math.round(visual.offsetTop)), height: Math.round(visual.height) };
-}
-
-/** Whether the on-screen keyboard is up, from the two viewport heights. */
-export function keyboardOpen(layoutHeight: number, visualHeight: number): boolean {
-  return layoutHeight - visualHeight > KEYBOARD_MIN;
 }

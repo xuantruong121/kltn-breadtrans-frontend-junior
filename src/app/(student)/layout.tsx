@@ -188,7 +188,8 @@ function StudentLayoutContent({
       </main>
       {/* The Arena is a play space; owner 2026-11-09: no footer under its games. */}
       {!isPracticeRoomPage && pathname !== "/arena" && <AppFooter />}
-      {!isPracticeRoomPage && <BackToTop />}
+      {/* Not on the arena below md: its music bar opens in that corner (owner 2026-12-02). */}
+      {!isPracticeRoomPage && <BackToTop className={pathname === "/arena" ? "max-md:hidden" : ""} />}
       {user && !isPracticeRoomPage && !isDiagnosticRoute && <FloatingAiTutor />}
       {user && !isPracticeRoomPage && !isDashboardPage && !isPetManagementPage && !isDiagnosticRoute && (
         <FloatingCompanionPet />

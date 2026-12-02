@@ -6,7 +6,6 @@ import { CornerDownLeft, Crown } from "lucide-react";
 import type { DungeonOutcome, DungeonQuestion } from "@/lib/api/services/dungeon.service";
 import { fitsHint, typedCells } from "../dungeonLogic";
 import { HARD_WORD_LABEL } from "../../arena/hardWords";
-import { reopenKeyboard } from "@/lib/viewport/useGameScreen";
 
 type Typed = Extract<DungeonQuestion, { type: "typed" }>;
 
@@ -27,6 +26,7 @@ export function BossTyping({
   onChange,
   onSubmit,
   compact = false,
+  touch = false,
 }: {
   question: Typed;
   share: number;
@@ -38,6 +38,8 @@ export function BossTyping({
   shakeKey: number;
   /** A short screen: smaller cells and tighter spacing. */
   compact?: boolean;
+  /** The game draws its own keyboard: the system one stays closed. */
+  touch?: boolean;
   onChange: (next: string) => void;
   onSubmit: () => void;
 }) {
@@ -96,14 +98,13 @@ export function BossTyping({
           ref={inputRef}
           value={value}
           onChange={(e) => {
-            // Never `disabled`: iOS closes the keyboard on a disabled box and
-            // will not reopen it for a focus made by code, which left the box
-            // untappable between questions (owner 2026-12-02).
+            // Not `disabled`: a disabled box drops the focus, and typing would
+            // not come back to it between questions.
             if (disabled) return;
             const next = e.target.value.toLowerCase();
             if (fitsHint(question.hint, next)) onChange(next);
           }}
-          onPointerDown={(e) => reopenKeyboard(e.currentTarget)}
+          inputMode={touch ? "none" : undefined}
           aria-disabled={disabled}
           autoComplete="off"
           autoCorrect="off"
@@ -111,13 +112,15 @@ export function BossTyping({
           spellCheck={false}
           enterKeyHint="send"
           aria-label="Gõ từ tiếng Anh rồi nhấn Enter"
-          placeholder={compact ? "Gõ từ" : "Gõ từ rồi nhấn Enter"}
+          placeholder={compact || touch ? "Gõ từ" : "Gõ từ rồi nhấn Enter"}
           className="min-w-0 flex-1 rounded-xl border-2 border-white/15 bg-black/40 px-3 py-2.5 font-mono text-lg font-bold text-amber-50 caret-amber-300 outline-none placeholder:font-sans placeholder:font-medium placeholder:text-white/40 focus:border-amber-300/70"
         />
-        <button type="submit" disabled={disabled} className={`inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 font-extrabold text-white transition-colors hover:bg-amber-600 disabled:cursor-wait ${!value.trim() ? "invisible" : ""}`}>
-          <CornerDownLeft size={17} strokeWidth={2.5} aria-hidden="true" />
-          Đánh
-        </button>
+        {!touch && (
+          <button type="submit" disabled={disabled} className={`inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 font-extrabold text-white transition-colors hover:bg-amber-600 disabled:cursor-wait ${!value.trim() ? "invisible" : ""}`}>
+            <CornerDownLeft size={17} strokeWidth={2.5} aria-hidden="true" />
+            Đánh
+          </button>
+        )}
       </div>
     </motion.form>
   );
