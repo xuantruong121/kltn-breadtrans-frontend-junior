@@ -44,6 +44,17 @@ const nextConfig: NextConfig = {
     const api = process.env.API_ORIGIN?.replace(/\/$/, '');
     return api ? [{ source: '/api/:path*', destination: `${api}/:path*` }] : [];
   },
+  // The reset link carries its token in the URL. This page sends no Referer,
+  // so the token cannot reach the fonts or Google scripts it loads. Not set
+  // site-wide: YouTube embeds refuse to play without a referrer.
+  async headers() {
+    return [
+      {
+        source: '/reset-password',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
+    ];
+  },
   async redirects() {
     return [
       {
