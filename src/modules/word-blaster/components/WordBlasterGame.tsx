@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { wordBlasterService, type BlasterResult, type BlasterView } from "@/lib/api/services/wordBlaster.service";
 import { LeaveMatchDialog } from "@/modules/arena/components/LeaveMatchDialog";
 import { buzz } from "@/modules/arena/sound/arenaSound";
-import { KIND_LABEL, LANDING_GRACE_MS, blockMarks, clockOffset, easeAngle, fallProgress, gameProgress, gameTime, landsAt, localState, type ClientBlock } from "../blasterLogic";
+import { KIND_LABEL, LANDING_GRACE_MS, blockMarks, blockX, clockOffset, easeAngle, fallProgress, gameProgress, gameTime, landsAt, localState, type ClientBlock } from "../blasterLogic";
 import { playBlaster } from "../blasterSound";
 import { createFx, fireBullet, spawnDust, spawnExplosion, type FxState } from "../fx";
 import { shotCell, stepInput } from "../typing";
@@ -14,6 +14,7 @@ import { BreadTurret, TURRET_BARREL, TURRET_BOX, TURRET_PIVOT } from "./BreadTur
 import { FxLayer, type Aim } from "./FxLayer";
 import { NightSky } from "./NightSky";
 import { TypingBar } from "./TypingBar";
+import { reopenKeyboard, useGameScreen } from "@/lib/viewport/useGameScreen";
 import { WordCard } from "./WordCard";
 
 /** What the page alone knows at the end: the result dialog shows it beside the server's result. */
@@ -38,6 +39,8 @@ const wallClock = () => Date.now();
  */
 export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onDone: (result: BlasterResult, stats: BlasterStats) => void }) {
   const reduce = Boolean(useReducedMotion());
+  // The field is what the keyboard leaves visible (owner 2026-12-02, iOS).
+  const visible = useGameScreen("#060A18");
   const [view, setView] = useState(initial);
   // Measured once on arrival, then again with every reply.
   const [firstOffset] = useState(() => clockOffset(initial.serverNow, Date.now()));
@@ -98,13 +101,16 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
     return () => ro.disconnect();
   }, []);
 
-  useEffect(() => inputRef.current?.focus(), []);
+  useEffect(() => inputRef.current?.focus({ preventScroll: true }), []);
 
   // Layout: the HUD on top, the cannon and the typing bar at the bottom.
   const compact = size.w < 640 || size.h < 560;
-  const top = compact ? 64 : 88;
-  const barH = compact ? 76 : 92;
-  const turret = compact ? 80 : 108;
+  // A phone with its keyboard up: smaller furniture, a longer fall.
+  const tight = size.h < 520;
+  const top = tight ? 52 : compact ? 64 : 88;
+  const barH = tight ? 60 : compact ? 76 : 92;
+  const turret = tight ? 56 : compact ? 80 : 108;
+  const blockH = tight ? 60 : BLOCK_H;
   const turretTop = size.h - (barH - 4) - turret;
   const lineY = turretTop + turret * 0.42;
   const scale = turret / TURRET_BOX;
@@ -112,10 +118,10 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
   const edge = compact ? 72 : 120;
   const positionOf = useCallback(
     (b: ClientBlock, at: number): Point => ({
-      x: Math.min(Math.max(b.lane * size.w, edge), size.w - edge),
-      y: top + BLOCK_H / 2 + (fallProgress(b, at) ?? 0) * Math.max(40, lineY - top - BLOCK_H),
+      x: blockX(b, size.w, edge),
+      y: top + blockH / 2 + (fallProgress(b, at) ?? 0) * Math.max(40, lineY - top - blockH),
     }),
-    [size.w, edge, top, lineY]
+    [size.w, edge, top, lineY, blockH]
   );
 
   const blocks = view.blocks;
@@ -168,7 +174,7 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
       const fallen = blocks
         .filter((b) => view.hits[b.id] === undefined && landsAt(b) + LANDING_GRACE_MS < t)
         .sort((a, b) => landsAt(b) - landsAt(a))[0];
-      if (fallen) spawnDust(fxRef.current, Math.min(Math.max(fallen.lane * size.w, edge), size.w - edge), lineY, clock(), Math.random);
+      if (fallen) spawnDust(fxRef.current, blockX(fallen, size.w, edge), lineY, clock(), Math.random);
       playBlaster("lifeLost");
       buzz(140);
       setHurt((n) => n + 1);
@@ -302,12 +308,14 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
   const callout = count ?? banner;
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-[#060A18]">
+    <div className="fixed inset-0 z-40 overflow-hidden bg-[#060A18]" style={visible ? { top: visible.top, height: visible.height, bottom: "auto" } : undefined}>
       <div
         ref={fieldRef}
         className="absolute inset-0 isolate overflow-hidden will-change-transform"
         onPointerUp={() => {
-          if (!leaveOpen) inputRef.current?.focus();
+          if (leaveOpen) return;
+          reopenKeyboard(inputRef.current);
+          inputRef.current?.focus({ preventScroll: true });
         }}
       >
         <NightSky progress={progress} reduce={reduce} />
@@ -321,7 +329,7 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
           return (
             <div
               key={b.id}
-              className="absolute z-10"
+              className="absolute z-10 w-max"
               style={{ left: p.x, top: p.y, transform: `translate(-50%, -50%) rotate(${sway.toFixed(2)}deg)` }}
             >
               <MemoCard
@@ -384,6 +392,7 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
         modeLabel={view.mode ? KIND_LABEL[view.mode] : null}
         stake={view.stake}
         reduce={reduce}
+        tight={tight}
         onLeave={() => setLeaveOpen(true)}
       />
 
@@ -397,6 +406,7 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
         shakeKey={inputShake}
         reduce={reduce}
         compact={compact}
+        tight={tight}
         onChange={(next) => {
           if (composing.current) setTyped(next);
           else apply(text, next);

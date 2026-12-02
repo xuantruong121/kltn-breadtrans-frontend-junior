@@ -17,7 +17,9 @@ export type StageMode = {
 export function stageMode(width: number, height: number): StageMode {
   const landscape = height < 520 && width > height;
   const compact = landscape || height < 760;
-  const monsterSize = landscape ? 104 : height < 620 ? 96 : height < 760 ? 132 : 210;
+  // Under 520 upright is a phone with its keyboard up (owner 2026-12-02): the
+  // question and the typing box need the room more than the monster does.
+  const monsterSize = landscape ? 104 : height < 520 ? 64 : height < 620 ? 96 : height < 760 ? 132 : 210;
   return { landscape, compact, monsterSize };
 }
 

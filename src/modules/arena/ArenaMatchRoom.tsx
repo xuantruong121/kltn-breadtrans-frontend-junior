@@ -181,9 +181,9 @@ export default function ArenaMatchRoom({
   const myResult = roundResult ? (isP1 ? roundResult.p1 : roundResult.p2) : null;
 
   return (
-    <div className="relative isolate mx-auto max-w-5xl overflow-hidden rounded-2xl px-3 pb-40 pt-5 sm:px-6 sm:pt-7 short:pt-3 short:pb-24">
+    <div className="relative isolate mx-auto max-w-5xl overflow-hidden rounded-2xl px-3 pb-40 pt-5 max-sm:w-full max-sm:pb-6 max-sm:pt-3 sm:px-6 sm:pt-7 short:pt-3 short:pb-24">
       <ArenaBackdrop />
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4 max-sm:space-y-2.5">
       <div className="flex items-center justify-between gap-3">
         <p className="inline-flex items-center gap-1.5 rounded-lg bg-white/80 px-3 py-1.5 text-sm font-semibold text-slate-700 backdrop-blur-sm dark:bg-slate-900/70 dark:text-slate-300">
           Cược {matchData.stake}
@@ -231,7 +231,7 @@ export default function ArenaMatchRoom({
         <MatchIntro myName={me.userName} rivalName={rival.userName} stake={matchData.stake} />
       ) : (
         <>
-          <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 max-sm:p-2.5 dark:border-slate-800 dark:bg-slate-900">
             <PlayerScoreCard
               name={me.userName}
               avatar={me.avatar}
@@ -260,7 +260,7 @@ export default function ArenaMatchRoom({
           </div>
 
           {question && currentRoundData && (
-            <div className="@container relative overflow-hidden rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-7 short:p-5">
+            <div className="@container relative overflow-hidden rounded-xl border border-slate-200 bg-white p-5 max-sm:p-3.5 dark:border-slate-800 dark:bg-slate-900 sm:p-7 short:p-5">
               <RoundTimerBar
                 key={currentRoundData.roundIndex}
                 serverStartTime={currentRoundData.serverStartTime}
@@ -276,7 +276,7 @@ export default function ArenaMatchRoom({
                   exit={reduce ? undefined : { opacity: 0, y: -12 }}
                   transition={{ duration: 0.25 }}
                 >
-                  <div className="mt-6 text-center">
+                  <div className="mt-6 text-center max-sm:mt-3">
                     <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">
                       {KIND_LABEL[question.kind ?? "word_to_meaning"]}
                       {isFinalRound && <span className="ml-2 rounded-md bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">Câu cuối · điểm ×2</span>}
@@ -302,7 +302,7 @@ export default function ArenaMatchRoom({
                     )}
                   </div>
 
-                  <div className={`mt-6 short:mt-4 ${optionGridClass(question.options)} gap-3`}>
+                  <div className={`mt-6 max-sm:mt-3 short:mt-4 ${optionGridClass(question.options)} gap-3 max-sm:gap-2`}>
                     {question.options.map((option, i) => {
                       const isMine = mySelection === option;
                       const isAnswer = roundResult?.correctAnswer === option;
@@ -327,7 +327,7 @@ export default function ArenaMatchRoom({
                           onClick={() => choose(option)}
                           animate={shake ? { x: [0, -8, 8, -5, 5, 0] } : pop ? { scale: [1, 1.05, 1] } : undefined}
                           transition={{ duration: 0.4 }}
-                          className={`flex min-h-16 items-center gap-3 rounded-xl border-2 px-4 py-3 text-left text-base font-semibold text-slate-900 transition-colors disabled:cursor-default dark:text-slate-100 ${tone}`}
+                          className={`flex min-h-16 items-center gap-3 rounded-xl border-2 px-4 py-3 max-sm:min-h-12 max-sm:py-2 text-left text-base font-semibold text-slate-900 transition-colors disabled:cursor-default dark:text-slate-100 ${tone}`}
                         >
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                             {LETTERS[i]}
@@ -340,7 +340,7 @@ export default function ArenaMatchRoom({
                     })}
                   </div>
 
-                  <div className="mt-5 min-h-[3.5rem]" aria-live="polite">
+                  <div className="mt-5 min-h-[3.5rem] max-sm:mt-3 max-sm:min-h-10" aria-live="polite">
                     {roundResult && myResult ? (
                       <div className={`rounded-lg px-4 py-3 text-sm ${myResult.isCorrect ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200"}`}>
                         <p className="font-bold">
@@ -357,7 +357,10 @@ export default function ArenaMatchRoom({
                     ) : mySelection ? (
                       <p className="text-center text-sm text-slate-600 dark:text-slate-400">Đã chọn. Chờ đối thủ hoặc hết giờ…</p>
                     ) : (
-                      <p className="text-center text-sm text-slate-500 dark:text-slate-400">Chọn bằng chuột hoặc phím 1–4</p>
+                      <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+                        <span className="[@media(pointer:coarse)]:hidden">Chọn bằng chuột hoặc phím 1–4</span>
+                        <span className="hidden [@media(pointer:coarse)]:inline">Chạm vào đáp án để chọn</span>
+                      </p>
                     )}
                   </div>
                 </motion.div>

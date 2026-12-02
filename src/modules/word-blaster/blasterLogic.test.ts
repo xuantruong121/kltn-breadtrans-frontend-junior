@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
 import { blasterResultCopy } from "./blasterResult.ts";
-import { STAKE_PACE_PERCENT, blockMarks, easeAngle, fillHint, firstLettersFit, fitsHint, hintLabel, stakePaceLine } from "./blasterLogic.ts";
+import { STAKE_PACE_PERCENT, blockMarks, easeAngle, fillHint, firstLettersFit, fitsHint, hintLabel, stakePaceLine, blockHalfWidth, blockX } from "./blasterLogic.ts";
 import { aimTarget, clockOffset, fallProgress, gameProgress, gameTime, liveBlocks, localState, type ClientBlock } from "./blasterLogic.ts";
 
 const block = (id: number, spawnAtMs: number, fallMs: number, kind: ClientBlock["kind"] = "copy", prompt = `w${id}`): ClientBlock => ({
@@ -211,5 +211,27 @@ describe("pace by stake (owner 2026-11-27)", () => {
 
   test("an unknown stake is read as the plain speed", () => {
     assert.equal(stakePaceLine(70), "Mức 70: khối rơi ở tốc độ thường.");
+  });
+});
+
+describe("a long word stays whole on a phone (owner 2026-12-02)", () => {
+  const card = (prompt: string, lane: number) => ({ kind: "copy" as const, prompt, hint: null, lane });
+
+  test("a card near an edge is moved inwards by half its own width", () => {
+    const x = blockX(card("workforce", 0.95), 430, 72);
+    assert.ok(x + blockHalfWidth(card("workforce", 0.95), 430) <= 430);
+    assert.ok(x < 430 - 72);
+    const left = blockX(card("responsibility", 0.02), 430, 72);
+    assert.ok(left - blockHalfWidth(card("responsibility", 0.02), 430) >= 0);
+  });
+
+  test("a short word keeps its lane, and nothing leaves the middle on a narrow field", () => {
+    assert.equal(blockX(card("go", 0.5), 430, 72), 215);
+    assert.equal(blockX(card("go", 0.3), 1200, 120), 360);
+    assert.equal(blockX(card("a".repeat(60), 0.9), 320, 200), 160);
+  });
+
+  test("half a card is never more than the card's own limit", () => {
+    assert.ok(blockHalfWidth(card("a".repeat(80), 0.5), 430) <= 430 * 0.39 + 8);
   });
 });

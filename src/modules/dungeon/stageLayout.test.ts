@@ -12,6 +12,9 @@ describe("stageMode", () => {
     assert.deepEqual(stageMode(375, 667), { landscape: false, compact: true, monsterSize: 132 });
     assert.deepEqual(stageMode(320, 568), { landscape: false, compact: true, monsterSize: 96 });
   });
+  test("a phone with its keyboard up keeps a small monster above the question", () => {
+    assert.deepEqual(stageMode(430, 452), { landscape: false, compact: true, monsterSize: 64 });
+  });
   test("a phone on its side puts the monster beside the question", () => {
     assert.deepEqual(stageMode(844, 390), { landscape: true, compact: true, monsterSize: 104 });
   });

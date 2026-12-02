@@ -217,3 +217,21 @@ export function stakePaceLine(stake: number): string {
     ? `Mức ${stake}: khối rơi nhanh hơn ${percent}%.`
     : `Mức ${stake}: khối rơi ở tốc độ thường.`;
 }
+
+/**
+ * About half a card's width in pixels: the monospace word, or the underscores
+ * of the two meaning modes, plus its padding, never above the card's own limit
+ * of 78% of the field. Used to keep a long word wholly on a phone screen.
+ */
+export function blockHalfWidth(block: Pick<ClientBlock, "kind" | "prompt" | "hint">, fieldWidth: number): number {
+  const spelled = block.kind === "copy" || block.kind === "missing";
+  const chars = spelled ? block.prompt.length : Math.max(block.hint?.length ?? 0, Math.round(block.prompt.length * 0.75));
+  const width = chars * (spelled ? 13 : 15) + 36;
+  return Math.min(width, fieldWidth * 0.78) / 2 + 8;
+}
+
+/** The card's centre: its lane, moved inwards far enough to be seen whole. */
+export function blockX(block: Pick<ClientBlock, "kind" | "prompt" | "hint" | "lane">, fieldWidth: number, edge: number): number {
+  const margin = Math.min(fieldWidth / 2, Math.max(edge, blockHalfWidth(block, fieldWidth)));
+  return Math.min(Math.max(block.lane * fieldWidth, margin), fieldWidth - margin);
+}

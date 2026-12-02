@@ -21,6 +21,7 @@ export const BlasterHud = React.memo(function BlasterHud({
   modeLabel,
   stake,
   reduce,
+  tight = false,
   onLeave,
 }: {
   lives: number;
@@ -34,11 +35,13 @@ export const BlasterHud = React.memo(function BlasterHud({
   modeLabel: string | null;
   stake: number;
   reduce: boolean;
+  /** The keyboard is up: a thinner bar. */
+  tight?: boolean;
   onLeave: () => void;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-30 px-2 pt-2 sm:px-4 sm:pt-3">
-      <div className="pointer-events-auto mx-auto flex max-w-5xl items-center gap-2 rounded-2xl border border-white/10 bg-slate-950/80 px-2.5 py-2 text-white shadow-[0_8px_30px_rgba(0,0,0,0.35)] sm:gap-4 sm:px-4">
+    <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 px-2 sm:px-4 ${tight ? "pt-1" : "pt-2 sm:pt-3"}`}>
+      <div className={`pointer-events-auto mx-auto flex max-w-5xl items-center gap-2 rounded-2xl border border-white/10 bg-slate-950/80 px-2.5 text-white ${tight ? "py-0.5" : "py-2"} shadow-[0_8px_30px_rgba(0,0,0,0.35)] sm:gap-4 sm:px-4`}>
         <div className="flex shrink-0 items-center gap-0.5" role="img" aria-label={`Còn ${livesLeft} mạng`}>
           {Array.from({ length: lives }, (_, i) => {
             const on = i < livesLeft;

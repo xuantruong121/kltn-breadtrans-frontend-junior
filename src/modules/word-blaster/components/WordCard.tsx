@@ -49,7 +49,7 @@ export function WordCard({
         key={shakeKey}
         animate={reduce || shakeKey === 0 ? undefined : { x: [0, -7, 6, -3, 0] }}
         transition={{ duration: 0.22 }}
-        className={`relative max-w-[78vw] rounded-xl border bg-slate-950/90 px-3.5 py-2.5 text-center sm:max-w-sm ${frame} ${
+        className={`relative w-max max-w-[78vw] rounded-xl border bg-slate-950/90 px-3.5 py-2.5 text-center sm:max-w-sm ${frame} ${
           danger && !reduce ? "animate-pulse" : ""
         }`}
       >

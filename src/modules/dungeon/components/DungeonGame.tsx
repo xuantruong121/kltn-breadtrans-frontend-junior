@@ -11,6 +11,7 @@ import { FxLayer, type Aim } from "@/modules/word-blaster/components/FxLayer";
 import { clockAt, clockOffset, recordPassedLine } from "../dungeonLogic";
 import { monsterLine, saysOnHit } from "../dungeonStory";
 import { overlayArea, stageMode, type Rect } from "../stageLayout";
+import { useGameScreen } from "@/lib/viewport/useGameScreen";
 import { FloorMap } from "./FloorMap";
 import { BossTyping } from "./BossTyping";
 import { DungeonHud, MonsterPlate } from "./DungeonHud";
@@ -39,6 +40,8 @@ const DEATH_REVEAL_MS = 1400;
  */
 export function DungeonGame({ initial, onDone }: { initial: DungeonView; onDone: (result: DungeonResult) => void }) {
   const reduce = Boolean(useReducedMotion());
+  // The cellar is what the keyboard leaves visible (owner 2026-12-02, iOS).
+  const visible = useGameScreen("#1a100c");
   const [view, setView] = useState(initial);
   const [offset, setOffset] = useState(() => clockOffset(initial.serverNow, now()));
   const [tick, setTick] = useState(() => now());
@@ -86,21 +89,26 @@ export function DungeonGame({ initial, onDone }: { initial: DungeonView; onDone:
     const measure = () => {
       const hud = document.querySelector("[data-dungeon-hud]")?.getBoundingClientRect();
       const ans = document.querySelector("[data-dungeon-answers]")?.getBoundingClientRect();
+      // Sizes of the visible screen, and boxes measured from its top: with the
+      // keyboard up the cellar is shorter than the page and slid down.
+      const shift = window.visualViewport?.offsetTop ?? 0;
       const next = {
         w: window.innerWidth,
-        h: window.innerHeight,
-        hudBottom: hud ? Math.round(hud.bottom) : 96,
-        answers: ans ? { top: Math.round(ans.top), left: Math.round(ans.left), right: Math.round(ans.right), bottom: Math.round(ans.bottom) } : null,
+        h: Math.round(window.visualViewport?.height ?? window.innerHeight),
+        hudBottom: hud ? Math.round(hud.bottom - shift) : 96,
+        answers: ans ? { top: Math.round(ans.top - shift), left: Math.round(ans.left), right: Math.round(ans.right), bottom: Math.round(ans.bottom - shift) } : null,
       };
       setStage((s) => (JSON.stringify(s) === JSON.stringify(next) ? s : next));
     };
     const first = window.requestAnimationFrame(measure);
     const id = window.setInterval(measure, 250);
     window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
     return () => {
       window.cancelAnimationFrame(first);
       window.clearInterval(id);
       window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
     };
   }, []);
   const mode = stageMode(stage.w, stage.h);
@@ -271,7 +279,7 @@ export function DungeonGame({ initial, onDone }: { initial: DungeonView; onDone:
   const sideBySide = mode.landscape && !choosing;
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-[#1a100c] text-white">
+    <div className="fixed inset-0 z-40 overflow-hidden bg-[#1a100c] text-white" style={visible ? { top: visible.top, height: visible.height, bottom: "auto" } : undefined}>
       <div ref={fieldRef} className="absolute inset-0 isolate flex flex-col overflow-hidden">
         <DungeonScene boss={view.monster.boss} reduce={reduce} />
         {/* Low health: the edges of the cellar close in. */}
