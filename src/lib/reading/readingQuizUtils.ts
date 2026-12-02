@@ -73,3 +73,26 @@ export const READING_AUTO_ADVANCE_MS = 350;
 export function readingStepAfterAnswer(step: number, total: number): number | null {
   return step < total - 1 ? step + 1 : null;
 }
+
+/**
+ * What the passage pane shows for one question: its own passage (or the
+ * exercise's shared one) and its picture. Same choice the page makes.
+ */
+function readingPassageKey(questions: ReadingQuestionLike[], index: number): string {
+  const content = (q: ReadingQuestionLike | undefined) =>
+    (q?.content ?? {}) as { passage?: string; imageUrl?: string };
+  const own = content(questions[index]);
+  const shared = content(questions.find((q) => content(q).passage));
+  return `${(own.passage || shared.passage || "").trim()}
+${own.imageUrl ?? ""}`;
+}
+
+/**
+ * Whether moving between two questions changes what there is to read. On a
+ * phone the page then opens the passage tab (owner 2026-12-02): in exercises
+ * with one passage per question the learner stayed on the answers and had to
+ * go back by hand. Questions that share a passage stay on the answers.
+ */
+export function readingPassageChanged(questions: ReadingQuestionLike[], from: number, to: number): boolean {
+  return readingPassageKey(questions, from) !== readingPassageKey(questions, to);
+}

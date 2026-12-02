@@ -6,6 +6,7 @@ import { CornerDownLeft, Crown } from "lucide-react";
 import type { DungeonOutcome, DungeonQuestion } from "@/lib/api/services/dungeon.service";
 import { fitsHint, typedCells } from "../dungeonLogic";
 import { HARD_WORD_LABEL } from "../../arena/hardWords";
+import { reopenKeyboard } from "@/lib/viewport/useGameScreen";
 
 type Typed = Extract<DungeonQuestion, { type: "typed" }>;
 
@@ -42,7 +43,7 @@ export function BossTyping({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!disabled) inputRef.current?.focus();
+    if (!disabled) inputRef.current?.focus({ preventScroll: true });
   }, [disabled, question]);
 
   const cells = typedCells(question.hint, question.revealed, outcome && !outcome.right ? outcome.answer : value);
@@ -95,10 +96,15 @@ export function BossTyping({
           ref={inputRef}
           value={value}
           onChange={(e) => {
+            // Never `disabled`: iOS closes the keyboard on a disabled box and
+            // will not reopen it for a focus made by code, which left the box
+            // untappable between questions (owner 2026-12-02).
+            if (disabled) return;
             const next = e.target.value.toLowerCase();
             if (fitsHint(question.hint, next)) onChange(next);
           }}
-          disabled={disabled}
+          onPointerDown={(e) => reopenKeyboard(e.currentTarget)}
+          aria-disabled={disabled}
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="off"

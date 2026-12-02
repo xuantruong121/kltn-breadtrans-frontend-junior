@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { wordBlasterService, type BlasterResult, type BlasterView } from "@/lib/api/services/wordBlaster.service";
 import { LeaveMatchDialog } from "@/modules/arena/components/LeaveMatchDialog";
 import { buzz } from "@/modules/arena/sound/arenaSound";
-import { KIND_LABEL, LANDING_GRACE_MS, blockMarks, clockOffset, easeAngle, fallProgress, gameProgress, gameTime, landsAt, localState, type ClientBlock } from "../blasterLogic";
+import { KIND_LABEL, LANDING_GRACE_MS, blockHalfWidth, blockMarks, blockX, cardHeight, layoutBlocks, stackCards, clockOffset, easeAngle, fallProgress, gameProgress, gameTime, landsAt, localState, type ClientBlock } from "../blasterLogic";
 import { playBlaster } from "../blasterSound";
 import { createFx, fireBullet, spawnDust, spawnExplosion, type FxState } from "../fx";
 import { shotCell, stepInput } from "../typing";
@@ -14,6 +14,7 @@ import { BreadTurret, TURRET_BARREL, TURRET_BOX, TURRET_PIVOT } from "./BreadTur
 import { FxLayer, type Aim } from "./FxLayer";
 import { NightSky } from "./NightSky";
 import { TypingBar } from "./TypingBar";
+import { reopenKeyboard, useGameScreen } from "@/lib/viewport/useGameScreen";
 import { WordCard } from "./WordCard";
 
 /** What the page alone knows at the end: the result dialog shows it beside the server's result. */
@@ -38,6 +39,8 @@ const wallClock = () => Date.now();
  */
 export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onDone: (result: BlasterResult, stats: BlasterStats) => void }) {
   const reduce = Boolean(useReducedMotion());
+  // The field is what the keyboard leaves visible (owner 2026-12-02, iOS).
+  const visible = useGameScreen("#060A18");
   const [view, setView] = useState(initial);
   // Measured once on arrival, then again with every reply.
   const [firstOffset] = useState(() => clockOffset(initial.serverNow, Date.now()));
@@ -98,24 +101,30 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
     return () => ro.disconnect();
   }, []);
 
-  useEffect(() => inputRef.current?.focus(), []);
+  useEffect(() => inputRef.current?.focus({ preventScroll: true }), []);
 
   // Layout: the HUD on top, the cannon and the typing bar at the bottom.
   const compact = size.w < 640 || size.h < 560;
-  const top = compact ? 64 : 88;
-  const barH = compact ? 76 : 92;
-  const turret = compact ? 80 : 108;
+  // A phone with its keyboard up: smaller furniture, a longer fall.
+  const tight = size.h < 520;
+  const top = tight ? 52 : compact ? 64 : 88;
+  const barH = tight ? 60 : compact ? 76 : 92;
+  const turret = tight ? 56 : compact ? 80 : 108;
+  const blockH = tight ? 60 : BLOCK_H;
   const turretTop = size.h - (barH - 4) - turret;
   const lineY = turretTop + turret * 0.42;
   const scale = turret / TURRET_BOX;
   const pivot: Point = { x: size.w / 2, y: turretTop + TURRET_PIVOT.y * scale };
   const edge = compact ? 72 : 120;
+  const span = Math.max(40, lineY - top - blockH);
+  // The columns of the whole schedule, so no card comes down on another.
+  const columns = useMemo(() => layoutBlocks(view.blocks, size.w, edge, span), [view.blocks, size.w, edge, span]);
   const positionOf = useCallback(
     (b: ClientBlock, at: number): Point => ({
-      x: Math.min(Math.max(b.lane * size.w, edge), size.w - edge),
-      y: top + BLOCK_H / 2 + (fallProgress(b, at) ?? 0) * Math.max(40, lineY - top - BLOCK_H),
+      x: columns.get(b.id) ?? blockX(b, size.w, edge),
+      y: top + blockH / 2 + (fallProgress(b, at) ?? 0) * span,
     }),
-    [size.w, edge, top, lineY]
+    [columns, size.w, edge, top, blockH, span]
   );
 
   const blocks = view.blocks;
@@ -130,8 +139,17 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
   const activeLock = lockGone ? null : lockedId;
   const text = lockGone ? "" : typed;
   const locked = lockedBlock;
+  // Where the cards are drawn this frame: none over another.
+  const stacked = stackCards(
+    onScreen.map((b) => ({ id: b.id, ...positionOf(b, t), half: blockHalfWidth(b, size.w) - 8, height: cardHeight(b), landsAt: landsAt(b) })),
+    top
+  );
+  const drawnAt = (b: ClientBlock): Point => {
+    const p = positionOf(b, t);
+    return { x: p.x, y: stacked.get(b.id) ?? p.y };
+  };
   const aimed = locked ?? [...live].sort((a, b) => landsAt(a) - landsAt(b))[0] ?? null;
-  const aimAt = aimed ? positionOf(aimed, t) : null;
+  const aimAt = aimed ? drawnAt(aimed) : null;
   const aimAngle = aimAt ? Math.max(-70, Math.min(70, (Math.atan2(aimAt.x - pivot.x, pivot.y - aimAt.y) * 180) / Math.PI)) : 0;
   useEffect(() => {
     targetAngle.current = aimAngle;
@@ -168,7 +186,7 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
       const fallen = blocks
         .filter((b) => view.hits[b.id] === undefined && landsAt(b) + LANDING_GRACE_MS < t)
         .sort((a, b) => landsAt(b) - landsAt(a))[0];
-      if (fallen) spawnDust(fxRef.current, Math.min(Math.max(fallen.lane * size.w, edge), size.w - edge), lineY, clock(), Math.random);
+      if (fallen) spawnDust(fxRef.current, columns.get(fallen.id) ?? blockX(fallen, size.w, edge), lineY, clock(), Math.random);
       playBlaster("lifeLost");
       buzz(140);
       setHurt((n) => n + 1);
@@ -176,7 +194,7 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
       setCombo(0);
     }
     lastLanded.current = state.landed;
-  }, [state.landed, blocks, view.hits, t, size.w, edge, lineY]);
+  }, [state.landed, blocks, view.hits, t, size.w, edge, lineY, columns]);
 
   // The countdown before the first block, then "Tăng tốc!" past a third and two thirds.
   const first = blocks.length ? Math.min(...blocks.map((b) => b.spawnAtMs)) : 0;
@@ -302,12 +320,14 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
   const callout = count ?? banner;
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-[#060A18]">
+    <div className="fixed inset-0 z-40 overflow-hidden bg-[#060A18]" style={visible ? { top: visible.top, height: visible.height, bottom: "auto" } : undefined}>
       <div
         ref={fieldRef}
         className="absolute inset-0 isolate overflow-hidden will-change-transform"
         onPointerUp={() => {
-          if (!leaveOpen) inputRef.current?.focus();
+          if (leaveOpen) return;
+          reopenKeyboard(inputRef.current);
+          inputRef.current?.focus({ preventScroll: true });
         }}
       >
         <NightSky progress={progress} reduce={reduce} />
@@ -316,12 +336,13 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
         <div className="pointer-events-none absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-rose-300/50 to-transparent" style={{ top: lineY }} aria-hidden="true" />
 
         {onScreen.map((b) => {
-          const p = positionOf(b, t);
+          const p = drawnAt(b);
           const sway = reduce ? 0 : Math.sin(t / 650 + b.id * 1.7) * 1.8;
           return (
             <div
               key={b.id}
-              className="absolute z-10"
+              // The card being typed is drawn over the others.
+              className={`absolute w-max ${b.id === activeLock ? "z-[11]" : "z-10"}`}
               style={{ left: p.x, top: p.y, transform: `translate(-50%, -50%) rotate(${sway.toFixed(2)}deg)` }}
             >
               <MemoCard
@@ -384,6 +405,7 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
         modeLabel={view.mode ? KIND_LABEL[view.mode] : null}
         stake={view.stake}
         reduce={reduce}
+        tight={tight}
         onLeave={() => setLeaveOpen(true)}
       />
 
@@ -397,6 +419,7 @@ export function WordBlasterGame({ initial, onDone }: { initial: BlasterView; onD
         shakeKey={inputShake}
         reduce={reduce}
         compact={compact}
+        tight={tight}
         onChange={(next) => {
           if (composing.current) setTyped(next);
           else apply(text, next);

@@ -93,7 +93,17 @@ export function ArenaMusicDock() {
   );
 
   return (
-    <div ref={boxRef} className="fixed bottom-[5.5rem] left-3 z-40 lg:bottom-5 lg:left-[4.5rem]">
+    // Open on a phone, the bar is wider than the gap beside the floating pet,
+    // which sits above it and covered the fold button (owner 2026-12-02): it
+    // opens above the pet instead. Folded, it stays low on the left.
+    <div
+      ref={boxRef}
+      className={`fixed left-3 z-40 lg:bottom-5 lg:left-[4.5rem] ${
+        collapsed
+          ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]"
+          : "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] md:bottom-[5.5rem]"
+      }`}
+    >
       <AnimatePresence mode="wait" initial={false}>
         {collapsed ? (
           <motion.button

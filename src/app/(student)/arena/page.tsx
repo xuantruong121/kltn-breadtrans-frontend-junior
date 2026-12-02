@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/authStore";
 import { useCompanionPetStore } from "@/stores/companionPetStore";
+import { useLearningFocusMode } from "@/contexts/LearningFocusContext";
 import { useArenaSocket } from "@/lib/hooks/useArenaSocket";
 import ArenaMatchRoom from "@/modules/arena/ArenaMatchRoom";
 import { ArenaHero } from "@/modules/arena/components/ArenaHero";
@@ -105,6 +106,19 @@ function ArenaLobby() {
     setPetSuppressed(Boolean(matchData));
     return () => setPetSuppressed(false);
   }, [matchData, setPetSuppressed]);
+  // On a phone a duel takes the whole screen: with the header and the bottom
+  // bar in place the fourth answer sat below the fold while the 12 seconds ran
+  // (owner 2026-12-02).
+  const { setFocusMode } = useLearningFocusMode();
+  const duelOnPhone = Boolean(matchData);
+  useEffect(() => {
+    if (!duelOnPhone || !window.matchMedia("(max-width: 767px)").matches) return;
+    setFocusMode(true);
+    window.scrollTo({ top: 0 });
+    return () => setFocusMode(false);
+    // setFocusMode is rebuilt on every change of mode; only the match matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [duelOnPhone]);
   const announced = useRef<string | null>(null);
   useEffect(() => {
     if (matchData && announced.current !== matchData.matchId) {

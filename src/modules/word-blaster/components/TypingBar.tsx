@@ -3,6 +3,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { ChevronRight, Crosshair } from "lucide-react";
+import { reopenKeyboard } from "@/lib/viewport/useGameScreen";
 
 /**
  * The command line under the cannon: what is typed, large, and which block
@@ -17,6 +18,7 @@ export function TypingBar({
   shakeKey,
   reduce,
   compact,
+  tight = false,
   onChange,
   onKeyDown,
   onCompositionStart,
@@ -30,6 +32,8 @@ export function TypingBar({
   shakeKey: number;
   reduce: boolean;
   compact: boolean;
+  /** The keyboard is up: one line, so the field above keeps its height. */
+  tight?: boolean;
   onChange: (next: string) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   onCompositionStart: () => void;
@@ -37,7 +41,7 @@ export function TypingBar({
   onFire: () => void;
 }) {
   return (
-    <div className="absolute inset-x-0 bottom-0 z-30 px-3 pb-3 sm:pb-4">
+    <div className={`absolute inset-x-0 bottom-0 z-30 px-3 ${tight ? "pb-1.5" : "pb-3 sm:pb-4"}`}>
       {/* No key here: remounting the form would drop the input's focus. Each new
           shakeKey flips the direction, so the animation runs again. */}
       <motion.form
@@ -47,13 +51,14 @@ export function TypingBar({
           e.preventDefault();
           onFire();
         }}
-        className={`mx-auto flex max-w-xl items-center gap-2 rounded-2xl border bg-slate-950/85 px-3 shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition-colors border-white/15 focus-within:border-amber-300/70 ${compact ? "py-1.5" : "py-2"}`}
+        className={`mx-auto flex max-w-xl items-center gap-2 rounded-2xl border bg-slate-950/85 px-3 shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition-colors border-white/15 focus-within:border-amber-300/70 ${tight ? "py-1" : compact ? "py-1.5" : "py-2"}`}
       >
         <ChevronRight size={22} strokeWidth={2.75} className="shrink-0 text-amber-300" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <input
             ref={inputRef}
             value={value}
+            onPointerDown={(e) => reopenKeyboard(e.currentTarget)}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={onKeyDown}
             onCompositionStart={onCompositionStart}
@@ -70,7 +75,7 @@ export function TypingBar({
               compact ? "text-lg" : "text-xl sm:text-2xl"
             }`}
           />
-          <p className="truncate text-xs font-medium text-white/60" aria-live="polite">
+          <p className={`truncate text-xs font-medium text-white/60 ${tight ? "sr-only" : ""}`} aria-live="polite">
             {lockedPrompt ? (
               <>
                 <Crosshair size={12} strokeWidth={2.5} className="mr-1 inline-block align-[-2px] text-amber-300" aria-hidden="true" />

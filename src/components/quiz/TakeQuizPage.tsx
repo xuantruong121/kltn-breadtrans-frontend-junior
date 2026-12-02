@@ -46,6 +46,7 @@ import toast from "react-hot-toast";
 import {
   READING_AUTO_ADVANCE_MS,
   getUnansweredQuestionIndexes,
+  readingPassageChanged,
   readingStepAfterAnswer,
 } from "@/lib/reading/readingQuizUtils";
 import { createReadingAttemptId } from "@/lib/reading/readingAttempt";
@@ -113,6 +114,13 @@ export default function TakeQuizPage(props: {
   const [mobileTab, setMobileTab] = useState<"passage" | "questions">(
     "passage",
   );
+  // The question last drawn, and how many times the passage has changed since.
+  const [seenStep, setSeenStep] = useState(0);
+  const [passageTurns, setPassageTurns] = useState(0);
+  // A new passage starts at its top; the page may be scrolled down at the answers.
+  useEffect(() => {
+    if (passageTurns > 0 && window.matchMedia("(max-width: 1023px)").matches) window.scrollTo({ top: 0 });
+  }, [passageTurns]);
   const [passageFontSize, setPassageFontSize] = useState<"base" | "lg" | "xl">(
     "base",
   );
@@ -425,6 +433,17 @@ export default function TakeQuizPage(props: {
 
   const questions = quiz.questions || [];
   const currentQuestion = questions[currentStep];
+  // Every way of changing the question (auto-advance, arrows, number buttons,
+  // jump to an unanswered one) ends here: when there is something new to read,
+  // a phone shows the passage first. Set during render, so no frame shows the
+  // new answers without their text.
+  if (seenStep !== currentStep) {
+    setSeenStep(currentStep);
+    if (isReading && readingPassageChanged(questions, seenStep, currentStep)) {
+      setMobileTab("passage");
+      setPassageTurns((n) => n + 1);
+    }
+  }
   const rawPassage =
     currentQuestion?.content?.passage ||
     questions.find((q: any) => q.content?.passage)?.content?.passage ||
@@ -840,7 +859,8 @@ export default function TakeQuizPage(props: {
                     )}
 
                   {/* Scrollable Passage Text with Pro Max Typography */}
-                  <div className="overflow-y-auto flex-1 pr-3 space-y-4">
+                  {/* Keyed on the passage, so a new one is read from its first line. */}
+                  <div key={activePassage} className="overflow-y-auto flex-1 pr-3 space-y-4">
                     <div
                       className={`font-medium tracking-[0.01em] text-slate-900 dark:text-slate-100 whitespace-pre-line ${
                         passageFontSize === "base"
