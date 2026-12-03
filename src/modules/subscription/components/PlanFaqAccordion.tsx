@@ -1,13 +1,28 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, HelpCircle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 interface FaqItem {
   id: string;
   question: string;
-  answer: string;
+  answer: React.ReactNode;
 }
+
+const PLAN_DIFFERENCES: [string, string][] = [
+  [
+    "Miễn phí cho mọi người",
+    "Nghe, Đọc mọi mức (trừ Nghe chép từ Trung cấp), bài Cơ bản của bốn kỹ năng, flashcard, từ vựng, ngữ pháp, bài đánh giá đầu vào và đề TOEIC Listening & Reading.",
+  ],
+  [
+    "Plus",
+    "Mở Nói, Viết Trung cấp và Nghe chép từ Trung cấp; 30 bài AI chấm mỗi ngày (Free 10); 30 lượt hỏi trợ lý mỗi ngày; sửa và nộp lại mỗi bài viết 2 lần; 1 khiên giữ chuỗi mỗi 30 ngày (tự dùng khi bạn lỡ một ngày học).",
+  ],
+  [
+    "Pro",
+    "Gồm toàn bộ Plus, thêm Nói, Viết Nâng cao, đề TOEIC Speaking & Writing và đề 4 kỹ năng; 60 bài AI chấm mỗi ngày; 100 lượt hỏi trợ lý mỗi ngày; sửa bài viết 5 lần; 3 khiên giữ chuỗi mỗi 30 ngày.",
+  ],
+];
 
 const FAQS: FaqItem[] = [
   {
@@ -26,7 +41,7 @@ const FAQS: FaqItem[] = [
     id: "auto-renew",
     question: "Gói có tự động gia hạn và trừ tiền không?",
     answer:
-      "Không. Gói có thời hạn cố định 30 ngày và không tự gia hạn. Khi hết hạn, tài khoản trở về gói Free; bạn có thể mua lại bất cứ lúc nào.",
+      "Không. Bạn chọn gói 30, 90 hoặc 180 ngày. Hết hạn, tài khoản trở về gói Free và không bị trừ thêm tiền.",
   },
   {
     id: "multi-device",
@@ -38,87 +53,79 @@ const FAQS: FaqItem[] = [
     id: "ai-assessment",
     question: "Bài Nói và bài Viết được chấm như thế nào?",
     answer:
-      "Bài Nói được chấm tự động về phát âm và độ trôi chảy; bài Viết được chấm tự động theo tiêu chí. Nhận xét do AI tạo, chỉ để tham khảo và có thể chưa phản ánh đầy đủ năng lực của bạn. Cách chấm như nhau ở mọi gói; gói trả phí chỉ mở thêm bài luyện.",
+      "Bài Nói được chấm phát âm và độ trôi chảy, bài Viết được AI chấm theo tiêu chí. Điểm và nhận xét chỉ để tham khảo. Các gói chấm cùng một cách, khác nhau ở bài được mở và số lượt.",
   },
   {
     id: "plus-vs-pro",
     question: "Gói Plus và gói Pro khác nhau thế nào?",
-    answer:
-      `Nghe và Đọc miễn phí ở mọi mức, trừ Nghe chép Trung cấp trở lên. Plus mở Nói, Viết Trung cấp và Nghe chép Trung cấp trở lên. Plus còn có 30 bài Nói, Viết được AI chấm mỗi ngày (Free 10), 30 lượt hỏi trợ lý, sửa và nộp lại bài viết 2 lần mỗi bài và 1 khiên giữ chuỗi mỗi 30 ngày (khiên tự được dùng khi bạn lỡ một ngày học, để chuỗi không bị mất). Pro gồm toàn bộ Plus, thêm Nói và Viết Nâng cao, đề TOEIC Speaking & Writing và đề 4 kỹ năng, 60 bài AI chấm mỗi ngày, 100 lượt hỏi trợ lý, sửa bài 5 lần và 3 khiên giữ chuỗi mỗi 30 ngày. Bài Cơ bản của bốn kỹ năng, flashcard, từ vựng, ngữ pháp, bài đánh giá đầu vào và đề TOEIC Listening & Reading miễn phí với mọi tài khoản.`,
+    answer: (
+      <dl className="space-y-3">
+        {PLAN_DIFFERENCES.map(([name, detail]) => (
+          <div key={name}>
+            <dt className="font-semibold text-slate-900 dark:text-slate-100">{name}</dt>
+            <dd>{detail}</dd>
+          </div>
+        ))}
+      </dl>
+    ),
   },
   {
     id: "support-channel",
-    question: "Nếu gặp sự cố trong quá trình nâng cấp, tôi có thể liên hệ hỗ trợ ở đâu?",
-    answer:
-      "Dùng mục FAQ hoặc gửi phản hồi ngay trong ứng dụng. Nhóm hỗ trợ sẽ trả lời sớm nhất có thể.",
+    question: "Nếu gặp sự cố khi nâng cấp, tôi liên hệ hỗ trợ ở đâu?",
+    answer: (
+      <>
+        Mở khung trợ lý và bấm “Gặp quản trị viên”, hoặc gửi email đến{" "}
+        <a href="mailto:contact@breadtrans.com" className="font-semibold underline underline-offset-2">
+          contact@breadtrans.com
+        </a>
+        .
+      </>
+    ),
   },
 ];
 
+/** The FAQ under the plans, laid out like /help: text and rules, no cards. */
 export function PlanFaqAccordion() {
-  const [openIds, setOpenIds] = useState<string[]>([FAQS[0].id]);
-
-  const toggleItem = (id: string) => {
-    setOpenIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
+  const [openId, setOpenId] = useState<string | null>(FAQS[0].id);
 
   return (
-    <section className="space-y-6 pt-8 border-t border-slate-200/80 dark:border-slate-800" aria-labelledby="faq-heading">
-      {/* ── Section Header ────────────────────────────────────────── */}
-      <div className="text-center max-w-2xl mx-auto space-y-2">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-0.5 text-xs font-black uppercase tracking-wider text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-          <HelpCircle size={13} aria-hidden="true" />
-          <span>FAQ</span>
-        </div>
-        <h2 id="faq-heading" className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-          Các thắc mắc thường gặp
+    <section className="mx-auto max-w-3xl pt-8" aria-labelledby="faq-heading">
+      <header className="pb-5">
+        <h2 id="faq-heading" className="text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-100 sm:text-3xl">
+          Câu hỏi thường gặp
         </h2>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-          Giải đáp nhanh các câu hỏi phổ biến về gói và quyền lợi học viên tại BreadTrans
+        <p className="mt-2 text-base leading-7 text-slate-600 dark:text-slate-400">
+          Về thanh toán và quyền lợi của các gói.
         </p>
-      </div>
+      </header>
 
-      {/* ── Accordion List ────────────────────────────────────────── */}
-      <div className="max-w-3xl mx-auto space-y-3">
+      <div className="border-y border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         {FAQS.map((faq) => {
-          const isOpen = openIds.includes(faq.id);
+          const isOpen = openId === faq.id;
           return (
-            <div
-              key={faq.id}
-              className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs transition-colors overflow-hidden"
-            >
-              <button
-                type="button"
-                onClick={() => toggleItem(faq.id)}
-                aria-expanded={isOpen}
-                aria-controls={`faq-answer-${faq.id}`}
-                className="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100 hover:text-amber-800 dark:hover:text-amber-400 transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex size-7 items-center justify-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 shrink-0 text-xs font-black">
-                    ?
-                  </span>
-                  <span>{faq.question}</span>
-                </div>
-                <ChevronDown
-                  size={18}
-                  className={`text-slate-400 dark:text-slate-400 shrink-0 transition-transform duration-200 ${
-                    isOpen ? "rotate-180" : ""
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
-
-              {isOpen && (
-                <div
-                  id={`faq-answer-${faq.id}`}
-                  className="px-4 sm:px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed border-t border-slate-100 dark:border-slate-800/80 animate-in fade-in duration-150"
+            <article key={faq.id} className="border-b border-slate-200 last:border-0 dark:border-slate-800">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={isOpen ? `faq-answer-${faq.id}` : undefined}
+                  onClick={() => setOpenId(isOpen ? null : faq.id)}
+                  className="flex min-h-14 w-full items-center justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60 sm:px-5 text-base font-semibold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-700 dark:text-slate-100 cursor-pointer"
                 >
-                  <p className="pl-10">{faq.answer}</p>
+                  <span>{faq.question}</span>
+                  <ChevronDown
+                    size={18}
+                    className={`shrink-0 text-slate-500 transition-transform duration-150 ${isOpen ? "rotate-180" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </h3>
+              {isOpen && (
+                <div id={`faq-answer-${faq.id}`} className="max-w-2xl px-4 pb-5 sm:px-5 text-base leading-7 text-slate-600 dark:text-slate-400">
+                  {faq.answer}
                 </div>
               )}
-            </div>
+            </article>
           );
         })}
       </div>
