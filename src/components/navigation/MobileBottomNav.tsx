@@ -19,7 +19,6 @@ import {
   Swords,
   Target,
   Trophy,
-  UserRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -45,13 +44,12 @@ const SHEET_ICONS: Record<string, LucideIcon> = {
   "/market": ShoppingBag,
   "/pet": PawPrint,
   "/help": CircleHelp,
-  "/hub?tab=account-profile": UserRound,
   "/login": LogIn,
 };
 
 type Sheet = "skills" | "more" | null;
 
-/** A bottom sheet of links, shared by "Kỹ năng" and "Thêm". */
+/** A bottom sheet of links, shared by "Kỹ năng" and "More". */
 function NavSheet({
   id,
   title,
@@ -123,8 +121,8 @@ const LABEL = "max-w-full truncate text-[11px] min-[360px]:text-xs";
 
 /**
  * The phone's bottom bar (owner 2026-11-19): Trang chủ, Kỹ năng, Luyện đề,
- * Đấu trường and Thêm. A signed-in phone has no header menu, so "Thêm" is the
- * way to the ranking, shop, pet, FAQ and account.
+ * Đấu trường and More. A signed-in phone has no header menu, so "More" is the
+ * way to the ranking, shop, pet and FAQ; the account is under the avatar.
  */
 export function MobileBottomNav() {
   const pathname = usePathname();
@@ -161,7 +159,7 @@ export function MobileBottomNav() {
       {sheet === "more" && (
         <NavSheet
           id="more-sheet-title"
-          title="Thêm"
+          title="More"
           items={user ? MORE_SHEET_ITEMS : GUEST_MORE_SHEET_ITEMS}
           pathname={pathname}
           onClose={() => setSheet(null)}
@@ -206,7 +204,7 @@ export function MobileBottomNav() {
           className={`${TAB} cursor-pointer ${tabTone(isMore || sheet === "more")}`}
         >
           <Ellipsis size={20} aria-hidden="true" className={isMore ? "stroke-[2.5]" : "stroke-2"} />
-          <span className={LABEL}>Thêm</span>
+          <span className={LABEL}>More</span>
         </button>
       </nav>
     </>
