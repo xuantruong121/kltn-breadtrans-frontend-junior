@@ -669,7 +669,7 @@ export function AppHeader() {
                           ) : (
                             <>
                               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                                {recentNotifications.slice(0, 2).map((item) => {
+                                {recentNotifications.map((item) => {
                                   const actionLabel = getNotificationActionLabel(item);
                                   const marking = markReadMut.isPending && markReadMut.variables === item.id;
 
