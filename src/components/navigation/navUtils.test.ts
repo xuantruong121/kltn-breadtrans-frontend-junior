@@ -151,14 +151,14 @@ describe("Skills sheet of the bottom bar", () => {
 });
 
 describe("More sheet of the bottom bar", () => {
-  it("reaches the ranking, shop, pet, FAQ and account on a phone", () => {
+  it("reaches the ranking, shop, pet and FAQ on a phone; the account is under the avatar", () => {
     assert.deepEqual(
       MORE_SHEET_ITEMS.map((item) => item.href),
-      ["/ranking", "/market", "/pet", "/help", "/hub?tab=account-profile"],
+      ["/ranking", "/market", "/pet", "/help"],
     );
   });
 
-  it("gives a guest a sign-in instead of the pet and account", () => {
+  it("gives a guest a sign-in instead of the pet", () => {
     const hrefs = GUEST_MORE_SHEET_ITEMS.map((item) => item.href);
     assert.deepEqual(hrefs, ["/ranking", "/market", "/help", "/login"]);
   });
@@ -172,5 +172,6 @@ describe("More sheet of the bottom bar", () => {
     assert.equal(isArenaRoute("/arena"), true);
     assert.equal(isMoreSheetRoute("/marketing"), false);
     assert.equal(isMoreSheetRoute("/dashboard"), false);
+    assert.equal(isMoreSheetRoute("/hub"), false);
   });
 });

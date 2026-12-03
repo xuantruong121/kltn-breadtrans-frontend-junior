@@ -1,6 +1,7 @@
 import axios, { AxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/stores/authStore";
 import { API_BASE_URL, RENEW_BEFORE_SECONDS, refreshAccessToken, secondsLeft } from "@/lib/auth/refreshSession";
+import { sessionOver } from "@/lib/auth/sessionOver";
 
 const axiosClient = axios.create({
   baseURL: API_BASE_URL,
@@ -22,8 +23,16 @@ axiosClient.interceptors.request.use(
     if (state.user && !AUTH_ROUTE.test(config.url ?? "") && secondsLeft(token) < RENEW_BEFORE_SECONDS) {
       try {
         token = await refreshAccessToken(token);
-      } catch {
-        // Sent as it is; the 401 handler below ends the session.
+      } catch (refreshError) {
+        // Refused: the session is over, so a private request would only be
+        // refused too (owner 2026-12-03: four red 401s on opening the site with
+        // an expired session). A public one still goes, without a token. Any
+        // other fault: sent as it is.
+        if (sessionOver(refreshError)) {
+          if (useAuthStore.getState().user) endSession();
+          if (!isPublicOrOptionalEndpoint(config.url)) return Promise.reject(refreshError);
+          token = null;
+        }
       }
     }
     if (token) {
@@ -98,6 +107,17 @@ const isGuestAllowedPage = (): boolean => {
   );
 };
 
+/** Signs the account out of this browser and leaves a page that needs one. */
+function endSession() {
+  useAuthStore.getState().logout();
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event("breadtrans:logout"));
+  if (!isGuestAllowedPage() && window.location.pathname !== "/") {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = "/login";
+  }
+}
+
 // Intercept response to handle generic errors (e.g. 401 Unauthorized)
 axiosClient.interceptors.response.use(
   (response) => {
@@ -141,18 +161,7 @@ axiosClient.interceptors.response.use(
         return axiosClient(withBearer(originalRequest, token));
       } catch (refreshError) {
         invalidAccessToken = rejected;
-        authState.logout();
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("breadtrans:logout"));
-        }
-        if (
-          !isGuestAllowedPage() &&
-          typeof window !== "undefined" &&
-          window.location.pathname !== "/"
-        ) {
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          window.location.href = "/login";
-        }
+        endSession();
         return Promise.reject(refreshError);
       }
     }

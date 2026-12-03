@@ -152,19 +152,19 @@ export const SKILL_SHEET_ITEMS: NavItemConfig[] = [
 ];
 
 /**
- * The "Thêm" tab of the phone's bottom bar (owner 2026-11-19): the places the
+ * The "More" tab of the phone's bottom bar (owner 2026-11-19): the places the
  * header lists on a laptop but a phone had no way to reach. Đấu trường has its
- * own tab, so it is not repeated here.
+ * own tab, so it is not repeated here, and the account is under the avatar
+ * (owner 2026-12-03).
  */
 export const MORE_SHEET_ITEMS: NavItemConfig[] = [
   { label: "Bảng xếp hạng", href: "/ranking" },
   { label: "Cửa hàng", href: "/market" },
   { label: "Thú ảo", href: "/pet" },
   { label: "FAQ", href: "/help" },
-  { label: "Tài khoản", href: "/hub?tab=account-profile" },
 ];
 
-/** A guest's "Thêm": no pet or account yet, a way to sign in instead. */
+/** A guest's "More": no pet yet, a way to sign in instead. */
 export const GUEST_MORE_SHEET_ITEMS: NavItemConfig[] = [
   { label: "Bảng xếp hạng", href: "/ranking" },
   { label: "Cửa hàng", href: "/market" },
@@ -172,10 +172,10 @@ export const GUEST_MORE_SHEET_ITEMS: NavItemConfig[] = [
   { label: "Đăng nhập", href: "/login" },
 ];
 
-/** Pages reached through "Thêm", so the tab shows where the learner is. */
+/** Pages reached through "More", so the tab shows where the learner is. */
 export function isMoreSheetRoute(pathname: string): boolean {
   if (!pathname) return false;
-  return ["/ranking", "/market", "/pet", "/help", "/hub"].some(
+  return ["/ranking", "/market", "/pet", "/help"].some(
     (base) => pathname === base || pathname.startsWith(`${base}/`),
   );
 }
