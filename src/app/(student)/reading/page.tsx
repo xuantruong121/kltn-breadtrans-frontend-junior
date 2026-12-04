@@ -21,6 +21,7 @@ import {
   type ReadingTopicItem,
 } from "@/components/reading/ReadingTopicCard";
 import { GrammarCatalog } from "@/components/reading/GrammarCatalog";
+import { GrammarRecommended } from "@/components/reading/GrammarRecommended";
 import {
   type ExerciseCategory,
   summarizeReadingExerciseProgress,
@@ -282,7 +283,11 @@ function ReadingTopicsContent() {
       />
 
       {/* Unified Modern Filter Dock */}
-      {selectedCategory !== "GRAMMAR" && <RecommendedForYou skill="READING" />}
+      {selectedCategory === "GRAMMAR" ? (
+        <GrammarRecommended onStart={setActiveGrammarTopicId} />
+      ) : (
+        <RecommendedForYou skill="READING" />
+      )}
 
       <section className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs sm:p-5 space-y-4">
         {/* Row 1: Search Input (Ctrl+K) */}
