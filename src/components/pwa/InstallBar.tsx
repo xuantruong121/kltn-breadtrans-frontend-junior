@@ -26,8 +26,8 @@ const PRIMARY =
 /**
  * The invitation to install, on the dashboard. Shown once per browser session:
  * a reload does not bring it back, a new tab does, "Không nhắc nữa" ends it.
- * It drops from the header's right side, under the avatar, and stays below the
- * header's own menus.
+ * On a phone it sits above the bottom navigation. From md up it drops from the
+ * header's right side, under the avatar, and stays below the header's own menus.
  */
 export function InstallBar() {
   const role = useAuthStore((state) => state.user?.role ?? null);
@@ -63,12 +63,12 @@ export function InstallBar() {
   return (
     <aside
       aria-label="Cài ứng dụng"
-      // top and right follow the header's height and side padding.
-      className="fixed right-3 top-[4.75rem] z-[60] w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl shadow-slate-900/10 animate-in fade-in slide-in-from-top-2 duration-300 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/40 sm:right-6 sm:top-[5.75rem] xl:right-8 2xl:right-12 phone-land:top-16"
+      // 4.5rem clears the bottom navigation; the md offsets follow the header's height and side padding.
+      className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] mx-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-4 shadow-xl shadow-slate-900/10 animate-in fade-in slide-in-from-bottom-2 duration-300 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/40 md:bottom-auto md:left-auto md:right-6 md:top-[5.75rem] md:mx-0 md:w-[22rem] md:slide-in-from-top-2 md:phone-land:top-16 xl:right-8 2xl:right-12"
     >
       <span
         aria-hidden="true"
-        className="absolute -top-[7px] right-4 size-3 sm:right-6 rotate-45 border-l border-t border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+        className="absolute -top-[7px] right-6 hidden size-3 rotate-45 md:block border-l border-t border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
       />
       <button
         type="button"
