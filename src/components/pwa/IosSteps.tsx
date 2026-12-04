@@ -11,10 +11,10 @@ export function IosSteps() {
         </li>
         <li className="flex items-center gap-2">
           <SquarePlus size={22} className="shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-          <span>2. Chọn “Thêm vào MH chính”.</span>
+          <span>2. Chọn “Thêm vào Màn hình chính”.</span>
         </li>
       </ol>
-      <p className="mt-2 text-slate-600 dark:text-slate-400">Không thấy nút Chia sẻ thì bấm ⋯ trước.</p>
+      <p className="mt-2 text-slate-600 dark:text-slate-400">Không thấy nút Chia sẻ thì bấm biểu tượng bên trái ô địa chỉ hoặc nút ⋯ trước.</p>
     </div>
   );
 }

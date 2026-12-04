@@ -17,8 +17,11 @@ import {
 } from "@/lib/pwa/useInstall";
 import { useAuthStore } from "@/stores/authStore";
 
-/** The browser's install event arrives a moment after the page: wait for it. */
+/** Long enough for the page to settle. */
+const READY_MS = 600;
+/** The browser's install event arrives a moment after the page: wait this long for it. */
 const WAIT_MS = 3000;
+const ICON = "/icons/icon-192.png";
 
 const PRIMARY =
   "inline-flex min-h-10 items-center justify-center rounded-xl bg-amber-600 px-5 text-sm font-bold text-white transition-colors hover:bg-amber-700 cursor-pointer";
@@ -37,6 +40,8 @@ export function InstallBar() {
   const [showSteps, setShowSteps] = useState(false);
 
   useEffect(() => {
+    // Fetched ahead so the card appears whole, not the icon after it.
+    new window.Image().src = ICON;
     const timer = window.setTimeout(() => {
       const offer = shouldOffer({
         role,
@@ -47,14 +52,14 @@ export function InstallBar() {
       if (!offer) return;
       window.sessionStorage.setItem(INSTALL_SHOWN_KEY, "1");
       setOpen(true);
-    }, WAIT_MS);
+    }, platform ? READY_MS : WAIT_MS);
     const installed = () => setOpen(false);
     window.addEventListener("appinstalled", installed);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("appinstalled", installed);
     };
-  }, [role, standalone]);
+  }, [role, standalone, platform]);
 
   if (!open) return null;
 
@@ -81,7 +86,7 @@ export function InstallBar() {
 
       <div className="flex items-start gap-3 pr-8">
         <Image
-          src="/icons/icon-192.png"
+          src={ICON}
           alt=""
           width={48}
           height={48}

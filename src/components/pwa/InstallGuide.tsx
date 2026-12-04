@@ -1,8 +1,8 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 
-import { IosSteps } from "@/components/pwa/IosSteps";
 import { promptInstall, useInstallPlatform, useStandalone } from "@/lib/pwa/useInstall";
 
 type Step = string | { text: string; picture: { src: string; width: number; height: number } };
@@ -11,12 +11,24 @@ const GUIDES: Array<{ device: string; steps: Step[]; note?: string }> = [
   {
     device: "iPhone, iPad (Safari)",
     steps: [
-      "Mở BreadTrans bằng Safari.",
-      "Bấm nút Chia sẻ (ô vuông có mũi tên lên). Không thấy thì bấm nút ⋯ trước.",
-      "Kéo xuống, chọn “Thêm vào MH chính”.",
-      "Bấm “Thêm”.",
+      {
+        text: "Mở BreadTrans bằng Safari, bấm biểu tượng bên trái ô địa chỉ (hoặc nút ⋯).",
+        picture: { src: "/install/iphone-1.png", width: 300, height: 48 },
+      },
+      {
+        text: "Chọn “Chia sẻ”. Máy có sẵn nút Chia sẻ ở thanh dưới thì bấm luôn nút đó.",
+        picture: { src: "/install/iphone-2.png", width: 300, height: 112 },
+      },
+      {
+        text: "Chọn “Thêm vào Màn hình chính”. Không thấy thì bấm “Xem thêm” hoặc kéo xuống.",
+        picture: { src: "/install/iphone-3.png", width: 300, height: 70 },
+      },
+      {
+        text: "Để “Mở dưới dạng ứng dụng web” đang bật, rồi bấm “Thêm”.",
+        picture: { src: "/install/iphone-4.png", width: 300, height: 198 },
+      },
     ],
-    note: "Lần đầu mở từ màn hình chính, bạn có thể phải đăng nhập lại.",
+    note: "Tên mục có thể khác đôi chút theo phiên bản iOS. Lần đầu mở từ màn hình chính, bạn có thể phải đăng nhập lại.",
   },
   {
     device: "Điện thoại Android (Chrome)",
@@ -37,6 +49,19 @@ const GUIDES: Array<{ device: string; steps: Step[]; note?: string }> = [
     note: "Ảnh chụp trên Chrome. Không thấy nút thì mở menu trình duyệt, tìm mục cài trang này thành ứng dụng.",
   },
 ];
+
+/** One folded section: the page stays short, the reader opens the device in hand. */
+function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{title}</h2>
+        <ChevronDown size={20} aria-hidden="true" className="shrink-0 text-slate-500 transition-transform group-open:rotate-180 dark:text-slate-400" />
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
+  );
+}
 
 /** The account page's "Cài ứng dụng": the install button when the browser has one, and the steps by device. */
 export function InstallGuide() {
@@ -67,19 +92,16 @@ export function InstallGuide() {
           </button>
           <p className="text-sm text-slate-600 dark:text-slate-400">Trình duyệt sẽ hỏi lại trước khi cài.</p>
         </div>
-      ) : platform === "ios" ? (
-        <IosSteps />
       ) : (
         <p className="text-sm text-slate-700 dark:text-slate-300">
-          Làm theo các bước ứng với thiết bị của bạn. Đang mở trong Facebook hay Zalo thì mở lại bằng Safari hoặc Chrome.
+          Mở mục ứng với thiết bị của bạn. Đang mở trong Facebook hay Zalo thì mở lại bằng Safari hoặc Chrome.
         </p>
       )}
 
       <div className="max-w-xl divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
         {GUIDES.map((guide) => (
-          <div key={guide.device} className="py-4">
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{guide.device}</h2>
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-6 text-slate-700 dark:text-slate-300">
+          <Fold key={guide.device} title={guide.device}>
+            <ol className="list-decimal space-y-1 pl-5 text-sm leading-6 text-slate-700 dark:text-slate-300">
               {guide.steps.map((step) =>
                 typeof step === "string" ? (
                   <li key={step}>{step}</li>
@@ -99,21 +121,19 @@ export function InstallGuide() {
               )}
             </ol>
             {guide.note && <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{guide.note}</p>}
-          </div>
+          </Fold>
         ))}
-      </div>
-
-      <div className="max-w-xl">
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Gỡ ứng dụng</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-700 dark:text-slate-300">
+        <Fold title="Gỡ ứng dụng">
+          <ul className="list-disc space-y-1 pl-5 text-sm leading-6 text-slate-700 dark:text-slate-300">
           <li>iPhone, iPad: giữ biểu tượng BreadTrans rồi chọn mục xoá.</li>
           <li>Android: giữ biểu tượng BreadTrans rồi chọn “Gỡ cài đặt” hoặc xoá khỏi màn hình chính.</li>
           <li>Máy tính Windows: mở Start, bấm chuột phải vào BreadTrans, chọn “Uninstall” (Gỡ cài đặt).</li>
           <li>Hoặc mở edge://apps (Edge) hay chrome://apps (Chrome) rồi gỡ BreadTrans từ đó.</li>
         </ul>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Gỡ xong vẫn cài lại được. Tài khoản và kết quả học lưu trên máy chủ nên không mất.
-        </p>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+            Gỡ xong vẫn cài lại được. Tài khoản và kết quả học lưu trên máy chủ nên không mất.
+          </p>
+        </Fold>
       </div>
     </section>
   );

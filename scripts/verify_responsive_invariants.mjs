@@ -132,18 +132,12 @@ const petCode = readFileSafe("src/modules/pet/components/FloatingCompanionPet.ts
 const petSpeechBubbleCode = readFileSafe("src/modules/pet/components/PetSpeechBubble.tsx");
 
 assertInvariant(
-  "FloatingCompanionPet: Speech bubble message hidden on mobile (< 640px, hidden sm:block)",
-  petSpeechBubbleCode.includes("hidden sm:block") &&
-  petSpeechBubbleCode.includes("absolute bottom-[calc(100%+14px)]"),
-  "Proactive speech bubble hidden on mobile to prevent obscuring filter chips; notification dot shown on avatar."
-);
-
-assertInvariant(
-  "FloatingCompanionPet: on a phone the pet speaks in its panel (dot on the avatar, line at the top of the panel)",
-  petCode.includes("data-pet-nudge") &&
-  petCode.includes("showNudgeDot") &&
-  petCode.includes("petLineShown("),
-  "The bubble stays hidden under 640px; a new line shows a dot on the pet and sits at the top of the panel when it is opened."
+  "FloatingCompanionPet: the pet speaks in the bubble on every width, never inside its panel",
+  !petSpeechBubbleCode.includes("hidden sm:block") &&
+  petSpeechBubbleCode.includes("absolute bottom-[calc(100%+14px)]") &&
+  !petCode.includes("data-pet-nudge") &&
+  !petCode.includes("PetNudgeContent"),
+  "Owner 2026-11-28 and 2026-12-04: the pet's line belongs to the bubble outside the panel; short landscape screens still hide it."
 );
 
 assertInvariant(

@@ -5,7 +5,6 @@ import {
   activeNudges,
   hourInVietnam,
   NUDGES_SEEN_KEY,
-  panelNudge,
   parseSeen,
   pickNudge,
   recordSeen,
@@ -52,7 +51,7 @@ const now = () => new Date();
 export interface UsePetDialogueOptions {
   /** The pet and today's data have loaded; nothing is decided before that. */
   ready: boolean;
-  /** The learner can see the line now (petLineShown); only then is it counted as said. */
+  /** The learner can see the bubble now; only then is the line counted as said. */
   shown: boolean;
   userId?: string | number | null;
   /** Today's date key from the server (Vietnam time). */
@@ -110,11 +109,7 @@ export function usePetDialogue(options: UsePetDialogueOptions) {
 
   return {
     dialogue,
-    /** What the open pet panel shows (see panelNudge): never empty while something is true. */
-    panelDialogue: live ? panelNudge(nudges, dialogue) : null,
     isVisible: dialogue !== null && closedKey !== heldKey,
-    /** Not seen yet today: on a phone, the pet shows a dot until the panel is opened. */
-    isNew: dialogue !== null && !seen.includes(dialogue.key),
     dismiss: () => setClosedKey(heldKey),
   };
 }
