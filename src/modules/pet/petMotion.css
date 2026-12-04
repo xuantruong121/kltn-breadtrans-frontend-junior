@@ -1,0 +1,64 @@
+/*
+ * The companion pet's motion (CompanionPet2D). Only transform and opacity move.
+ * Origins are set in the SVG's 200x200 viewBox, translations in percent so the
+ * same keyframes serve the SVG pets and Bun's picture.
+ */
+.pet .pet-hop { transform-origin: 50% 90%; }
+.pet .pet-body { transform-origin: 50% 90%; animation: pet-breathe 3.2s ease-in-out infinite; }
+.pet .pet-eyes { animation: pet-blink 4.6s linear infinite; }
+.pet .pet-butter { animation: pet-wobble 3.2s ease-in-out infinite; }
+.pet .pet-arm-l { animation: pet-sway-l 2.4s ease-in-out infinite; }
+.pet .pet-arm-r { animation: pet-sway-r 2.4s ease-in-out infinite; }
+.pet .pet-wing-l { animation: pet-flap-l 4s ease-in-out infinite; }
+.pet .pet-wing-r { animation: pet-flap-r 4s ease-in-out infinite; }
+.pet .pet-tail { animation: pet-wag 2s ease-in-out infinite; }
+.pet .pet-ear-l { animation: pet-twitch-l 5s ease-in-out infinite; }
+.pet .pet-ear-r { animation: pet-twitch-r 5s ease-in-out 0.25s infinite; }
+.pet .pet-nod { animation: pet-nod 1.8s ease-in-out infinite; }
+.pet .pet-sweat { opacity: 0; animation: pet-drip 2.4s ease-in infinite; }
+
+/* Curved eyes are already closed. */
+.pet[data-pet-state="fed"] .pet-eyes,
+.pet[data-pet-state="cooldown"] .pet-eyes { animation: none; }
+
+/* Hungry: slumped and slow, the rest barely moves. */
+.pet[data-pet-state="hungry"] .pet-body { animation: pet-droop 4.8s ease-in-out infinite; }
+.pet[data-pet-state="hungry"] .pet-tail { animation-duration: 4.8s; }
+.pet[data-pet-state="hungry"] .pet-arm-l,
+.pet[data-pet-state="hungry"] .pet-arm-r,
+.pet[data-pet-state="hungry"] .pet-nod,
+.pet[data-pet-state="hungry"] .pet-butter { animation: none; }
+
+/* Fed: two hops when the state begins. Level up: hops for as long as it lasts. */
+.pet[data-pet-state="fed"] .pet-hop { animation: pet-hop 0.6s ease-out 2; }
+.pet[data-pet-state="levelup"] .pet-hop { animation: pet-hop 0.8s ease-out infinite; }
+
+@keyframes pet-breathe { 50% { transform: scale(1.025, 1.035); } }
+@keyframes pet-droop { 0%, 100% { transform: translateY(1%) scale(1.02, 0.96); } 50% { transform: translateY(1%) scale(1.01, 0.975); } }
+@keyframes pet-blink { 0%, 92%, 98%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes pet-hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  15% { transform: translateY(0) scale(1.06, 0.92); }
+  50% { transform: translateY(-9%) scale(0.97, 1.04); }
+  85% { transform: translateY(0) scale(1.05, 0.94); }
+}
+@keyframes pet-wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes pet-sway-l { 50% { transform: rotate(14deg); } }
+@keyframes pet-sway-r { 50% { transform: rotate(-14deg); } }
+@keyframes pet-flap-l { 0%, 70%, 82%, 94%, 100% { transform: rotate(0); } 76%, 88% { transform: rotate(18deg); } }
+@keyframes pet-flap-r { 0%, 70%, 82%, 94%, 100% { transform: rotate(0); } 76%, 88% { transform: rotate(-18deg); } }
+@keyframes pet-wag { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
+@keyframes pet-twitch-l { 0%, 84%, 92%, 100% { transform: rotate(0); } 88% { transform: rotate(-9deg); } }
+@keyframes pet-twitch-r { 0%, 84%, 92%, 100% { transform: rotate(0); } 88% { transform: rotate(9deg); } }
+@keyframes pet-nod { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes pet-drip {
+  0% { opacity: 0; transform: translateY(-3%); }
+  25% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(8%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet, .pet * { animation: none !important; }
+  .pet .pet-sweat { opacity: 1; }
+}
