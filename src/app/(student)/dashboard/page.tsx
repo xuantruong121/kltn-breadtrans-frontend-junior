@@ -50,6 +50,7 @@ import { needsLevelChoice, ONBOARDING_SKIPPED_KEY, shouldOpenOnboarding } from "
 import { useRouter } from "next/navigation";
 import { DashboardCompanionCard } from "@/modules/pet/components/DashboardCompanionCard";
 import { PlanExpiryBanner } from "@/modules/subscription/components/PlanExpiryBanner";
+import { InstallBar } from "@/components/pwa/InstallBar";
 import {
   canAccessFilterPeriod,
   clampPercentage,
@@ -1108,6 +1109,8 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      <InstallBar />
     </div>
   );
 }

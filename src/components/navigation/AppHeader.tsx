@@ -40,6 +40,7 @@ import {
   Mail,
   NotebookPen,
   PawPrint,
+  Smartphone,
 } from "lucide-react";
 import { NotificationIcon } from "@/components/notifications/NotificationIcon";
 import { BreadCoinIcon } from "@/components/ui/BreadCoinIcon";
@@ -51,6 +52,7 @@ import axiosClient from "@/lib/api/axiosClient";
 import { dropBrowserPush } from "@/lib/push/useBrowserPush";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { IOS_INSTALL_HINT, promptInstall, useInstallPlatform } from "@/lib/pwa/useInstall";
 import { notificationService, NotificationItem } from "@/lib/api/services/notification.service";
 import { planService, PLAN_QUERY_KEYS } from "@/lib/api/services/plan.service";
 import { resolveEffectivePlanDisplay } from "@/modules/subscription/planLogic";
@@ -170,6 +172,13 @@ export function AppHeader() {
     setProfileMenuOpen(false);
     setMoreOpen(false);
     setNotificationsExpanded(false);
+  };
+
+  const installWay = useInstallPlatform();
+  const installApp = () => {
+    closeMenus();
+    if (installWay === "ios") toast(IOS_INSTALL_HINT, { duration: 8000 });
+    else void promptInstall();
   };
 
   const openSuggestion = () => {
@@ -822,6 +831,16 @@ export function AppHeader() {
                       <Mail size={16} className="text-sky-600 shrink-0" />
                       <span>Liên hệ</span>
                     </a>
+                    {installWay && (
+                      <button
+                        type="button"
+                        onClick={installApp}
+                        className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <Smartphone size={16} className="text-blue-600 shrink-0" aria-hidden="true" />
+                        <span>Cài ứng dụng</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={openSuggestion}
@@ -1188,6 +1207,16 @@ export function AppHeader() {
                         <Mail size={16} />
                         <span>Liên hệ</span>
                       </a>
+                      {installWay && (
+                        <button
+                          type="button"
+                          onClick={installApp}
+                          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                          <Smartphone size={16} aria-hidden="true" />
+                          <span>Cài ứng dụng</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={openSuggestion}

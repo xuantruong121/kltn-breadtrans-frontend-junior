@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 import { Toaster } from "react-hot-toast";
 import { ToastLimiter } from "@/components/ui/ToastLimiter";
 import { ReferralCapture } from "@/components/referral/ReferralCapture";
+import { PwaSetup } from "@/components/pwa/PwaSetup";
 import { AuthSyncProvider } from "@/components/auth/AuthSyncProvider";
 import { ConsentGate } from "@/components/auth/ConsentGate";
 import { Suspense } from "react";
@@ -24,6 +25,8 @@ export const metadata: Metadata = {
   title: "BreadTrans - Tự học tiếng Anh theo lộ trình",
   description:
     "Nền tảng tự học tiếng Anh theo kỹ năng, cấp độ và chủ đề; luyện đề theo nhiều dạng chứng chỉ.",
+  // Added to the home screen of an iPhone, it opens without Safari's bars.
+  appleWebApp: { capable: true, title: "BreadTrans", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -90,6 +93,7 @@ export default async function RootLayout({
             <SocketProvider>
               {children}
               <ReferralCapture />
+              <PwaSetup />
               <AuthSyncProvider />
               <Suspense fallback={null}>
                 <ConsentGate />
