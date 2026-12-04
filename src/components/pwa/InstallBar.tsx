@@ -1,5 +1,7 @@
 "use client";
 
+import { X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -18,14 +20,14 @@ import { useAuthStore } from "@/stores/authStore";
 /** The browser's install event arrives a moment after the page: wait for it. */
 const WAIT_MS = 3000;
 
-const PRIMARY = "inline-flex min-h-10 items-center rounded-lg bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 cursor-pointer";
-const QUIET = "min-h-10 rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer";
+const PRIMARY =
+  "inline-flex min-h-10 items-center justify-center rounded-xl bg-amber-600 px-5 text-sm font-bold text-white transition-colors hover:bg-amber-700 cursor-pointer";
 
 /**
  * The invitation to install, on the dashboard. Shown once per browser session:
  * a reload does not bring it back, a new tab does, "Không nhắc nữa" ends it.
- * On a phone it sits above the bottom navigation and leaves the pet's column
- * free; on a computer it takes the bottom left corner.
+ * It drops from the header's right side, under the avatar, and stays below the
+ * header's own menus.
  */
 export function InstallBar() {
   const role = useAuthStore((state) => state.user?.role ?? null);
@@ -61,29 +63,62 @@ export function InstallBar() {
   return (
     <aside
       aria-label="Cài ứng dụng"
-      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-3 right-[5.75rem] z-40 rounded-xl border border-slate-200 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900 md:bottom-6 md:left-6 md:right-auto md:w-96"
+      // top and right follow the header's height and side padding.
+      className="fixed right-3 top-[4.75rem] z-[60] w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl shadow-slate-900/10 animate-in fade-in slide-in-from-top-2 duration-300 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/40 sm:right-6 sm:top-[5.75rem] xl:right-8 2xl:right-12 phone-land:top-16"
     >
-      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Cài BreadTrans để mở nhanh hơn</p>
+      <span
+        aria-hidden="true"
+        className="absolute -top-[7px] right-4 size-3 sm:right-6 rotate-45 border-l border-t border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+      />
+      <button
+        type="button"
+        aria-label="Để sau"
+        onClick={close}
+        className="absolute right-2 top-2 grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer"
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
+
+      <div className="flex items-start gap-3 pr-8">
+        <Image
+          src="/icons/icon-192.png"
+          alt=""
+          width={48}
+          height={48}
+          unoptimized
+          loading="eager"
+          className="size-12 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700"
+        />
+        <div className="min-w-0">
+          <p className="text-base font-bold leading-6 text-slate-900 dark:text-slate-100">Cài BreadTrans</p>
+          <p className="text-sm leading-5 text-slate-600 dark:text-slate-400">
+            Mở bằng một biểu tượng, như một ứng dụng.
+          </p>
+        </div>
+      </div>
+
       {showSteps && (
-        <div className="mt-2">
+        <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
           <IosSteps />
         </div>
       )}
-      <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
+
+      <div className="mt-4 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => {
             dismissInstall();
             close();
           }}
-          className={`${QUIET} mr-auto px-1`}
+          className="min-h-10 text-sm font-semibold text-slate-500 underline-offset-4 hover:text-slate-800 hover:underline dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
         >
           Không nhắc nữa
         </button>
-        <button type="button" onClick={close} className={QUIET}>
-          {showSteps ? "Đã hiểu" : "Để sau"}
-        </button>
-        {platform === "prompt" ? (
+        {showSteps ? (
+          <button type="button" onClick={close} className={PRIMARY}>
+            Đã hiểu
+          </button>
+        ) : platform === "prompt" ? (
           <button
             type="button"
             onClick={() => {
@@ -92,14 +127,12 @@ export function InstallBar() {
             }}
             className={PRIMARY}
           >
-            Cài
+            Cài ứng dụng
           </button>
         ) : platform === "ios" ? (
-          !showSteps && (
-            <button type="button" onClick={() => setShowSteps(true)} className={PRIMARY}>
-              Cài
-            </button>
-          )
+          <button type="button" onClick={() => setShowSteps(true)} className={PRIMARY}>
+            Cài ứng dụng
+          </button>
         ) : (
           <Link href="/hub?tab=account-install" onClick={close} className={PRIMARY}>
             Xem cách cài
