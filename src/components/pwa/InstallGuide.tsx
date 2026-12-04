@@ -1,8 +1,12 @@
 "use client";
 
+import Image from "next/image";
+
 import { promptInstall, useInstallPlatform, useStandalone } from "@/lib/pwa/useInstall";
 
-const GUIDES: Array<{ device: string; steps: string[]; note?: string }> = [
+type Step = string | { text: string; picture: { src: string; width: number; height: number } };
+
+const GUIDES: Array<{ device: string; steps: Step[]; note?: string }> = [
   {
     device: "iPhone, iPad (Safari)",
     steps: [
@@ -25,10 +29,11 @@ const GUIDES: Array<{ device: string; steps: string[]; note?: string }> = [
   {
     device: "Máy tính (Chrome, Edge)",
     steps: [
-      "Bấm biểu tượng cài đặt ở cuối thanh địa chỉ.",
-      "Không thấy biểu tượng thì mở menu trình duyệt, tìm mục cài trang này thành ứng dụng.",
-      "Bấm “Cài đặt”.",
+      { text: "Bấm nút “Cài đặt” ở cuối thanh địa chỉ.", picture: { src: "/install/may-tinh-1.png", width: 402, height: 150 } },
+      { text: "Trong hộp hiện ra, bấm “Tiếp theo”.", picture: { src: "/install/may-tinh-2.png", width: 446, height: 320 } },
+      "Làm theo hộp thoại tiếp theo để hoàn tất.",
     ],
+    note: "Ảnh chụp trên Chrome. Không thấy nút thì mở menu trình duyệt, tìm mục cài trang này thành ứng dụng.",
   },
 ];
 
@@ -72,9 +77,23 @@ export function InstallGuide() {
           <div key={guide.device} className="py-4">
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{guide.device}</h2>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-6 text-slate-700 dark:text-slate-300">
-              {guide.steps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
+              {guide.steps.map((step) =>
+                typeof step === "string" ? (
+                  <li key={step}>{step}</li>
+                ) : (
+                  <li key={step.text}>
+                    {step.text}
+                    <Image
+                      src={step.picture.src}
+                      width={step.picture.width}
+                      height={step.picture.height}
+                      alt={`Ảnh minh hoạ, chỗ cần bấm được khoanh đỏ: ${step.text}`}
+                      className="my-2 h-auto max-w-full rounded-lg border border-slate-200 dark:border-slate-700"
+                      unoptimized
+                    />
+                  </li>
+                ),
+              )}
             </ol>
             {guide.note && <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{guide.note}</p>}
           </div>
