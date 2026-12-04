@@ -137,20 +137,6 @@ export function activeNudges(input: PetNudgeInput): PetNudge[] {
   return nudges;
 }
 
-/**
- * What the open pet panel shows: the line the pet is holding, or else the most
- * important thing that is true right now. The once-a-day rule governs only the
- * speech bubble that pops up by itself; a learner who opens the panel is asking,
- * so a pet that is still hungry says so even after the bubble was seen or the
- * page was reloaded. The quest line (QUESTS) stays in the bubble: the panel has
- * its own "Nhiệm vụ hôm nay" card, and saying it twice was the owner's
- * complaint (2026-11-29).
- */
-export function panelNudge(nudges: PetNudge[], held: PetNudge | null): PetNudge | null {
-  if (held && held.kind !== "QUESTS") return held;
-  return nudges.find((n) => n.kind !== "QUESTS") ?? null;
-}
-
 /** The server's fullness thresholds (gamification getPetSatietyState): FULL from 80, NORMAL from 50. */
 export const PET_FULL_SATIETY = 80;
 export const PET_NEAR_FULL_SATIETY = 50;
@@ -247,17 +233,6 @@ export function feedReplyInput(args: {
 /** The most important thing not yet said today, or null. */
 export function pickNudge(nudges: PetNudge[], seen: readonly string[]): PetNudge | null {
   return nudges.find((n) => !seen.includes(n.key)) ?? null;
-}
-
-/**
- * Whether the learner can see what the pet says right now, so that it may be
- * counted as said today. On a wide screen the line is in the speech bubble or
- * in the open panel while the pet is on screen; on a phone the bubble is not
- * shown, so the line is seen only in the open panel.
- */
-export function petLineShown(input: { wideScreen: boolean; petOnScreen: boolean; panelOpen: boolean }): boolean {
-  if (!input.petOnScreen) return false;
-  return input.wideScreen || input.panelOpen;
 }
 
 /** localStorage key holding what the pet has already said today. */

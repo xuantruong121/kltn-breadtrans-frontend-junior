@@ -23,11 +23,8 @@ import { gamificationService } from "@/lib/api/services/gamification.service";
 import { TutorEntryButton, useTutorUnreadCount } from "./TutorEntryButton";
 import { useCompanionPetRuntime } from "../useCompanionPetRuntime";
 import { usePetDialogue } from "../usePetDialogue";
-import { petLineShown } from "../dialogueLogic";
-import { PetNudgeContent } from "./PetNudgeContent";
 import { announceFeedReply } from "../petFeedReply";
 import { usePetReply } from "../petReplyStore";
-import { useWideScreen } from "../useWideScreen";
 import { PetSpeechBubble } from "./PetSpeechBubble";
 import {
   getPetVisualState,
@@ -98,21 +95,18 @@ const FloatingCompanionPetInner: React.FC = () => {
   const feedCost = pet?.feedCost ?? 10;
 
   const { streak } = useGamificationStore();
-  const wideScreen = useWideScreen();
   const todayQuests = useMemo(() => today?.quests ?? [], [today?.quests]);
   // The pet's answer to a feed (it replaces the "fed" toast).
   const { reply, clear: clearReply } = usePetReply();
   const {
     dialogue,
-    panelDialogue,
     isVisible: isDialogueVisible,
-    isNew: isDialogueNew,
     dismiss: dismissDialogue,
   } = usePetDialogue({
     ready: !isLoading && Boolean(pet) && Boolean(today),
-    // A line counts as said once the learner could see it: in the bubble on a
-    // wide screen, in the open panel on a phone; never while the pet is hidden.
-    shown: petLineShown({ wideScreen, petOnScreen: !isFocusMode && !isTutorOpen, panelOpen: isExpanded }),
+    // A line counts as said once the learner could see it in the bubble: the pet
+    // is on screen and its panel (which covers the bubble) is closed.
+    shown: !isFocusMode && !isTutorOpen && !isExpanded,
     userId: user?.id,
     dateKey: today?.dateKey,
     petName: petDisplayName,
@@ -125,13 +119,9 @@ const FloatingCompanionPetInner: React.FC = () => {
     quests: todayQuests,
     quiet: reply !== null,
   });
-  // The thank-you comes first; otherwise the bubble holds the line it already
-  // had, and the open panel always has what is true right now.
+  // The pet speaks only in the bubble outside the panel (owner 2026-11-28 and
+  // 2026-12-04). The thank-you after a feed comes first.
   const bubbleLine = reply ?? dialogue;
-  const panelLine = reply ?? panelDialogue;
-
-  // On a phone the bubble is not shown: a dot says the pet has something new.
-  const showNudgeDot = !wideScreen && isDialogueNew && !isExpanded;
 
   // The avatar bounces when tapped.
   const [isBouncing, setIsBouncing] = useState(false);
@@ -196,13 +186,13 @@ const FloatingCompanionPetInner: React.FC = () => {
   // The panel is a modal bottom sheet on a phone: the page behind it stays still
   // (from sm it is a popover next to the pet and the page keeps scrolling).
   useEffect(() => {
-    if (!isExpanded || wideScreen) return;
+    if (!isExpanded || window.matchMedia("(min-width: 640px)").matches) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [isExpanded, wideScreen]);
+  }, [isExpanded]);
 
   // Authoritative Feed Mutation
   const feedMutation = useMutation({
@@ -223,7 +213,9 @@ const FloatingCompanionPetInner: React.FC = () => {
         setTimeout(() => setIsJustFed(false), 4000);
       }
       // The pet answers in its own voice instead of a toast (thanks, and what it
-      // wants next); the same text goes to the screen-reader region.
+      // wants next); the panel closes so the bubble can be seen. The same text
+      // goes to the screen-reader region.
+      setIsExpanded(false);
       const replyText = announceFeedReply({
         petName: petDisplayName,
         before: pet,
@@ -336,21 +328,6 @@ const FloatingCompanionPetInner: React.FC = () => {
               <X size={16} aria-hidden="true" />
             </button>
           </div>
-
-          {/* What the pet has to say, on every screen size (on a phone this is the only place). */}
-          {panelLine && (
-            <section
-              aria-labelledby="floating-pet-nudge-title"
-              data-pet-nudge={panelLine.kind}
-              className="mb-3 sm:mb-3.5 rounded-xl border border-amber-200 bg-amber-50/80 p-3 sm:p-3.5 dark:border-amber-800/60 dark:bg-amber-950/30"
-            >
-              <h4 id="floating-pet-nudge-title" className="mb-1 text-sm font-bold text-amber-900 dark:text-amber-300">
-                {panelLine.header}
-              </h4>
-              {/* No action here: the feed button is at the foot of this panel and the next quest has its own card below (the bubble keeps both). */}
-              <PetNudgeContent dialogue={{ ...panelLine, action: undefined }} />
-            </section>
-          )}
 
           {/* Level Progress & Stats Meters */}
           <div className="grid grid-cols-3 gap-x-3 gap-y-2.5 bg-slate-50/70 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 mb-3 sm:block sm:space-y-3 sm:p-3 sm:mb-3.5">
@@ -544,7 +521,7 @@ const FloatingCompanionPetInner: React.FC = () => {
         aria-expanded={isExpanded}
         aria-label={`Thú ảo đồng hành ${petName}, cấp ${level}.${
           unreadMessageCount > 0 ? ` ${unreadMessageCount} tin nhắn chưa đọc.` : ""
-        }${showNudgeDot ? " Có lời nhắn mới." : ""} Nhấn để mở bảng tình trạng thú ảo.`}
+        } Nhấn để mở bảng tình trạng thú ảo.`}
         className="relative size-12 sm:size-14 rounded-full bg-card dark:bg-slate-800 border-2 border-amber-300 dark:border-amber-700 shadow-md hover:shadow-lg hover:border-amber-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none group"
       >
         <CompanionPet2D speciesId={speciesId} state={visualEmotion} level={level} size="sm" />
@@ -557,9 +534,9 @@ const FloatingCompanionPetInner: React.FC = () => {
           >
             {unreadMessageCount > 99 ? "99+" : unreadMessageCount}
           </span>
-        ) : (wideScreen ? recommendation : showNudgeDot) && (
+        ) : recommendation && (
           <span
-            data-pet-dot={wideScreen ? "quest" : "nudge"}
+            data-pet-dot="quest"
             className="absolute -top-1 -right-1 size-4 bg-amber-500 border-2 border-white dark:border-slate-900 rounded-full flex items-center justify-center animate-pulse"
             aria-hidden="true"
           />
