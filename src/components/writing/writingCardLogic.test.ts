@@ -95,22 +95,18 @@ test("a sentence translation exercise reads as Dịch câu, not a picture task",
     taskType: "SENTENCE_TRANSLATION",
   };
   assert.equal(resolveWritingFormatTag(item), "Dịch câu");
-  assert.match(resolveWritingPedagogicalDescription(item), /tiếng Việt sang tiếng Anh/);
 });
 
-test("Writing Pedagogical Description: prevents prompt leakage", () => {
-  const secretPrompt = "Write a 150-word email apologizing to Mr. Henderson for late delivery.";
+test("Writing description is the topic's own or nothing; tags never leak it", () => {
   const item: WritingTopicItem = {
     id: 4,
     topicName: "Customer Complaint Response",
     type: "WRITING_EMAIL",
-    description: secretPrompt,
+    description: "Trả lời email phàn nàn.",
   };
 
-  const desc = resolveWritingPedagogicalDescription(item);
-  assert.equal(desc.includes(secretPrompt), false);
-  assert.equal(desc.includes("Mr. Henderson"), false);
-  assert.ok(desc.length > 20);
+  assert.equal(resolveWritingPedagogicalDescription(item), "Trả lời email phàn nàn.");
+  assert.equal(resolveWritingPedagogicalDescription({ ...item, description: undefined }), "");
 
   const tags = resolveWritingSkillTags(item);
   assert.ok(tags.length >= 1);

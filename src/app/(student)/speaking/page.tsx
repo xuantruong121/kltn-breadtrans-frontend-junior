@@ -26,6 +26,8 @@ import { PremiumContentPaywallModal } from "@/components/subscription/PremiumCon
 import { LevelLockDialog } from "@/components/practice/LevelLockDialog";
 import { levelLockOf, type LevelLock } from "@/lib/learning-path/levelLock";
 import { PracticeCard, type PracticeExerciseItem } from "@/components/speaking/PracticeCard";
+import { CatalogHeader } from "@/components/practice/CatalogHeader";
+import { dropRepeatedDescriptions } from "@/lib/practice/repeatedDescriptions";
 import { PracticeCatalogFilters } from "@/components/practice/PracticeCatalogFilters";
 import {
   DEFAULT_CATALOG_SORT,
@@ -139,7 +141,7 @@ export default function SpeakingExercisesPage() {
       byKey.set(key, [...(byKey.get(key) ?? []), exercise]);
     }
 
-    return Array.from(byKey.values()).map((items) => {
+    const sets = Array.from(byKey.values()).map((items) => {
       const orderedItems = items.slice().sort(
         (a, b) =>
           (a.order ?? Number.MAX_SAFE_INTEGER) -
@@ -150,7 +152,7 @@ export default function SpeakingExercisesPage() {
       const summary = first.practiceSet ?? {
         key: `legacy-${first.id}`,
         title: first.title,
-        description: first.description ?? "Bài luyện nói theo câu.",
+        description: first.description,
         tracks: [],
         exerciseCount: 1,
         completedCount: first.isCompleted ? 1 : 0,
@@ -171,6 +173,11 @@ export default function SpeakingExercisesPage() {
         taskTypes: orderedItems.map((item) => item.taskType),
       };
     });
+    // The card reads its set's description too: both must drop together.
+    return dropRepeatedDescriptions(sets).map((set) => ({
+      ...set,
+      practiceSet: { ...set.practiceSet, description: set.description ?? "" },
+    }));
   }, [exercises]);
 
   // "Tất cả" and each Lĩnh vực with a published set, in the admins' order.
@@ -281,65 +288,13 @@ export default function SpeakingExercisesPage() {
 
   return (
     <div className="space-y-6 pb-20 pt-2">
-      {/* Hero & Learning Progression Bar */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4 sm:px-6 sm:py-5 shadow-xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
-          <div className="min-w-0 flex-1 space-y-2.5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 dark:border-teal-800/60 bg-teal-50/80 dark:bg-teal-950/40 px-3 py-1 text-xs font-bold text-teal-700 dark:text-teal-300">
-              <Mic size={14} aria-hidden="true" />
-              <span>Phòng Luyện Nói & Âm Vị Học</span>
-            </div>
-
-            <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
-              Rèn luyện Phát âm, Ngữ điệu & Phản xạ Giao tiếp
-            </h1>
-
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm max-w-3xl line-clamp-1 xl:line-clamp-none">
-              Hệ thống đánh giá phát âm phân tích từng âm vị (Phonemes), đo lường độ chính xác (Accuracy), độ lưu loát (Fluency) và tính trọn vẹn của câu nói theo thời gian thực.
-            </p>
-          </div>
-
-          {/* Global Completion Progress Card */}
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-4 sm:p-4.5 shadow-2xs lg:w-72 shrink-0 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                Tiến độ luyện nói
-              </span>
-              {progressPresentation.completionPercent !== null && (
-                <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-xs font-black text-emerald-700 dark:text-emerald-300">
-                  {progressPresentation.completionPercent}% hoàn thành
-                </span>
-              )}
-            </div>
-
-            <div>
-              <div className="flex items-baseline justify-between text-sm">
-                <span className="text-xl font-black text-slate-900 dark:text-slate-100">
-                  {progressPresentation.totalItems === null
-                    ? `${progressPresentation.completedItems} bài`
-                    : `${progressPresentation.completedItems}/${progressPresentation.totalItems}`}
-                </span>
-                <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
-                  bài đã hoàn thành
-                </span>
-              </div>
-
-              {progressPresentation.completionPercent !== null ? (
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                  <div
-                    className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                    style={{ width: `${progressPresentation.completionPercent}%` }}
-                  />
-                </div>
-              ) : (
-                <p className="mt-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  Chưa có tổng danh mục hợp lệ để tính phần trăm hoàn thành.
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
+      <CatalogHeader
+        title="Luyện nói"
+        description="Đọc, trả lời và được chấm phát âm."
+        done={progressPresentation.completedItems}
+        total={progressPresentation.totalItems}
+        unit="bài"
+      />
 
       {/* Unified Modern Filter Dock */}
       <RecommendedForYou skill="SPEAKING" />

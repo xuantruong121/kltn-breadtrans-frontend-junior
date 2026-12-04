@@ -248,25 +248,7 @@ export function resolvePedagogicalDescription(
     return exercise.practiceSet.description.trim();
   }
 
-  const title = (
-    exercise.practiceSet?.title ||
-    exercise.title ||
-    ""
-  ).toLowerCase();
-
-  if (title.includes("read aloud") || title.includes("đọc")) {
-    return "Rèn luyện phát âm chuẩn xác, ngữ điệu tự nhiên và độ liền mạch khi đọc câu thành tiếng.";
-  }
-  if (title.includes("question response") || title.includes("phản hồi")) {
-    return "Rèn luyện phản xạ nghe hiểu và diễn đạt câu trả lời ngắn gọn, chuẩn xác theo tình huống.";
-  }
-  if (title.includes("opinion") || title.includes("quan điểm")) {
-    return "Rèn luyện sắp xếp ý tưởng và trình bày quan điểm cá nhân mạch lạc, tự nhiên và thuyết phục.";
-  }
-  if (title.includes("pronunciation") || title.includes("phát âm")) {
-    return "Củng cố âm cuối, trọng âm, nối âm và ngữ điệu câu chuẩn âm vị học.";
-  }
-  return "Luyện tập phản xạ phát âm chuẩn bản xứ, độ trôi chảy và ngữ điệu câu theo từng chủ đề.";
+  return "";
 }
 
 /**

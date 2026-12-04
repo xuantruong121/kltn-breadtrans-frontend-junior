@@ -203,30 +203,11 @@ export function resolveReadingFormatTag(topic: ReadingTopicItem): string {
   return "Đọc hiểu";
 }
 
-/**
- * Resolves pedagogical objective description without leaking article content or questions.
- */
+/** The item's own description, or nothing: no sentence per format. */
 export function resolveReadingPedagogicalDescription(
   topic: ReadingTopicItem,
 ): string {
-  const formatTag = resolveReadingFormatTag(topic);
-
-  switch (formatTag) {
-    case "Hoàn thành câu":
-      return "Phân tích cấu trúc ngữ pháp, phân biệt bẫy từ loại và củng cố liên từ trong câu đơn ngữ cảnh công việc.";
-    case "Điền đoạn văn":
-      return "Rèn luyện khả năng nhận diện mối liên kết ý, chọn câu phù hợp ngữ cảnh và bổ sung từ nối trong đoạn văn bản.";
-    case "Đoạn đơn - Email":
-      return "Luyện kỹ thuật đọc lướt (Skimming) và đọc quét (Scanning) để trích xuất thông tin người gửi, mục đích và hạn chót.";
-    case "Đoạn kép & Đa đoạn":
-      return "Rèn luyện tốc độ đọc lướt và kỹ năng đối chiếu dữ liệu ngữ cảnh giữa hóa đơn, lịch trình và thư từ trao đổi.";
-    default:
-      return (
-        topic.description?.trim() ||
-        topic.vietnameseName?.trim() ||
-        "Phát triển vốn từ vựng và kỹ năng phân tích thông tin trong các đoạn văn theo ngữ cảnh thực tế."
-      );
-  }
+  return topic.description?.trim() ?? "";
 }
 
 /**
