@@ -30,13 +30,15 @@ if (typeof window !== "undefined") {
   });
 }
 
+const isStandalone = () =>
+  window.matchMedia("(display-mode: standalone)").matches ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
 function snapshot(): InstallPlatform {
   return installPlatform({
     userAgent: navigator.userAgent,
     hasPrompt: deferred !== null,
-    standalone:
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true,
+    standalone: isStandalone(),
     maxTouchPoints: navigator.maxTouchPoints,
   });
 }
@@ -51,6 +53,11 @@ function subscribe(listener: () => void) {
 /** How this browser can install the app right now; null on the server. */
 export function useInstallPlatform(): InstallPlatform {
   return useSyncExternalStore(subscribe, snapshot, () => null);
+}
+
+/** Whether this page is the installed app. */
+export function useStandalone(): boolean {
+  return useSyncExternalStore(subscribe, isStandalone, () => false);
 }
 
 export const IOS_INSTALL_HINT = "Bấm nút Chia sẻ của Safari, rồi chọn “Thêm vào MH chính”.";
