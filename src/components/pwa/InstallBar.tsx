@@ -1,65 +1,109 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { IosSteps } from "@/components/pwa/IosSteps";
 import { shouldOffer } from "@/lib/pwa/installOffer";
-import { INSTALL_SHOWN_KEY, IOS_INSTALL_HINT, promptInstall, useInstallPlatform } from "@/lib/pwa/useInstall";
+import {
+  dismissInstall,
+  INSTALL_NEVER_KEY,
+  INSTALL_SHOWN_KEY,
+  promptInstall,
+  useInstallPlatform,
+  useStandalone,
+} from "@/lib/pwa/useInstall";
 import { useAuthStore } from "@/stores/authStore";
 
+/** The browser's install event arrives a moment after the page: wait for it. */
+const WAIT_MS = 3000;
+
+const PRIMARY = "inline-flex min-h-10 items-center rounded-lg bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 cursor-pointer";
+const QUIET = "min-h-10 rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer";
+
 /**
- * The invitation to install, on the dashboard of a phone. Shown once per
- * browser session: a reload does not bring it back, closing the tab does. It
- * sits above the bottom navigation and leaves the pet's column free.
+ * The invitation to install, on the dashboard. Shown once per browser session:
+ * a reload does not bring it back, a new tab does, "Không nhắc nữa" ends it.
+ * On a phone it sits above the bottom navigation and leaves the pet's column
+ * free; on a computer it takes the bottom left corner.
  */
 export function InstallBar() {
   const role = useAuthStore((state) => state.user?.role ?? null);
   const platform = useInstallPlatform();
+  const standalone = useStandalone();
   const [open, setOpen] = useState(false);
+  const [showSteps, setShowSteps] = useState(false);
 
   useEffect(() => {
-    const offer = shouldOffer({
-      role,
-      isPhone: window.matchMedia("(max-width: 767px) and (pointer: coarse)").matches,
-      platform,
-      alreadyShown: window.sessionStorage.getItem(INSTALL_SHOWN_KEY) !== null,
-    });
-    if (!offer) return;
-    window.sessionStorage.setItem(INSTALL_SHOWN_KEY, "1");
-    // Reads browser-only state once the page is in the browser.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setOpen(true);
-  }, [role, platform]);
+    const timer = window.setTimeout(() => {
+      const offer = shouldOffer({
+        role,
+        standalone,
+        alreadyShown: window.sessionStorage.getItem(INSTALL_SHOWN_KEY) !== null,
+        dismissed: window.localStorage.getItem(INSTALL_NEVER_KEY) !== null,
+      });
+      if (!offer) return;
+      window.sessionStorage.setItem(INSTALL_SHOWN_KEY, "1");
+      setOpen(true);
+    }, WAIT_MS);
+    const installed = () => setOpen(false);
+    window.addEventListener("appinstalled", installed);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("appinstalled", installed);
+    };
+  }, [role, standalone]);
 
-  if (!open || platform === null) return null;
+  if (!open) return null;
+
+  const close = () => setOpen(false);
 
   return (
     <aside
       aria-label="Cài ứng dụng"
-      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-3 right-[5.75rem] z-40 rounded-xl border border-slate-200 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900 md:hidden"
+      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-3 right-[5.75rem] z-40 rounded-xl border border-slate-200 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900 md:bottom-6 md:left-6 md:right-auto md:w-96"
     >
-      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Cài BreadTrans lên điện thoại</p>
-      {platform === "ios" && (
-        <p className="mt-1 text-sm leading-5 text-slate-600 dark:text-slate-400">{IOS_INSTALL_HINT}</p>
+      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Cài BreadTrans để mở nhanh hơn</p>
+      {showSteps && (
+        <div className="mt-2">
+          <IosSteps />
+        </div>
       )}
-      <div className="mt-2 flex justify-end gap-2">
+      <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
         <button
           type="button"
-          onClick={() => setOpen(false)}
-          className="min-h-10 rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+          onClick={() => {
+            dismissInstall();
+            close();
+          }}
+          className={`${QUIET} mr-auto px-1`}
         >
-          {platform === "ios" ? "Đã hiểu" : "Để sau"}
+          Không nhắc nữa
         </button>
-        {platform === "prompt" && (
+        <button type="button" onClick={close} className={QUIET}>
+          {showSteps ? "Đã hiểu" : "Để sau"}
+        </button>
+        {platform === "prompt" ? (
           <button
             type="button"
             onClick={() => {
-              setOpen(false);
+              close();
               void promptInstall();
             }}
-            className="min-h-10 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 cursor-pointer"
+            className={PRIMARY}
           >
             Cài
           </button>
+        ) : platform === "ios" ? (
+          !showSteps && (
+            <button type="button" onClick={() => setShowSteps(true)} className={PRIMARY}>
+              Cài
+            </button>
+          )
+        ) : (
+          <Link href="/hub?tab=account-install" onClick={close} className={PRIMARY}>
+            Xem cách cài
+          </Link>
         )}
       </div>
     </aside>

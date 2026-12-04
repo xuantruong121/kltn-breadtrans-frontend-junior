@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 
+import { IosSteps } from "@/components/pwa/IosSteps";
 import { promptInstall, useInstallPlatform, useStandalone } from "@/lib/pwa/useInstall";
 
 type Step = string | { text: string; picture: { src: string; width: number; height: number } };
@@ -66,6 +67,8 @@ export function InstallGuide() {
           </button>
           <p className="text-sm text-slate-600 dark:text-slate-400">Trình duyệt sẽ hỏi lại trước khi cài.</p>
         </div>
+      ) : platform === "ios" ? (
+        <IosSteps />
       ) : (
         <p className="text-sm text-slate-700 dark:text-slate-300">
           Làm theo các bước ứng với thiết bị của bạn. Đang mở trong Facebook hay Zalo thì mở lại bằng Safari hoặc Chrome.
