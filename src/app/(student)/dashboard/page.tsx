@@ -50,6 +50,7 @@ import { needsLevelChoice, ONBOARDING_SKIPPED_KEY, shouldOpenOnboarding } from "
 import { useRouter } from "next/navigation";
 import { DashboardCompanionCard } from "@/modules/pet/components/DashboardCompanionCard";
 import { PlanExpiryBanner } from "@/modules/subscription/components/PlanExpiryBanner";
+import { WeeklyQuests } from "@/components/dashboard/WeeklyQuests";
 import { InstallBar } from "@/components/pwa/InstallBar";
 import {
   canAccessFilterPeriod,
@@ -1027,6 +1028,8 @@ export default function DashboardPage() {
                 Xuất sắc! Bạn đã hoàn thành toàn bộ mục tiêu học tập hôm nay!
               </p>
             )}
+
+            <WeeklyQuests quests={todayData?.weeklyQuests ?? []} />
           </div>
         </div>
 

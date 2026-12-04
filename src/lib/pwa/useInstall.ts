@@ -11,6 +11,12 @@ type InstallPromptEvent = Event & {
 };
 
 export const INSTALL_SHOWN_KEY = "bt-install-offered";
+export const INSTALL_NEVER_KEY = "bt-install-never";
+
+/** Stops the invitation on this browser for good. */
+export function dismissInstall() {
+  window.localStorage.setItem(INSTALL_NEVER_KEY, "1");
+}
 
 let deferred: InstallPromptEvent | null = null;
 const listeners = new Set<() => void>();
@@ -26,6 +32,7 @@ if (typeof window !== "undefined") {
   });
   window.addEventListener("appinstalled", () => {
     deferred = null;
+    dismissInstall();
     changed();
   });
 }
@@ -59,8 +66,6 @@ export function useInstallPlatform(): InstallPlatform {
 export function useStandalone(): boolean {
   return useSyncExternalStore(subscribe, isStandalone, () => false);
 }
-
-export const IOS_INSTALL_HINT = "Bấm nút Chia sẻ của Safari, rồi chọn “Thêm vào MH chính”.";
 
 /** Opens the browser's install dialog; each event can be used once. */
 export async function promptInstall(): Promise<void> {

@@ -29,8 +29,14 @@ test("an installed app offers nothing", () => {
   assert.equal(installPlatform(env(ANDROID_CHROME, { hasPrompt: true, standalone: true })), null);
 });
 
-test("other iPhone browsers and in-app browsers offer nothing", () => {
-  for (const mark of ["CriOS/130", "FxiOS/130", "EdgiOS/130", "FBAN/FBIOS", "Zalo/1", "Instagram 1", "Line/1"]) {
+test("Chrome, Edge and Firefox on iPhone have the share menu too", () => {
+  for (const mark of ["CriOS/130", "FxiOS/130", "EdgiOS/130"]) {
+    assert.equal(installPlatform(env(`${IPHONE_SAFARI} ${mark}`)), "ios", mark);
+  }
+});
+
+test("in-app browsers cannot install", () => {
+  for (const mark of ["FBAN/FBIOS", "Zalo/1", "Instagram 1", "Line/1"]) {
     assert.equal(installPlatform(env(`${IPHONE_SAFARI} ${mark}`)), null, mark);
   }
   // An in-app web view drops the "Safari" token.
@@ -41,16 +47,16 @@ test("Android without an install event offers nothing: already installed or unsu
   assert.equal(installPlatform(env(ANDROID_CHROME)), null);
 });
 
-const offer = { role: "STUDENT", isPhone: true, platform: "prompt" as const, alreadyShown: false };
+const offer = { role: "STUDENT", standalone: false, alreadyShown: false, dismissed: false };
 
-test("offered to a signed-in learner on a phone, once", () => {
+test("offered to a signed-in learner, once a session", () => {
   assert.equal(shouldOffer(offer), true);
   assert.equal(shouldOffer({ ...offer, alreadyShown: true }), false);
 });
 
-test("not offered to guests, admins, wide screens or browsers that cannot install", () => {
+test("not offered to guests, admins, the installed app or after \"Không nhắc nữa\"", () => {
   assert.equal(shouldOffer({ ...offer, role: null }), false);
   assert.equal(shouldOffer({ ...offer, role: "ADMIN" }), false);
-  assert.equal(shouldOffer({ ...offer, isPhone: false }), false);
-  assert.equal(shouldOffer({ ...offer, platform: null }), false);
+  assert.equal(shouldOffer({ ...offer, standalone: true }), false);
+  assert.equal(shouldOffer({ ...offer, dismissed: true }), false);
 });

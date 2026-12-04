@@ -49,6 +49,7 @@ const SOURCE_LABELS: Record<string, string> = {
   CONTENT_COMPLETION: "Hoàn thành nội dung",
   DIAGNOSTIC_COMPLETION: "Bài đánh giá đầu vào",
   DAILY_QUEST: "Nhiệm vụ hàng ngày",
+  WEEKLY_QUEST: "Nhiệm vụ tuần",
   PET_FEED: "Cho thú ảo ăn",
   MARKET_PURCHASE: "Đổi quà",
   MARKET_REFUND: "Hoàn tiền đổi quà",
