@@ -2,7 +2,7 @@ import axiosClient from "../axiosClient";
 import type { GateAttempt, GateResult, GateStatus } from "@/lib/learning-path/levelLock";
 import type { LearnerProfile, StarterRoadmap } from "@/lib/learning-path/onboarding";
 import type { PracticeSkill } from "@/lib/learning-path/practiceLevel";
-import type { LearningContentType, ProgressRow, RecommendationItem, TodayPlan, WeekPlan } from "@/lib/learning-path/recommendation";
+import type { GrammarRecommendation, LearningContentType, ProgressRow, RecommendationItem, TodayPlan, WeekPlan } from "@/lib/learning-path/recommendation";
 
 export const learningPathService = {
   getProfile: (): Promise<LearnerProfile> => axiosClient.get("/learning-path/profile"),
@@ -13,6 +13,8 @@ export const learningPathService = {
   getProgress: (): Promise<ProgressRow[]> => axiosClient.get("/learning-path/progress"),
   getRecommended: (skill: PracticeSkill): Promise<RecommendationItem[]> =>
     axiosClient.get(`/learning-path/skills/${skill}/recommended`),
+  getRecommendedGrammar: (): Promise<GrammarRecommendation[]> =>
+    axiosClient.get("/learning-path/grammar/recommended"),
   getRoadmap: (): Promise<StarterRoadmap> => axiosClient.get("/learning-path/roadmap"),
   getGate: (skill: PracticeSkill): Promise<GateStatus> => axiosClient.get(`/learning-path/gates/${skill}`),
   startGate: (skill: PracticeSkill): Promise<GateAttempt> => axiosClient.post(`/learning-path/gates/${skill}/start`),

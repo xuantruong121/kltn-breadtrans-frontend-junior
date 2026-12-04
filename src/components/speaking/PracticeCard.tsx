@@ -153,9 +153,11 @@ export function PracticeCard({
           </h3>
           {/* What the learner does: read a model sentence or answer freely (owner 2026-11-13). */}
           <p className="mt-1 text-[13px] font-semibold text-slate-700 dark:text-slate-300">{formatTag}</p>
-          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2 min-h-[38px] mt-1.5">
-            {pedagogicalDescription}
-          </p>
+          {pedagogicalDescription && (
+            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              {pedagogicalDescription}
+            </p>
+          )}
         </div>
 
         {/* Subtle In-progress bar */}

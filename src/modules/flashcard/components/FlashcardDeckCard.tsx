@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
-import { BookOpen, CheckCircle2, PlayCircle, RotateCcw, Lock } from "lucide-react";
+import { CheckCircle2, PlayCircle, RotateCcw, Lock } from "lucide-react";
 import type { VocabTopic } from "@/lib/api/services/vocab.service";
 import { PremiumVocabPaywallModal } from "@/components/subscription/PremiumVocabPaywallModal";
 import {
@@ -40,77 +40,47 @@ export const FlashcardDeckCard: React.FC<FlashcardDeckCardProps> = ({ topic }) =
             : "border-slate-200/80 dark:border-slate-800"
       }`}
     >
-      {/* ── Top Row: Category Badge & Status Pill ───────────────────── */}
+      {/* ── Top Row: level and category, then the status when it adds something ── */}
       <div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-semibold bg-blue-50 text-blue-700 border border-blue-200/60 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-900/50">
-            <BookOpen size={13} className="text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
-            <span className="truncate max-w-[140px] sm:max-w-[170px]">{topic.categoryName || "Từ vựng"}</span>
-          </span>
+        <div className="flex min-h-7 items-center justify-between gap-2">
+          <p className="min-w-0 line-clamp-2 text-sm leading-5 text-slate-600 dark:text-slate-400">
+            {[deckLevelLabel(topic.level), topic.categoryName || "Từ vựng"].filter(Boolean).join(" · ")}
+          </p>
           {isLocked ? (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
               <Lock size={12} aria-hidden="true" />
               <span>Plus</span>
             </span>
-          ) : (
+          ) : badge.variant === "due" || badge.variant === "completed" ? (
             <span
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                 badge.variant === "due"
                   ? "border-amber-200/80 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
-                  : badge.variant === "completed"
-                    ? "border-emerald-200/80 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
-                    : badge.variant === "progress"
-                      ? "border-sky-200/80 bg-sky-50 text-sky-800 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300"
-                      : "border-slate-200/80 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  : "border-emerald-200/80 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
               }`}
             >
-              {status === "COMPLETED" && (
-                <CheckCircle2 size={12} className="text-emerald-600 dark:text-emerald-400 stroke-[2.5]" aria-hidden="true" />
+              {badge.variant === "completed" && (
+                <CheckCircle2 size={12} className="stroke-[2.5] text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               )}
               {badge.text}
             </span>
-          )}
+          ) : null}
         </div>
 
         {/* ── Deck Title ──────────────────────────────────────────────── */}
-        <h2 className="mt-3 line-clamp-2 min-h-[2.75rem] text-[17px] font-bold leading-snug text-slate-900 transition-colors group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400 tracking-tight">
-          {deckLevelLabel(topic.level) && (
-            <span className="mr-1.5 inline-block rounded-md bg-slate-100 px-1.5 py-0.5 align-middle text-sm font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              {deckLevelLabel(topic.level)}
-            </span>
-          )}
+        <h2 className="mt-2 line-clamp-2 min-h-[2.75rem] text-[17px] font-bold leading-snug tracking-tight text-slate-900 transition-colors group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
           {topic.title}
         </h2>
         {topic.description && (
-          <p className="mt-1 line-clamp-2 text-sm text-slate-600 dark:text-slate-400">
-            {topic.description}
-          </p>
+          <p className="mt-1 line-clamp-2 text-sm text-slate-600 dark:text-slate-400">{topic.description}</p>
         )}
-
-        {/* ── Deck Metadata ────────────────────────────────────────────── */}
-        <div className="mt-2.5 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-          <span className="font-medium text-slate-600 dark:text-slate-400">
-            Số lượng: <strong className="font-semibold text-slate-900 dark:text-slate-100">{topic.totalWords}</strong> từ
-          </span>
-          {dueWords > 0 ? (
-            <span className="inline-flex items-center gap-1 font-semibold text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300 px-2 py-0.5 rounded-md text-sm border border-amber-200/70">
-              {dueWords} từ cần ôn
-            </span>
-          ) : (
-            <span className="text-sm text-slate-600 dark:text-slate-400">Sẵn sàng ôn luyện</span>
-          )}
-        </div>
       </div>
 
       {/* ── Bottom Section: Progress & CTA ──────────────────────────── */}
       <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/80">
         <div className="mb-2 flex items-center justify-between text-xs">
-          <span className="font-medium text-slate-600 dark:text-slate-400">
-            Tiến độ đã thuộc
-          </span>
-          <span className="font-bold text-slate-800 dark:text-slate-200">
-            {progress.progressText} <span className="font-medium text-slate-600 dark:text-slate-400">({progress.percentage}%)</span>
-          </span>
+          <span className="font-medium text-slate-600 dark:text-slate-400">Đã thuộc</span>
+          <span className="font-bold text-slate-800 dark:text-slate-200">{progress.progressText}</span>
         </div>
 
         {/* Linear progress bar */}

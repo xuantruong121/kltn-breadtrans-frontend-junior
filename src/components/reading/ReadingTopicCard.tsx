@@ -153,9 +153,11 @@ export function ReadingTopicCard({
           >
             {topic.name || topic.title || "Chủ đề đọc hiểu"}
           </h3>
-          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2 min-h-[38px] mt-1.5">
-            {pedagogicalDescription}
-          </p>
+          {pedagogicalDescription && (
+            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              {pedagogicalDescription}
+            </p>
+          )}
         </div>
 
         {/* Subtle In-progress bar */}

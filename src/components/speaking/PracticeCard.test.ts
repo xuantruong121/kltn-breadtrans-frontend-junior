@@ -121,14 +121,8 @@ test("PracticeCard Pedagogical Description: produces concise objective without c
   assert.equal(desc.includes(secretSentence), false);
   assert.equal(desc.includes("thirty days"), false);
   assert.equal(desc.includes("full refund"), false);
-  // Must provide a high-level pedagogical objective
-  assert.ok(desc.length > 20);
-  assert.ok(
-    desc.includes("phát âm") ||
-      desc.includes("ngữ điệu") ||
-      desc.includes("đọc") ||
-      desc.includes("luyện"),
-  );
+  // With no description of its own the card shows none
+  assert.equal(desc, "");
 });
 
 test("PracticeCard Skill Tags: resolves high-level skills without vocabulary or phoneme leaks", () => {

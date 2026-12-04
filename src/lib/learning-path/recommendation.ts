@@ -6,6 +6,15 @@ import { formatGoalDate } from "./goalEditor.ts";
 export type RecommendationStatus = "OPEN" | "LOCKED_LEVEL" | "LOCKED_PLAN";
 export type LearningContentType = "QUIZ" | "SPEAKING_SET" | "CONTENT_TOPIC";
 
+/** One grammar topic suggested to the learner, with the reasons. */
+export type GrammarRecommendation = {
+  id: number;
+  title: string;
+  level: PracticeLevel;
+  score: number;
+  reasons: string[];
+};
+
 export type RecommendationItem = {
   contentType: LearningContentType;
   contentId: number;

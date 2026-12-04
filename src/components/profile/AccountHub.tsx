@@ -11,6 +11,7 @@ import {
   Crown,
   KeyRound,
   Smartphone,
+  Download,
   ShoppingBag,
   LogOut,
   Settings,
@@ -64,6 +65,7 @@ import {
 } from "@/lib/avatar/avatarCustomizationLogic";
 import { getApiErrorMessage } from "@/lib/utils/apiError";
 import { DeviceSessions } from "@/components/profile/DeviceSessions";
+import { InstallGuide } from "@/components/pwa/InstallGuide";
 import { BrowserPushPanel } from "@/components/profile/BrowserPushPanel";
 import { dropBrowserPush } from "@/lib/push/useBrowserPush";
 import { remainingText, usedPercent, type DailyAllowance } from "@/modules/subscription/aiQuota";
@@ -74,6 +76,7 @@ export type AccountTabKey =
   | "account-plan"
   | "account-password"
   | "account-device"
+  | "account-install"
   | "account-inventory"
   | "learning-progress"
   | "diagnostic-result"
@@ -84,6 +87,7 @@ const TAB_ALIASES: Record<string, AccountTabKey> = {
   "account-plan": "account-plan",
   "account-password": "account-password",
   "account-device": "account-device",
+  "account-install": "account-install",
   "account-inventory": "account-inventory",
   "learning-progress": "learning-progress",
   "diagnostic-result": "diagnostic-result",
@@ -502,6 +506,7 @@ export function AccountHub() {
     { id: "account-plan", label: "Gói của tôi", icon: Crown },
     ...(withoutPassword ? [] : [{ id: "account-password" as const, label: "Đổi mật khẩu", icon: KeyRound }]),
     { id: "account-device", label: "Thiết bị", icon: Smartphone },
+    { id: "account-install", label: "Cài ứng dụng", icon: Download },
     { id: "account-inventory", label: "Túi đồ & Ngoại trang", icon: Backpack },
     { id: "learning-progress", label: "Tiến độ học tập", icon: Activity },
     { id: "diagnostic-result", label: "Kết quả đánh giá đầu vào", icon: Award },
@@ -566,6 +571,7 @@ export function AccountHub() {
           {activeTab === "learning-progress" && <LearningProgressTab />}
           {activeTab === "diagnostic-result" && <DiagnosticResultTab />}
           {activeTab === "account-privacy" && <AccountPrivacyTab hasPassword={!withoutPassword} />}
+          {activeTab === "account-install" && <InstallGuide />}
           {/* TAB 1: GÓI CỦA TÔI */}
           {activeTab === "account-plan" && (
             <section className="space-y-6 animate-in fade-in duration-200" aria-labelledby="heading-plan">

@@ -89,20 +89,19 @@ test("Listening Format Tag: resolves topic format accurately", () => {
   assert.equal(resolveListeningFormatTag(part4Item), "Bài nói chuyện");
 });
 
-test("Listening Pedagogical Description & Skill Tags: prevents transcript leakage", () => {
+test("Listening description is the quiz's own or nothing; tags never leak it", () => {
   const rawTranscript = "The flight to Chicago is delayed by thirty minutes due to weather.";
   const item: ListeningPracticeCatalogItem = {
     id: 6,
     title: "TOEIC Part 4 — Airport Announcement",
-    description: rawTranscript,
+    description: " Nghe thông báo ở sân bay. ",
     mode: "COMPREHENSION",
     accents: ["US"],
   };
 
-  const desc = resolveListeningPedagogicalDescription(item);
-  assert.equal(desc.includes(rawTranscript), false);
-  assert.equal(desc.includes("delayed by thirty minutes"), false);
-  assert.ok(desc.length > 20);
+  assert.equal(resolveListeningPedagogicalDescription(item), "Nghe thông báo ở sân bay.");
+  assert.equal(resolveListeningPedagogicalDescription({ ...item, description: null }), "");
+  assert.equal(rawTranscript.length > 0, true);
 
   const tags = resolveListeningSkillTags(item);
   assert.ok(tags.length >= 1 && tags.length <= 2);

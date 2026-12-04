@@ -230,32 +230,11 @@ export function resolveListeningFormatTag(
   return "Nghe hiểu";
 }
 
-/**
- * Resolves concise pedagogical description summarizing the topic objective.
- * Strictly avoids leaking question-level audio transcripts, sentences, or answers.
- */
+/** The item's own description, or nothing: no sentence per format. */
 export function resolveListeningPedagogicalDescription(
   quiz: ListeningPracticeCatalogItem,
 ): string {
-  const formatTag = resolveListeningFormatTag(quiz);
-
-  switch (formatTag) {
-    case "Mô tả tranh":
-      return "Luyện phản xạ nhận diện bẫy mô tả hành động, vị trí vật thể và đối tượng trong không gian thị giác.";
-    case "Hỏi - Đáp":
-      return "Rèn luyện kỹ năng nhận diện nhanh từ để hỏi (5W1H), tránh bẫy từ đồng âm và câu trả lời gián tiếp.";
-    case "Hội thoại ngắn":
-      return "Nắm bắt ngữ cảnh trao đổi giữa 2-3 người, suy luận địa điểm, nghề nghiệp và hành động tiếp theo.";
-    case "Bài nói chuyện":
-      return "Rèn luyện phản xạ bắt ý chính và chi tiết then chốt trong các bài phát biểu, quảng cáo hoặc thông báo công cộng.";
-    case "Nghe chép":
-      return "Thực hành nghe bắt từng từ vựng, củng cố nhận diện âm nối, âm nuốt và chính tả chuẩn xác theo từng câu.";
-    default:
-      return (
-        quiz.description?.trim() ||
-        "Luyện phản xạ nghe hiểu tiếng Anh tự nhiên theo ngữ cảnh giao tiếp thực tế và bài thi chuẩn hóa."
-      );
-  }
+  return quiz.description?.trim() ?? "";
 }
 
 /**

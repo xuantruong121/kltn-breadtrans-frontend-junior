@@ -107,31 +107,11 @@ export function resolveWritingFormatTag(topic: WritingTopicItem): string {
   return "Viết câu";
 }
 
-/**
- * Resolves pedagogical objective description without leaking prompts or sample essays.
- */
+/** The item's own description, or nothing: no sentence per format. */
 export function resolveWritingPedagogicalDescription(
   topic: WritingTopicItem,
 ): string {
-  const formatTag = resolveWritingFormatTag(topic);
-
-  switch (formatTag) {
-    case "Viết theo tranh":
-      return "Rèn luyện sử dụng từ loại và giới từ mô tả hành động, quan hệ không gian dựa trên hình ảnh thực tế.";
-    case "Phản hồi Email":
-      return "Thực hành sử dụng liên từ chỉ nguyên nhân - kết quả và văn phong trang trọng để viết email giải quyết phàn nàn.";
-    case "Tin nhắn ngắn":
-      return "Luyện viết tin nhắn thực tế, ngắn gọn và phù hợp với người nhận.";
-    case "Dịch câu":
-      return "Dịch từng câu tiếng Việt sang tiếng Anh, có gợi ý từ vựng và chấm ngay từng câu.";
-    case "Viết luận quan điểm":
-      return "Phát triển lập luận mạch lạc, tổ chức ý tưởng và cung cấp dẫn chứng cụ thể hỗ trợ quan điểm cá nhân.";
-    default:
-      return (
-        topic.description?.trim() ||
-        "Luyện tập cấu trúc ngữ pháp chuẩn xác, kết hợp từ vựng tự nhiên và nâng cao độ mạch lạc khi viết câu tiếng Anh."
-      );
-  }
+  return topic.description?.trim() ?? "";
 }
 
 /**

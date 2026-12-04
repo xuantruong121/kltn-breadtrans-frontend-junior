@@ -115,18 +115,15 @@ test("Reading Format Tag: resolves topic format accurately", () => {
   assert.equal(resolveReadingFormatTag(part7MultiItem), "Đoạn kép & Đa đoạn");
 });
 
-test("Reading Pedagogical Description: prevents raw passage leakage", () => {
-  const secretPassage = "Please be advised that our invoice #98234 has been processed.";
+test("Reading description is the item's own or nothing; tags never leak it", () => {
   const item: ReadingTopicItem = {
     id: 5,
     title: "TOEIC Part 7 — Invoice Inquiry",
-    description: secretPassage,
+    description: "Đọc thư hỏi về hóa đơn.",
   };
 
-  const desc = resolveReadingPedagogicalDescription(item);
-  assert.equal(desc.includes(secretPassage), false);
-  assert.equal(desc.includes("#98234"), false);
-  assert.ok(desc.length > 20);
+  assert.equal(resolveReadingPedagogicalDescription(item), "Đọc thư hỏi về hóa đơn.");
+  assert.equal(resolveReadingPedagogicalDescription({ ...item, description: undefined }), "");
 
   const tags = resolveReadingSkillTags(item);
   assert.ok(tags.length >= 1);

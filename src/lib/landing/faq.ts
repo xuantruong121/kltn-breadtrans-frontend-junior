@@ -29,7 +29,7 @@ export const FAQ: FaqEntry[] = [
   },
   {
     q: "Tôi có học được trên điện thoại không?",
-    a: "Có. BreadTrans chạy trên trình duyệt, giao diện co giãn theo màn hình điện thoại, máy tính bảng và máy tính. Hiện chưa có ứng dụng cài đặt riêng.",
+    a: "Có. BreadTrans chạy trên trình duyệt, giao diện co giãn theo màn hình điện thoại, máy tính bảng và máy tính, và cài được lên màn hình chính như một ứng dụng. Chưa có ứng dụng trên kho ứng dụng, và cần có mạng để học.",
   },
   {
     q: "Tôi có thể thanh toán gói qua những hình thức nào?",

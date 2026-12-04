@@ -20,6 +20,8 @@ import { CatalogPagination, useCatalogPage } from "@/components/practice/Catalog
 import { LevelLockDialog } from "@/components/practice/LevelLockDialog";
 import { levelLockOf, type LevelLock } from "@/lib/learning-path/levelLock";
 import { PracticeLoadingScreen } from "@/components/practice/PracticeLoadingScreen";
+import { CatalogHeader } from "@/components/practice/CatalogHeader";
+import { dropRepeatedDescriptions } from "@/lib/practice/repeatedDescriptions";
 import { PracticeCatalogFilters } from "@/components/practice/PracticeCatalogFilters";
 import {
   DEFAULT_CATALOG_SORT,
@@ -115,11 +117,11 @@ function ListeningCatalogContent() {
 
   const quizzes = useMemo(() => {
     if (!Array.isArray(quizzesData)) return EMPTY_QUIZZES;
-    return quizzesData.map((quiz) => ({
+    return dropRepeatedDescriptions(quizzesData.map((quiz) => ({
       ...quiz,
       title: quizDisplayTitle(quiz.id, quiz.title),
       description: quiz.description ? withoutLevelPhrase(quiz.description) : quiz.description,
-    }));
+    })));
   }, [quizzesData]);
 
   // Tab counts
@@ -209,62 +211,15 @@ function ListeningCatalogContent() {
     );
   }
 
-  const globalCompletionPct = Math.round(
-    (completedCount / Math.max(1, quizzes.length)) * 100,
-  );
-
   return (
     <div className="space-y-6 pb-20 pt-2">
-      {/* Hero & Learning Progression Bar */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4 sm:px-6 sm:py-5 shadow-xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
-          <div className="min-w-0 flex-1 space-y-2.5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 dark:border-teal-800/60 bg-teal-50/80 dark:bg-teal-950/40 px-3 py-1 text-xs font-bold text-teal-700 dark:text-teal-300">
-              <Headphones size={14} aria-hidden="true" />
-              <span>Phòng Luyện Nghe & Phân Tích Âm Thanh</span>
-            </div>
-
-            <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
-              Rèn luyện Nghe hiểu, Nghe chép & Phản xạ Hội thoại
-            </h1>
-
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm max-w-3xl line-clamp-1 xl:line-clamp-none">
-              Hệ thống luyện nghe đa ngữ cảnh tích hợp phân tích tốc độ phát thanh, nhận diện âm nuốt và bẫy phát âm theo chuẩn TOEIC & giao tiếp thực tế.
-            </p>
-          </div>
-
-          {/* Global Completion Progress Card */}
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-4 sm:p-4.5 shadow-2xs lg:w-72 shrink-0 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                Tiến độ
-              </span>
-              <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-xs font-black text-emerald-700 dark:text-emerald-300">
-                {globalCompletionPct}%
-              </span>
-            </div>
-
-            <div>
-              <div className="flex items-baseline justify-between text-sm">
-                <span className="text-xl font-black text-slate-900 dark:text-slate-100">
-                  {completedCount}/{quizzes.length}
-                </span>
-                <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
-                  bài luyện hoàn thành
-                </span>
-              </div>
-
-              {/* Progress Bar */}
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                <div
-                  className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                  style={{ width: `${globalCompletionPct}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CatalogHeader
+        title="Luyện nghe"
+        description="Nghe hiểu, nghe chép và hội thoại."
+        done={completedCount}
+        total={quizzes.length}
+        unit="bài"
+      />
 
       {/* Unified Modern Filter Dock */}
       <RecommendedForYou skill="LISTENING" />
