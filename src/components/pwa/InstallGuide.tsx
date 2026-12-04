@@ -99,6 +99,18 @@ export function InstallGuide() {
           </div>
         ))}
       </div>
+
+      <div className="max-w-xl">
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Gỡ ứng dụng</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-700 dark:text-slate-300">
+          <li>iPhone, iPad: giữ biểu tượng BreadTrans rồi chọn mục xoá.</li>
+          <li>Android: giữ biểu tượng BreadTrans rồi chọn “Gỡ cài đặt” hoặc xoá khỏi màn hình chính.</li>
+          <li>Máy tính: mở ứng dụng, bấm ⋮ trên thanh tiêu đề, chọn mục gỡ cài đặt.</li>
+        </ul>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+          Gỡ xong vẫn cài lại được. Tài khoản và kết quả học lưu trên máy chủ nên không mất.
+        </p>
+      </div>
     </section>
   );
 }

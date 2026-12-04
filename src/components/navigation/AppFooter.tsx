@@ -111,6 +111,7 @@ export function AppFooter() {
             <Link href="/help" className="inline-flex min-h-6 min-w-6 items-center justify-center hover:text-amber-700 dark:hover:text-amber-400 transition-colors">FAQ</Link>
           </div>
           <p>© {new Date().getFullYear()} BreadTrans — Nền tảng tự học tiếng Anh tương tác. Thiết kế lấy người học làm trung tâm.</p>
+          <p className="mt-2">Website phục vụ báo cáo khoá luận tốt nghiệp, không dùng cho mục đích thương mại.</p>
         </div>
       </div>
     </footer>
