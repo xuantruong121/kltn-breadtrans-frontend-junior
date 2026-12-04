@@ -96,6 +96,43 @@ export const CompanionPet2D: React.FC<CompanionPet2DProps> = ({
   );
 };
 
+/* Hearts that rise after a meal; the stylesheet shows and hides them. */
+function PetHearts() {
+  return (
+    <g fill="#F43F5E">
+      {[
+        [30, 84],
+        [170, 74],
+        [152, 36],
+      ].map(([x, y], i) => (
+        <path
+          key={x}
+          className="pet-heart"
+          style={{ animationDelay: `${i * 0.35}s` }}
+          d={`M${x} ${y + 9}c-11-7-13-18-6-19 3 0 5 2 6 4 1-2 3-4 6-4 7 1 5 12-6 19z`}
+        />
+      ))}
+    </g>
+  );
+}
+
+/* The fox listens to music: two notes drift up from the headphones. */
+function FoxNotes() {
+  return (
+    <g fill="#0284C7" stroke="#0284C7" strokeWidth="2.5">
+      {[
+        [26, 78],
+        [172, 70],
+      ].map(([x, y], i) => (
+        <g key={x} className="pet-note" style={{ animationDelay: `${i * 1.4}s` }}>
+          <circle cx={x} cy={y + 14} r="4" stroke="none" />
+          <path d={`M${x + 3} ${y + 14}V${y}l9 4`} fill="none" strokeLinecap="round" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /* 1. BREADY - Bánh Mì Dũng Cảm (Toast / Baguette Companion)                   */
 /* -------------------------------------------------------------------------- */
@@ -109,7 +146,7 @@ function BreadySvg({ state, level }: { state: PetVisualState; level: number }) {
   return (
     <svg viewBox="0 0 200 200" className="w-full h-full overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
       {/* Subtle background ground glow */}
-      <ellipse cx="100" cy="180" rx="60" ry="12" fill="#000000" fillOpacity="0.06" />
+      <ellipse className="pet-shadow" cx="100" cy="180" rx="60" ry="12" fill="#000000" fillOpacity="0.06" />
 
       <g className="pet-hop">
         <g className="pet-body">
@@ -222,6 +259,7 @@ function BreadySvg({ state, level }: { state: PetVisualState; level: number }) {
           )}
         </g>
       </g>
+      {(isFed || isLevelUp) && <PetHearts />}
     </svg>
   );
 }
@@ -239,7 +277,7 @@ function OwlySvg({ state, level }: { state: PetVisualState; level: number }) {
   return (
     <svg viewBox="0 0 200 200" className="w-full h-full overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
       {/* Ground Shadow */}
-      <ellipse cx="100" cy="180" rx="55" ry="10" fill="#000000" fillOpacity="0.06" />
+      <ellipse className="pet-shadow" cx="100" cy="180" rx="55" ry="10" fill="#000000" fillOpacity="0.06" />
 
       <g className="pet-hop">
         <g className="pet-body">
@@ -322,6 +360,7 @@ function OwlySvg({ state, level }: { state: PetVisualState; level: number }) {
           )}
         </g>
       </g>
+      {(isFed || isLevelUp) && <PetHearts />}
     </svg>
   );
 }
@@ -339,7 +378,7 @@ function MimiSvg({ state, level }: { state: PetVisualState; level: number }) {
   return (
     <svg viewBox="0 0 200 200" className="w-full h-full overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
       {/* Ground Shadow */}
-      <ellipse cx="100" cy="180" rx="55" ry="10" fill="#000000" fillOpacity="0.06" />
+      <ellipse className="pet-shadow" cx="100" cy="180" rx="55" ry="10" fill="#000000" fillOpacity="0.06" />
 
       <g className="pet-hop">
         <g className="pet-body">
@@ -442,6 +481,7 @@ function MimiSvg({ state, level }: { state: PetVisualState; level: number }) {
           )}
         </g>
       </g>
+      {(isFed || isLevelUp) && <PetHearts />}
     </svg>
   );
 }
@@ -459,7 +499,7 @@ function FoxySvg({ state, level }: { state: PetVisualState; level: number }) {
   return (
     <svg viewBox="0 0 200 200" className="w-full h-full overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
       {/* Ground Shadow */}
-      <ellipse cx="100" cy="180" rx="55" ry="10" fill="#000000" fillOpacity="0.06" />
+      <ellipse className="pet-shadow" cx="100" cy="180" rx="55" ry="10" fill="#000000" fillOpacity="0.06" />
 
       <g className="pet-hop">
         <g className="pet-body">
@@ -565,6 +605,8 @@ function FoxySvg({ state, level }: { state: PetVisualState; level: number }) {
           )}
         </g>
       </g>
+      {(isFed || isLevelUp) && <PetHearts />}
+      {!isHungry && <FoxNotes />}
     </svg>
   );
 }
