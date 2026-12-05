@@ -171,6 +171,15 @@ export function quizDisplayTitle(id: number | null | undefined, storedTitle: str
   return title ?? withoutLevelTag(storedTitle);
 }
 
+/** A history row stores the title of the day; only a QUIZ row names its quiz. */
+export function activityDisplayTitle(item: {
+  title: string;
+  sourceType?: string | null;
+  sourceId?: string | number | null;
+}): string {
+  return quizDisplayTitle(item.sourceType === "QUIZ" ? Number(item.sourceId) : null, item.title);
+}
+
 const matching = (titles: Record<string | number, string>, search: string) => {
   const needle = search.trim().toLocaleLowerCase("vi");
   if (!needle) return [];

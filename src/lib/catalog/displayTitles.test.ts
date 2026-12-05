@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  activityDisplayTitle,
   grammarCategory,
   grammarDisplayTitle,
   quizDisplayTitle,
@@ -100,4 +101,14 @@ test("a Vietnamese search finds titles the server does not store", () => {
   assert.ok(quizIdsMatchingTitle("hội thoại nơi công sở").includes("5"));
   assert.ok(speakingSetsMatchingTitle("đọc thành tiếng").includes("practice-read-aloud-a1-a2"));
   assert.deepEqual(quizIdsMatchingTitle("  "), []);
+});
+
+test("an activity row shows the learner title, never the stored level tag", () => {
+  const quiz = { title: "Hội thoại A1 — Explaining a Refund Policy", sourceType: "QUIZ", sourceId: "49" };
+  assert.equal(activityDisplayTitle(quiz), quizDisplayTitle(49, quiz.title));
+  assert.doesNotMatch(activityDisplayTitle(quiz), /A1/);
+  assert.equal(
+    activityDisplayTitle({ title: "Writing A1 — Shopping — Câu 1/1", sourceType: "WRITING_SUBMISSION", sourceId: "246" }),
+    "Shopping — Câu 1/1",
+  );
 });
