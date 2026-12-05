@@ -38,6 +38,9 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
+  // Without it iOS reports every env(safe-area-inset-*) as 0, and the bottom
+  // menu sits on the home indicator of an installed iPhone.
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({
