@@ -1414,7 +1414,7 @@ export default function SpeakingExerciseDetailPage() {
     audio.onended = () => setIsPlayingTTS(false);
     audio.onerror = () => {
       setIsPlayingTTS(false);
-      toast.error("Không thể phát audio mẫu được quản trị.");
+      toast.error("Chưa có audio mẫu.");
     };
     try {
       await audio.play();
@@ -1858,7 +1858,7 @@ export default function SpeakingExerciseDetailPage() {
                         aria-pressed={isPlayingTTS}
                         aria-label={
                           !hasReferenceAudio
-                            ? "Audio mẫu chưa khả dụng"
+                            ? "Chưa có audio mẫu"
                             : isPlayingTTS
                               ? "Dừng nghe mẫu"
                               : isPromptAudio
@@ -1867,8 +1867,8 @@ export default function SpeakingExerciseDetailPage() {
                         }
                         title={
                           hasReferenceAudio
-                            ? "Nghe audio mẫu đã được quản trị viên cung cấp"
-                            : "Bài luyện này chưa có audio mẫu được quản trị viên cung cấp"
+                            ? "Nghe audio mẫu"
+                            : "Chưa có audio mẫu"
                         }
                         className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm transition-all shadow-xs ${
                           !hasReferenceAudio
@@ -1881,7 +1881,7 @@ export default function SpeakingExerciseDetailPage() {
                         {!hasReferenceAudio ? (
                           <>
                             <VolumeX size={15} className="shrink-0" />
-                            <span>Audio mẫu chưa khả dụng</span>
+                            <span>Chưa có audio mẫu</span>
                           </>
                         ) : isPlayingTTS ? (
                           <>
