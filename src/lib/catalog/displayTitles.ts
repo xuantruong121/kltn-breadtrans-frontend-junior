@@ -119,6 +119,9 @@ export const GRAMMAR_CATEGORY_ORDER: GrammarCategory[] = ["TENSE", "WORD_CLASS",
 
 /** Grammar topics: Vietnamese title and the part of grammar it teaches. */
 const GRAMMAR_TOPICS: Record<number, { title: string; category: GrammarCategory }> = {
+  // 1 and 2 are the older copies of 13 and 14, still named in past attempts.
+  1: { title: "Thì hiện tại đơn và trạng từ tần suất", category: "TENSE" },
+  2: { title: "Thì quá khứ đơn và trạng từ thời gian", category: "TENSE" },
   13: { title: "Thì hiện tại đơn và trạng từ tần suất", category: "TENSE" },
   14: { title: "Thì quá khứ đơn và trạng từ thời gian", category: "TENSE" },
   3: { title: "Thì hiện tại hoàn thành", category: "TENSE" },
@@ -171,13 +174,22 @@ export function quizDisplayTitle(id: number | null | undefined, storedTitle: str
   return title ?? withoutLevelTag(storedTitle);
 }
 
-/** A history row stores the title of the day; only a QUIZ row names its quiz. */
+/** The question or revision number a writing activity adds after the quiz title. */
+const PART_SUFFIX = / — (?:Câu \d+\/\d+|bản sửa \d+)$/;
+
+/**
+ * A history row stores the title of the day. A QUIZ row names its quiz in
+ * sourceId; the admin record adds quizId to writing rows.
+ */
 export function activityDisplayTitle(item: {
   title: string;
+  quizId?: number | null;
   sourceType?: string | null;
   sourceId?: string | number | null;
 }): string {
-  return quizDisplayTitle(item.sourceType === "QUIZ" ? Number(item.sourceId) : null, item.title);
+  const suffix = PART_SUFFIX.exec(item.title)?.[0] ?? "";
+  const id = item.sourceType === "QUIZ" ? Number(item.sourceId) : item.quizId;
+  return quizDisplayTitle(id, item.title.slice(0, item.title.length - suffix.length)) + suffix;
 }
 
 const matching = (titles: Record<string | number, string>, search: string) => {

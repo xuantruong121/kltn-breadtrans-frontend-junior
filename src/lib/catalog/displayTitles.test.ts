@@ -112,3 +112,20 @@ test("an activity row shows the learner title, never the stored level tag", () =
     "Shopping — Câu 1/1",
   );
 });
+
+test("a writing activity keeps its question or revision number after the title", () => {
+  const row = { sourceType: "WRITING_SUBMISSION", sourceId: "246" };
+  assert.equal(
+    activityDisplayTitle({ ...row, quizId: 93, title: "Dịch câu: Đồ ăn (A1) — Câu 1/6" }),
+    "Dịch câu: Đồ ăn — Câu 1/6",
+  );
+  assert.equal(
+    activityDisplayTitle({ ...row, quizId: 73, title: "Writing A1 — Shopping at the supermarket — bản sửa 1" }),
+    "Nhắn tin khi đi siêu thị — bản sửa 1",
+  );
+});
+
+test("the two older grammar topics read in Vietnamese too", () => {
+  assert.equal(grammarDisplayTitle(1, "Present Simple & Adverbs of Frequency"), grammarDisplayTitle(13, ""));
+  assert.equal(grammarDisplayTitle(2, "Past Simple & Time Expressions"), grammarDisplayTitle(14, ""));
+});
