@@ -2068,7 +2068,7 @@ export function ListeningComprehensionWorkspace({
       </main>
 
       {/* 3. Full-Width Bottom Action Dock */}
-      <footer className="sticky bottom-0 w-full h-16 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-4 md:px-6 flex items-center justify-between shrink-0 shadow-sm z-30 select-none">
+      <footer className="sticky bottom-0 w-full h-[calc(4rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-4 md:px-6 flex items-center justify-between shrink-0 shadow-sm z-30 select-none">
         {/* Left Actions: Quick utilities */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button

@@ -37,7 +37,7 @@ export const StudyFooter: React.FC<StudyFooterProps> = ({
   const counter = stageCounter(currentMode, stages ?? ALL_STAGES);
 
   return (
-    <footer className={`w-full ${glass ? "glass-bar" : "bg-white/95 dark:bg-slate-900/95 backdrop-blur-md"} border-t border-slate-200/80 dark:border-slate-800 py-3.5 phone-land:py-2 px-4 sticky bottom-0 phone-land:static z-20`}>
+    <footer className={`w-full ${glass ? "glass-bar" : "bg-white/95 dark:bg-slate-900/95 backdrop-blur-md"} border-t border-slate-200/80 dark:border-slate-800 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] phone-land:pt-2 phone-land:pb-[max(0.5rem,env(safe-area-inset-bottom))] px-4 sticky bottom-0 phone-land:static z-20`}>
       <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-center sm:text-left">
         {/* Stage Counter Centered in muted text */}
         <div className="text-xs font-bold text-slate-600 dark:text-slate-400">
