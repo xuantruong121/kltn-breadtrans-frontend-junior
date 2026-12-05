@@ -324,7 +324,7 @@ export const MarketScreen: React.FC = () => {
             Cửa hàng Bánh Mì
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Hoàn thành bài tập và đề thi TOEIC để nhận Bánh Mì, rồi đổi lấy vật phẩm hỗ trợ học tập hoặc quà gửi tận nhà.
+            Luyện bốn kỹ năng, làm nhiệm vụ và thi đấu từ vựng để nhận Bánh Mì, rồi đổi lấy vật phẩm hỗ trợ học tập hoặc quà gửi tận nhà.
           </p>
         </div>
 

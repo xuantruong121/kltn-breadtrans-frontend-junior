@@ -302,7 +302,7 @@ function PlansPageContent() {
                   role="radio"
                   aria-checked={active}
                   onClick={() => setChosenTerm(days)}
-                  className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition-colors sm:px-4 ${
+                  className={`flex min-h-11 flex-col items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors sm:min-h-10 sm:flex-row sm:px-4 ${
                     active
                       ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                       : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -311,7 +311,7 @@ function PlansPageContent() {
                   {days} ngày
                   {saving && (
                     <span
-                      className={`ml-1.5 text-xs font-bold ${
+                      className={`text-xs font-bold sm:ml-1.5 ${
                         active ? "text-emerald-300 dark:text-emerald-700" : "text-emerald-700 dark:text-emerald-400"
                       }`}
                     >

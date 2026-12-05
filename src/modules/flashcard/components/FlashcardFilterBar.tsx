@@ -76,7 +76,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
         </div>
 
         {/* Filter controls row */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-2 items-center gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
           {/* Category Filter */}
           <div className="relative flex-1 sm:flex-initial sm:min-w-[160px]">
             <label htmlFor="flashcard-category-filter" className="sr-only">
@@ -86,9 +86,9 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
               id="flashcard-category-filter"
               value={selectedCategory}
               onChange={(e) => onCategoryChange(e.target.value)}
-              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3.5 pr-8 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:border-amber-400 dark:focus:bg-slate-900"
+              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3 pr-7 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:border-amber-400 dark:focus:bg-slate-900"
             >
-              <option value="ALL">Tất cả danh mục</option>
+              <option value="ALL">Mọi danh mục</option>
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
@@ -110,7 +110,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
                 id="flashcard-level-filter"
                 value={selectedLevel}
                 onChange={(e) => onLevelChange(e.target.value)}
-                className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3.5 pr-8 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:border-amber-400 dark:focus:bg-slate-900"
+                className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3 pr-7 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:border-amber-400 dark:focus:bg-slate-900"
               >
                 <option value="ALL">Mọi trình độ</option>
                 {levels.map((level) => (
@@ -134,9 +134,9 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
               id="flashcard-status-filter"
               value={statusFilter}
               onChange={(e) => onStatusFilterChange(e.target.value as FlashcardStatusFilter)}
-              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3.5 pr-8 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:border-amber-400 dark:focus:bg-slate-900"
+              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3 pr-7 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:border-amber-400 dark:focus:bg-slate-900"
             >
-              <option value="ALL">Tất cả trạng thái</option>
+              <option value="ALL">Mọi trạng thái</option>
               <option value="NEW">Chưa học</option>
               <option value="IN_PROGRESS">Đang học</option>
               <option value="COMPLETED">Đã thuộc</option>
@@ -156,9 +156,9 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
               id="flashcard-sort-option"
               value={sortOption}
               onChange={(e) => onSortOptionChange(e.target.value as FlashcardSortOption)}
-              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3.5 pr-8 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:border-amber-400 dark:focus:bg-slate-900"
+              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-3 pr-7 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:border-amber-400 dark:focus:bg-slate-900"
             >
-              <option value="DEFAULT">Mặc định (Cần ôn trước)</option>
+              <option value="DEFAULT">Cần ôn trước</option>
               <option value="REVIEW_FIRST">Số từ cần ôn nhiều nhất</option>
               <option value="PROGRESS">Tiến độ đã thuộc cao nhất</option>
               <option value="NAME_AZ">Tên A – Z</option>
