@@ -29,6 +29,8 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { examService } from "@/lib/api/services/exam.service";
+import { toeicService } from "@/lib/api/services/toeic.service";
+import { completedExamIds } from "@/lib/toeic/completedExams";
 import { filterFromParam } from "@/lib/practice/catalogFilters";
 import { Pagination } from "@/components/ui";
 import { useAuthStore } from "@/stores/authStore";
@@ -328,6 +330,21 @@ function ExamPracticeHub() {
     queryKey: ["exam-products"],
     queryFn: examService.getPublished,
   });
+
+  const { data: lrHistory } = useQuery({
+    queryKey: ["toeic-lr-history", user?.id],
+    queryFn: toeicService.getHistory,
+    enabled: Boolean(user),
+  });
+  const { data: assessmentHistory } = useQuery({
+    queryKey: ["toeic-assessment-history", user?.id],
+    queryFn: toeicService.getAssessmentHistory,
+    enabled: Boolean(user),
+  });
+  const doneExamIds = useMemo(
+    () => (user ? completedExamIds(quizzes ?? [], lrHistory ?? [], assessmentHistory ?? []) : new Set<number>()),
+    [user, quizzes, lrHistory, assessmentHistory],
+  );
 
   const filteredQuizzes = useMemo(() => {
     if (!quizzes) return EMPTY_QUIZZES;
@@ -763,7 +780,7 @@ function ExamPracticeHub() {
               <div className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {paginatedQuizzes.map((quiz: any, index: number) => {
-                    const isCompleted = quiz.isCompleted;
+                    const isCompleted = doneExamIds.has(quiz.id);
                     const questionCount =
                       quiz.questionsCount || quiz._count?.questions || 0;
                     const rawFormat = quiz.bilingualContent?.examFormat;

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   ArrowLeft,
@@ -13,20 +14,29 @@ import {
   Layers3,
   Loader2,
   Mic2,
-  PenLine,
+  PenTool,
   RefreshCw,
   ShieldCheck,
   Trophy,
   UserRound,
 } from "lucide-react";
 import axiosClient from "@/lib/api/axiosClient";
+import { Pagination } from "@/components/ui/Pagination";
 import { adminSubscriptionService } from "@/lib/api/services/admin-subscription.service";
 import { getApiErrorMessage } from "@/lib/utils/apiError";
-import { levelLabel } from "@/lib/ui/displayLabels";
+import { levelLabel, statusLabel } from "@/lib/ui/displayLabels";
+import {
+  activityDisplayTitle,
+  grammarDisplayTitle,
+  quizDisplayTitle,
+  speakingSetDisplayTitle,
+  withoutLevelTag,
+} from "@/lib/catalog/displayTitles";
 
 type Row = Record<string, any>;
 type Tracking = {
   learner: Row;
+  pageSizes?: Record<string, number>;
   overview: Row;
   skills: {
     listening: Row;
@@ -93,15 +103,75 @@ function SectionCard({
   );
 }
 
+/**
+ * The rows of one card. Page 1 comes with the record itself; later pages are
+ * fetched one at a time.
+ */
+function PagedRows({
+  learnerId,
+  section,
+  first,
+  total,
+  pageSize = 10,
+  children,
+}: {
+  learnerId: number;
+  section: string;
+  first: Row[];
+  total: number;
+  pageSize?: number;
+  children: (rows: Row[]) => React.ReactNode;
+}) {
+  const [page, setPage] = useState(1);
+  const { data, isError, isFetching } = useQuery<{ items: Row[] }>({
+    queryKey: ["admin-learner-tracking", learnerId, section, page],
+    enabled: page > 1,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const response: any = await axiosClient.get(
+        `/admin/users/${learnerId}/learning-tracking/${section}`,
+        { params: { page } },
+      );
+      return response?.data ?? response;
+    },
+  });
+
+  if (!total) return <EmptyState />;
+  const rows = page === 1 ? first : (data?.items ?? first);
+
+  return (
+    <>
+      {isError && page > 1 ? (
+        <p role="alert" className="mb-2 text-xs font-semibold text-rose-700">
+          Không tải được trang này. Chọn lại trang hoặc làm mới dữ liệu.
+        </p>
+      ) : null}
+      <div aria-busy={isFetching} className={`space-y-2 ${isFetching ? "opacity-60" : ""}`}>
+        {children(rows)}
+      </div>
+      <Pagination
+        currentPage={page}
+        totalPages={Math.ceil(total / pageSize)}
+        totalItems={total}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        className="mt-4 sm:flex-wrap"
+      />
+    </>
+  );
+}
+
 function SkillCard({
   title,
   icon,
   data,
+  paging,
   renderRow,
 }: {
   title: string;
   icon: React.ReactNode;
   data: Row;
+  paging: { learnerId: number; section: string; pageSize?: number };
   renderRow: (item: Row) => React.ReactNode;
 }) {
   return (
@@ -117,13 +187,9 @@ function SkillCard({
           </p>
         ) : null}
       </div>
-      {data.recent?.length ? (
-        <div className="space-y-2">
-          {data.recent.slice(0, 4).map((item: Row) => renderRow(item))}
-        </div>
-      ) : (
-        <EmptyState />
-      )}
+      <PagedRows {...paging} first={data.recent ?? []} total={data.completedCount ?? data.attemptCount ?? 0}>
+        {(rows) => rows.map((item: Row) => renderRow(item))}
+      </PagedRows>
     </SectionCard>
   );
 }
@@ -131,6 +197,7 @@ function SkillCard({
 export default function AdminLearnerTrackingPage() {
   const params = useParams<{ id: string }>();
   const learnerId = Number(params.id);
+  const queryClient = useQueryClient();
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery<Tracking>({
     queryKey: ["admin-learner-tracking", learnerId],
     enabled: Number.isInteger(learnerId) && learnerId > 0,
@@ -177,6 +244,9 @@ export default function AdminLearnerTrackingPage() {
   }
 
   const learner = data.learner;
+  const paging = (section: string) => ({ learnerId, section, pageSize: data.pageSizes?.[section] });
+  // The key prefix also covers the later pages of every card.
+  const refreshAll = () => queryClient.invalidateQueries({ queryKey: ["admin-learner-tracking", learnerId] });
   const fullName = learner.profile?.fullName || learner.email;
 
   return (
@@ -191,11 +261,11 @@ export default function AdminLearnerTrackingPage() {
           </Link>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600">Hồ sơ học viên</p>
           <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-900">{fullName}</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Tổng quan học tập từ dữ liệu server hiện có</p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Tổng quan học tập của học viên</p>
         </div>
         <button
           type="button"
-          onClick={() => refetch()}
+          onClick={refreshAll}
           disabled={isFetching}
           className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm hover:border-blue-300 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-wait"
         >
@@ -259,37 +329,45 @@ export default function AdminLearnerTrackingPage() {
 
       <SectionCard title="Tổng quan học tập" icon={<Activity size={18} />}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Metric label="Hoạt động gần đây" value={data.overview.recentActivityCount} detail="bản ghi server" />
+          <Metric label="Hoạt động học tập" value={data.overview.recentActivityCount} detail="bản ghi" />
           <Metric label="Từ vựng đã học" value={data.overview.vocabularyStudied} detail={`${data.overview.vocabularyMastered} từ đã thuần thục`} />
           <Metric label="Luyện đề" value={data.overview.examAttempts} detail={`${data.overview.grammarAttempts} lượt ngữ pháp`} />
         </div>
       </SectionCard>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <SkillCard title="Listening" icon={<Headphones size={18} />} data={data.skills.listening} renderRow={(item) => <ResultRow key={item.id} title={item.title} meta={`Điểm: ${score(item.score)}`} date={item.submittedAt} />} />
-        <SkillCard title="Speaking" icon={<Mic2 size={18} />} data={data.skills.speaking} renderRow={(item) => <SpeakingRow key={item.id} item={item} />} />
-        <SkillCard title="Reading" icon={<BookOpen size={18} />} data={data.skills.reading} renderRow={(item) => <ResultRow key={item.id} title={item.title} meta={`${item.topic ? `${item.topic} · ` : ""}Điểm: ${score(item.score)}`} date={item.submittedAt} />} />
-        <SkillCard title="Writing" icon={<PenLine size={18} />} data={data.skills.writing} renderRow={(item) => <ResultRow key={item.id} title={item.title} meta={`Điểm: ${score(item.score)}`} date={item.submittedAt} detail={item.feedbackSummary} />} />
+        <SkillCard title="Nghe" icon={<Headphones size={18} />} data={data.skills.listening} paging={paging("listening")} renderRow={(item) => <ResultRow key={item.id} title={quizDisplayTitle(item.quizId, item.title)} meta={`Điểm: ${score(item.score)}`} date={item.submittedAt} />} />
+        <SkillCard title="Nói" icon={<Mic2 size={18} />} data={data.skills.speaking} paging={paging("speaking")} renderRow={(item) => <SpeakingRow key={item.id} item={item} />} />
+        <SkillCard title="Đọc" icon={<BookOpen size={18} />} data={data.skills.reading} paging={paging("reading")} renderRow={(item) => <ResultRow key={item.id} title={quizDisplayTitle(item.quizId, item.title)} meta={`${item.practiceLevel ? `${levelLabel(item.practiceLevel)} · ` : ""}Điểm: ${score(item.score)}`} date={item.submittedAt} />} />
+        <SkillCard title="Viết" icon={<PenTool size={18} />} data={data.skills.writing} paging={paging("writing")} renderRow={(item) => <ResultRow key={item.id} title={quizDisplayTitle(item.quizId, item.title)} meta={`Điểm: ${score(item.score)}`} date={item.submittedAt} detail={item.feedbackSummary} />} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
         <SectionCard title="Từ vựng" icon={<Layers3 size={18} />}>
           <div className="mb-4 grid grid-cols-3 gap-2 text-center"><Metric label="Đã học" value={data.vocabulary.studiedCount} /><Metric label="Thuần thục" value={data.vocabulary.masteredCount} /><Metric label="Đến hạn ôn" value={data.vocabulary.dueCount} /></div>
-          {data.vocabulary.recent.length ? <div className="space-y-2">{data.vocabulary.recent.slice(0, 5).map((item: Row) => <ResultRow key={item.id} title={item.word} meta={item.isMastered ? "Đã thuần thục" : `${item.reviewCount} lượt ôn`} date={item.lastReviewedAt} />)}</div> : <EmptyState />}
+          <PagedRows {...paging("vocabulary")} first={data.vocabulary.recent} total={data.vocabulary.studiedCount}>
+            {(rows) => rows.map((item: Row) => <ResultRow key={item.id} title={item.word} meta={item.isMastered ? "Đã thuần thục" : `${item.reviewCount} lượt ôn`} date={item.lastReviewedAt} />)}
+          </PagedRows>
         </SectionCard>
         <SectionCard title="Ngữ pháp" icon={<Brain size={18} />}>
-          {data.grammar.recent.length ? <div className="space-y-2">{data.grammar.recent.slice(0, 6).map((item: Row) => <ResultRow key={item.id} title={item.topic} meta={`${levelLabel(String(item.level ?? ""))} · Điểm: ${score(item.score)}`} date={item.attemptedAt} />)}</div> : <EmptyState />}
+          <PagedRows {...paging("grammar")} first={data.grammar.recent} total={data.grammar.attemptCount}>
+            {(rows) => rows.map((item: Row) => <ResultRow key={item.id} title={grammarDisplayTitle(item.topicId, item.topic)} meta={`${levelLabel(String(item.level ?? ""))} · Điểm: ${score(item.score)}`} date={item.attemptedAt} />)}
+          </PagedRows>
         </SectionCard>
         <SectionCard title="Luyện đề / TOEIC" icon={<BookOpen size={18} />}>
-          {data.exams.recent.length ? <div className="space-y-2">{data.exams.recent.slice(0, 6).map((item: Row) => <ResultRow key={item.id} title={item.exam} meta={`${item.mode} · ${item.status} · Điểm: ${score(item.totalScore)}`} date={item.submittedAt || item.attemptedAt} />)}</div> : <EmptyState />}
+          <PagedRows {...paging("exams")} first={data.exams.recent} total={data.exams.attemptCount}>
+            {(rows) => rows.map((item: Row) => <ResultRow key={item.id} title={item.exam} meta={`${item.mode === "FULL_TEST" ? "Thi đủ đề" : item.mode === "PRACTICE" ? "Luyện từng Part" : item.mode} · ${statusLabel(item.status)} · Điểm: ${score(item.totalScore)}`} date={item.submittedAt || item.attemptedAt} />)}
+          </PagedRows>
         </SectionCard>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1.4fr_0.6fr]">
         <SectionCard title="Hoạt động học tập gần đây" icon={<Clock3 size={18} />}>
-          {data.recentActivity.length ? <div className="space-y-3">{data.recentActivity.slice(0, 10).map((item: Row) => <div key={item.id} className="flex gap-3 border-b border-slate-100 pb-3 last:border-0 last:pb-0"><div className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-blue-500" /><div className="min-w-0"><p className="font-bold text-slate-900">{item.title}</p><p className="text-xs text-slate-500">{item.detail || item.type} · {dateTime(item.occurredAt)}{item.score !== null && item.score !== undefined ? ` · Điểm ${score(item.score)}` : ""}</p></div></div>)}</div> : <EmptyState />}
+          <PagedRows {...paging("activity")} first={data.recentActivity} total={data.overview.recentActivityCount}>
+            {(rows) => rows.map((item: Row) => <div key={item.id} className="flex gap-3 border-b border-slate-100 pb-3 last:border-0 last:pb-0"><div className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-blue-500" /><div className="min-w-0"><p className="font-bold text-slate-900">{activityDisplayTitle(item as Parameters<typeof activityDisplayTitle>[0])}</p><p className="text-xs text-slate-500">{item.detail || "Hoạt động học"} · {dateTime(item.occurredAt)}{item.score !== null && item.score !== undefined ? ` · Điểm ${score(item.score)}` : ""}</p></div></div>)}
+          </PagedRows>
         </SectionCard>
-        <SectionCard title="Gamification" icon={<Trophy size={18} />}>
+        <SectionCard title="Điểm thưởng" icon={<Trophy size={18} />}>
           <div className="grid grid-cols-2 gap-3"><Metric label="Chuỗi" value={data.gamification.streakCount} detail="ngày" /><Metric label="Bánh Mì" value={data.gamification.totalBanhRan} /><Metric label="XP tổng" value={data.gamification.totalPoints} /><Metric label="Bậc" value={data.gamification.tier} /></div>
           <p className="mt-4 text-xs text-slate-500">Dữ liệu phần thưởng chỉ hiển thị như ngữ cảnh hỗ trợ cho tiến độ học.</p>
         </SectionCard>
@@ -307,6 +385,9 @@ function ResultRow({ title, meta, date, detail }: { title: string; meta: string;
 }
 
 function SpeakingRow({ item }: { item: Row }) {
-  return <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2.5"><div className="flex items-start justify-between gap-3"><p className="min-w-0 truncate text-sm font-bold text-slate-800">{item.exerciseTitle}</p><span className="shrink-0 text-xs text-slate-600 dark:text-slate-400">{dateOnly(item.submittedAt)}</span></div><p className="mt-1 text-xs font-semibold text-slate-600">{item.status} · Overall {score(item.overallScore)}</p><p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Accuracy {score(item.accuracy)} · Fluency {score(item.fluency)} · Completeness {score(item.completeness)} · PronScore {score(item.pronScore)}</p></div>;
+  // Learners see the set title and their position in it, not the stored exercise title.
+  const title = item.practiceSetTitle
+    ? `${speakingSetDisplayTitle(item.setKey, item.practiceSetTitle)}${item.order ? ` · Câu ${item.order}` : ""}`
+    : withoutLevelTag(item.exerciseTitle);
+  return <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2.5"><div className="flex items-start justify-between gap-3"><p className="min-w-0 truncate text-sm font-bold text-slate-800">{title}</p><span className="shrink-0 text-xs text-slate-600 dark:text-slate-400">{dateOnly(item.submittedAt)}</span></div><p className="mt-1 text-xs font-semibold text-slate-600">{statusLabel(item.status)} · Điểm tổng {score(item.overallScore)}</p><p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Độ chính xác {score(item.accuracy)} · Độ lưu loát {score(item.fluency)} · Độ đầy đủ {score(item.completeness)}{item.pronScore === null || item.pronScore === undefined ? "" : ` · Phát âm ${score(item.pronScore)}`}</p></div>;
 }
-
