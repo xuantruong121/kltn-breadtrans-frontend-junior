@@ -55,7 +55,7 @@ export function speakingSetChecklist(set: {
 
 /**
  * Reference audio is optional help: the learner page plays it from "Nghe câu
- * mẫu" and shows "Audio mẫu chưa khả dụng" without it, and the server
+ * mẫu" and shows "Chưa có audio mẫu" without it, and the server
  * publishes a set without it. So a missing clip is a warning, never a failed
  * checklist item (QA 2026-11-22: the checklist and the server disagreed).
  */

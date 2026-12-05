@@ -15,7 +15,7 @@ const dictionaryPopup = readFileSync(
 
 test("missing reference audio is represented as a truthful disabled control", () => {
   assert.match(speakingPage, /disabled=\{!hasReferenceAudio\}/);
-  assert.match(speakingPage, /Audio mẫu chưa khả dụng/);
+  assert.match(speakingPage, /Chưa có audio mẫu/);
   assert.match(speakingPage, /never synthesize reference audio at runtime/);
 });
 
