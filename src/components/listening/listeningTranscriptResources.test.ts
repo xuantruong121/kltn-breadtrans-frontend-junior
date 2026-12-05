@@ -674,7 +674,7 @@ test("Resilience: Failed optional full-track audio does NOT discard authorized t
   assert.equal(entry.transcript?.length, 2);
   assert.equal(entry.audioBlob, null);
   assert.equal(entry.audioError, true);
-  assert.ok(entry.audioNotice?.includes("chuẩn bị"));
+  assert.ok(entry.audioNotice?.includes("Chưa có audio toàn bài"));
 });
 
 test("Capability guard: empty Multiple Choice transcript does not request full-track audio", async () => {
@@ -717,7 +717,7 @@ test("Dictation without a published full-quiz artifact shows the notice without 
   assert.equal(entry.authorizationStatus, "authorized");
   assert.equal(calls.getTranscriptAudioBlob.length, 0);
   assert.equal(entry.audioError, true);
-  assert.match(entry.audioNotice ?? "", /đang được quản trị viên chuẩn bị/);
+  assert.match(entry.audioNotice ?? "", /Chưa có audio toàn bài/);
 });
 
 // =========================================================================
