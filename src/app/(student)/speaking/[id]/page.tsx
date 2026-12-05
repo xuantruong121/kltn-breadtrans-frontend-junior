@@ -2441,7 +2441,7 @@ export default function SpeakingExerciseDetailPage() {
         )}
 
         {/* 3. Full-Width Bottom Action Dock */}
-        <footer className="w-full h-14 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 shrink-0 shadow-sm z-30 select-none">
+        <footer className="w-full h-[calc(3.5rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 shrink-0 shadow-sm z-30 select-none">
           {/* Left: Quick utilities */}
           <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             <ReportIssueButton
