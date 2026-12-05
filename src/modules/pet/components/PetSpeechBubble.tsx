@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { PetNudgeContent } from "./PetNudgeContent";
@@ -15,7 +15,22 @@ export interface PetSpeechBubbleProps {
   feedDisabled?: boolean;
 }
 
+/** On a phone the bubble covers the page, so it closes itself (owner 2026-12-05). */
+const PHONE_AUTO_CLOSE_MS = 10_000;
+
 export function PetSpeechBubble({ dialogue, isVisible, onDismiss, onFeed, feedDisabled }: PetSpeechBubbleProps) {
+  // The parent passes a new function on every render; the timer must not restart for that.
+  const dismissRef = useRef(onDismiss);
+  useEffect(() => {
+    dismissRef.current = onDismiss;
+  });
+  const line = isVisible && dialogue ? dialogue.text : null;
+  useEffect(() => {
+    if (!line || window.matchMedia("(min-width: 640px)").matches) return;
+    const timer = setTimeout(() => dismissRef.current(), PHONE_AUTO_CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [line]);
+
   return (
     <AnimatePresence>
       {isVisible && dialogue && (
