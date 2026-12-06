@@ -286,6 +286,28 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 
+/*
+ * Phone browsers zoom the page when the focused field's text is under 16px
+ * (owner 2026-12-06, iPhone). Touch screens only; the user can still pinch.
+ * Outside @layer so the two sizes beat their defaults on fields; the base
+ * rule is for fields that inherit a small size from their parent.
+ */
+@media (pointer: coarse) {
+  @layer base {
+    input,
+    textarea,
+    select {
+      font-size: 1rem;
+    }
+  }
+  input,
+  textarea,
+  select {
+    --text-xs: 1rem;
+    --text-sm: 1rem;
+  }
+}
+
 * {
   scrollbar-color: color-mix(in srgb, var(--muted-foreground) 48%, transparent) var(--background);
 }

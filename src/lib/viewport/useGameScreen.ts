@@ -4,15 +4,9 @@ import { useEffect, useState } from "react";
 import { visibleBox, type VisibleBox } from "./visibleViewport";
 
 /**
- * For a full-screen game that is typed in: the box of what is visible. The
- * game keeps a `fixed inset-0` backdrop and puts its playing field in this box,
- * so the keyboard never covers the field. While the game is up the page behind
- * is painted the game's colour and does not scroll: Safari shows what is under
- * its floating bars, and the page wrappers there are painted with
- * `--background`, which is light (owner 2026-12-02: a white strip above the
- * keyboard even with the body painted).
+ * Follows the visual viewport. `read` must be a stable (module-level) function.
  */
-export function useGameScreen(color: string): VisibleBox | null {
+export function useVisibleBox(read: (visual: VisualViewport) => VisibleBox | null): VisibleBox | null {
   const [box, setBox] = useState<VisibleBox | null>(null);
 
   useEffect(() => {
@@ -22,7 +16,7 @@ export function useGameScreen(color: string): VisibleBox | null {
     const measure = () => {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
-        const next = visibleBox(visual);
+        const next = read(visual);
         setBox((was) => (was && next && was.top === next.top && was.height === next.height ? was : next));
       });
     };
@@ -34,7 +28,22 @@ export function useGameScreen(color: string): VisibleBox | null {
       visual.removeEventListener("resize", measure);
       visual.removeEventListener("scroll", measure);
     };
-  }, []);
+  }, [read]);
+
+  return box;
+}
+
+/**
+ * For a full-screen game that is typed in: the box of what is visible. The
+ * game keeps a `fixed inset-0` backdrop and puts its playing field in this box,
+ * so the keyboard never covers the field. While the game is up the page behind
+ * is painted the game's colour and does not scroll: Safari shows what is under
+ * its floating bars, and the page wrappers there are painted with
+ * `--background`, which is light (owner 2026-12-02: a white strip above the
+ * keyboard even with the body painted).
+ */
+export function useGameScreen(color: string): VisibleBox | null {
+  const box = useVisibleBox(visibleBox);
 
   useEffect(() => {
     const html = document.documentElement;

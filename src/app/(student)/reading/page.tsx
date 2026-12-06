@@ -301,7 +301,7 @@ function ReadingTopicsContent() {
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Tìm kiếm chủ đề đọc hiểu, ngữ pháp..."
+              placeholder="Tìm theo chủ đề..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="min-h-11 w-full rounded-xl border border-slate-300/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/90 pl-10.5 pr-20 text-sm font-medium text-slate-900 dark:text-slate-100 transition-all duration-150 placeholder:text-slate-500 dark:placeholder:text-slate-400 placeholder:font-normal focus:border-teal-600 dark:focus:border-teal-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-teal-500/20 focus:outline-hidden shadow-2xs"

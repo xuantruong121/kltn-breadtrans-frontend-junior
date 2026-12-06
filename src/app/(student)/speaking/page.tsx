@@ -312,7 +312,7 @@ export default function SpeakingExercisesPage() {
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Tìm kiếm bài nói theo chủ đề, câu mẫu..."
+              placeholder="Tìm bài nói, câu mẫu..."
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);

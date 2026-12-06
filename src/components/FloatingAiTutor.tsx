@@ -25,6 +25,14 @@ import { useChatAssistantStore, StudentThread, AssistantMessage } from "@/stores
 import { useSocket } from "@/lib/providers/SocketProvider";
 import { useLearningFocusMode } from "@/contexts/LearningFocusContext";
 import { composerHeight, isNearBottom as nearBottomOf, jumpButtonLabel, scrollActionFor, sendsOnKey } from "@/lib/chat/chatScroll";
+import { useVisibleBox } from "@/lib/viewport/useGameScreen";
+import { keyboardBox } from "@/lib/viewport/visibleViewport";
+
+// Phones only: the panel is fitted above the on-screen keyboard.
+const phoneKeyboardBox = (visual: VisualViewport) =>
+  window.matchMedia("(max-width: 767px)").matches
+    ? keyboardBox(visual, document.documentElement.clientHeight)
+    : null;
 
 // Component parse và format Markdown sạch đẹp (tránh lộ kí tự ***, **, gạch đầu dòng, chuẩn màu tương phản)
 function FormattedMessage({ content, isWhiteText = false }: { content: string; isWhiteText?: boolean }) {
@@ -525,6 +533,12 @@ function FloatingAiTutorInner() {
     if (chatVisible && isLoading && isNearBottomRef.current) scrollToBottom("smooth");
   }, [isLoading, chatVisible]);
 
+  const keyboard = useVisibleBox(phoneKeyboardBox);
+  // The list gets shorter with the keyboard up: a reader at the end stays there.
+  useLayoutEffect(() => {
+    if (chatVisible && isNearBottomRef.current) scrollToBottom("auto");
+  }, [keyboard?.height, chatVisible]);
+
   // On a device with a mouse the caret is ready in the message box when the
   // panel opens; on a phone that would raise the keyboard over the panel.
   // Closing gives the focus back to what had it.
@@ -780,6 +794,7 @@ function FloatingAiTutorInner() {
             aria-modal="true"
             aria-label={isAdmin ? "Trung tâm tin nhắn hỗ trợ học viên" : "Cửa sổ hỗ trợ trực tuyến BreadTrans"}
             className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-2 sm:right-4 md:bottom-8 md:right-8 w-[calc(100vw-1rem)] max-w-sm md:w-[420px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl z-[50] border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col h-[min(78dvh,580px)] max-h-[calc(100dvh-5.5rem)]"
+            style={keyboard ? { top: keyboard.top + 8, height: keyboard.height - 16, bottom: "auto", maxHeight: "none", zIndex: 80 } : undefined}
           >
             {/* ======================================================== */}
             {/* 1. MÀN HÌNH DANH SÁCH HỌC SINH (DÀNH CHO ADMIN) */}
@@ -1199,8 +1214,8 @@ function FloatingAiTutorInner() {
                           ? `Trả lời ${currentThread.studentName}...`
                           : "Chuyển sang hỗ trợ trực tiếp để trò chuyện..."
                         : currentThread.mode === "HUMAN"
-                        ? "Nhập tin nhắn gửi đến Quản Trị Viên..."
-                        : "Hỏi Trợ lý Bánh Mì bất kỳ điều gì..."
+                        ? "Nhắn quản trị viên..."
+                        : "Hỏi Trợ lý Bánh Mì..."
                     }
                     className="flex-1 resize-none overflow-y-auto bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 rounded-2xl px-4 py-3 text-sm leading-5 font-medium outline-none focus:ring-2 focus:ring-orange-400/50 border border-slate-200 dark:border-slate-700"
                   />

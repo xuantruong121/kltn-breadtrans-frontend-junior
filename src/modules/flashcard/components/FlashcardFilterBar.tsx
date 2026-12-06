@@ -76,7 +76,7 @@ export const FlashcardFilterBar: React.FC<FlashcardFilterBarProps> = ({
         </div>
 
         {/* Filter controls row */}
-        <div className="grid grid-cols-2 items-center gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
+        <div className="grid grid-cols-1 items-center gap-2.5 min-[390px]:grid-cols-2 sm:flex sm:flex-wrap sm:gap-3">
           {/* Category Filter */}
           <div className="relative flex-1 sm:flex-initial sm:min-w-[160px]">
             <label htmlFor="flashcard-category-filter" className="sr-only">
