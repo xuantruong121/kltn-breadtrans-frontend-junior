@@ -11,3 +11,16 @@ export function visibleBox(visual: { offsetTop: number; height: number } | null 
   if (!visual || visual.height <= 0) return null;
   return { top: Math.max(0, Math.round(visual.offsetTop)), height: Math.round(visual.height) };
 }
+
+/**
+ * The visible box while the on-screen keyboard is up, else null. A browser
+ * toolbar moves less than 150px; a page zoomed by hand is not a keyboard.
+ */
+export function keyboardBox(
+  visual: { offsetTop: number; height: number; scale?: number } | null | undefined,
+  windowHeight: number,
+): VisibleBox | null {
+  if ((visual?.scale ?? 1) > 1.01) return null;
+  const box = visibleBox(visual);
+  return box && windowHeight - box.height > 150 ? box : null;
+}
