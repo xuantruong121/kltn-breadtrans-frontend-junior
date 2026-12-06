@@ -301,9 +301,9 @@ export default function SpeakingExercisesPage() {
 
       <section className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs sm:p-5 space-y-4">
         {/* Row 1: Search Input (with Ctrl+K / Cmd+K badge and clear button) & Lĩnh vực Chips */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-3">
           {/* Search Input */}
-          <div className="relative flex-1 lg:max-w-md">
+          <div className="relative flex-1 lg:min-w-64 lg:max-w-md">
             <Search
               size={18}
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400"
@@ -342,7 +342,7 @@ export default function SpeakingExercisesPage() {
           </div>
 
           {/* Lĩnh vực chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:flex-wrap lg:pb-0">
             {chips.map((chip) => (
               <button
                 key={chip.code}
