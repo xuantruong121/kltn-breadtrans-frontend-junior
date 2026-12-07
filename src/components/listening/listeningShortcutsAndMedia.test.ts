@@ -530,7 +530,27 @@ test("Audio player: Câu tiếp theo starts the next question's audio", () => {
   assert.ok(prev.includes("setAutoPlayQuestionId(null)"));
   assert.ok(workspace.includes("autoPlay={autoPlayQuestionId === currentQuestion.id}"));
   assert.ok(player.includes("autoPlay?: boolean"));
-  assert.ok(player.includes("shouldAutoPlay({ requested, previousTrackKey: previous, trackKey })"));
+  assert.ok(player.includes("decideQuestionAudio({"));
+});
+
+test("Audio player: one player serves every question, so a shared recording is not reset", () => {
+  const workspace = fs.readFileSync(
+    path.resolve(process.cwd(), "src/components/listening/ListeningComprehensionWorkspace.tsx"),
+    "utf-8",
+  );
+  const player = fs.readFileSync(
+    path.resolve(process.cwd(), "src/components/listening/ListeningAudioPlayer.tsx"),
+    "utf-8",
+  );
+  const usage = workspace.slice(workspace.indexOf("<ListeningAudioPlayer"));
+  assert.equal(usage.slice(0, usage.indexOf("/>")).includes("key={"), false);
+  // The audio element is emptied only on unmount, not on every question change.
+  const questionEffect = player.slice(
+    player.indexOf("// Ask where the audio lives"),
+    player.indexOf("// Leaving the page is the only time"),
+  );
+  assert.equal(questionEffect.includes('.src = ""'), false);
+  assert.ok(player.includes("Tự phát lại khi sang câu"));
 });
 
 test("Audio player: ListeningAudioPlayer no longer has conflicting Shift+ArrowLeft or Ctrl+Space listeners", () => {
