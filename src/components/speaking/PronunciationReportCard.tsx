@@ -1039,27 +1039,21 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
           </div>
         )}
 
-      {/* 5. BOTTOM DIAGNOSTIC DECK: Word-Level Assessment */}
-      {phase === "COMPLETED" && !isNoSpeech ? (
+      {/* 5. BOTTOM DIAGNOSTIC DECK: Word-Level Assessment. A free answer has none: what the system heard is drawn under the question (HeardSentenceCard). */}
+      {phase === "COMPLETED" && !isNoSpeech && scripted ? (
         <div className="space-y-3 rounded-2xl bg-slate-50/80 dark:bg-slate-850 p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
             <span className="text-sm sm:text-base font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Activity size={18} className="text-amber-700 dark:text-amber-400" />
-              <span>{scripted ? "Đánh giá theo từng từ" : "Hệ thống nghe được"}</span>
+              <span>Đánh giá theo từng từ</span>
             </span>
-            {scripted && (
-              <span className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400">
-                Nhấp vào từ để xem chi tiết và tra từ điển
-              </span>
-            )}
+            <span className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400">
+              Nhấp vào từ để xem chi tiết và tra từ điển
+            </span>
           </div>
 
           {/* Word-level diagnostic badges */}
-          {!scripted ? (
-            <p className="text-sm sm:text-base leading-relaxed text-slate-800 dark:text-slate-200">
-              {feedback?.transcript ? `"${feedback.transcript}"` : "Không có bản ghi chữ."}
-            </p>
-          ) : wordsList && wordsList.length > 0 ? (
+          {wordsList && wordsList.length > 0 ? (
             <div className="flex flex-wrap gap-2 py-1">
               {wordsList.map((item, idx) => {
                 const isSelected = selectedWordIndex === idx;

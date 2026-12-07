@@ -54,6 +54,8 @@ import {
 } from "@/lib/speaking/speakingAudioWorkletLogic";
 import { WordDictionaryPopup } from "@/components/speaking/WordDictionaryPopup";
 import { PronunciationReportCard } from "@/components/speaking/PronunciationReportCard";
+import { HeardSentenceCard } from "@/components/speaking/HeardSentenceCard";
+import { wordsForIpa } from "@/lib/speaking/heardSentence";
 import { PracticeLoadingScreen } from "@/components/practice/PracticeLoadingScreen";
 import { PracticeExitConfirmDialog } from "@/components/practice/PracticeExitConfirmDialog";
 import { PracticeHeader } from "@/components/practice/PracticeHeader";
@@ -367,6 +369,42 @@ export default function SpeakingExerciseDetailPage() {
       ),
     [mySubmissions, exerciseId, currentSubmission?.id],
   );
+  const isScriptedExercise = ["READ_ALOUD", "PRONUNCIATION_DRILL"].includes(
+    String(exercise?.taskType ?? "READ_ALOUD"),
+  );
+  const resultHasSpeech =
+    isCompleted &&
+    !currentSubmission?.aiFeedback?.isSilentOrNoSpeech &&
+    currentSubmission?.lastErrorCode !== "NO_SPEECH";
+  // IPA appears only once the result does (owner 2026-12-07): it is asked for
+  // then, never while the learner is still reading or recording.
+  const ipaWords = useMemo(
+    () =>
+      resultHasSpeech
+        ? wordsForIpa(
+            isScriptedExercise
+              ? [exercise?.targetText]
+              : [
+                  currentSubmission?.aiFeedback?.transcript,
+                  currentSubmission?.aiFeedback?.correctedSentence,
+                ],
+          )
+        : [],
+    [
+      resultHasSpeech,
+      isScriptedExercise,
+      exercise?.targetText,
+      currentSubmission?.aiFeedback?.transcript,
+      currentSubmission?.aiFeedback?.correctedSentence,
+    ],
+  );
+  const { data: wordIpa } = useQuery({
+    queryKey: ["speaking-word-ipa", ipaWords.join(",")],
+    queryFn: () => speakingService.getWordIpa(ipaWords),
+    enabled: ipaWords.length > 0,
+    staleTime: Infinity,
+    retry: false,
+  });
   const shouldConfirmExit = !isCompleted;
   const isStage1 = phase === "READY" || phase === "RECORDING";
   const isAnalyzing =
@@ -1515,6 +1553,8 @@ export default function SpeakingExerciseDetailPage() {
     text: string,
     wordsAssessment?: WordAssessmentItem[],
     isStage1Mode: boolean = false,
+    /** IPA by lower-case word; passed only once the result is shown. */
+    ipaMap?: Record<string, string>,
   ) => {
     const tokens = text.match(WORD_TOKEN_REGEX) || [text];
     let wordIndex = 0;
@@ -1620,7 +1660,9 @@ export default function SpeakingExerciseDetailPage() {
             }
           }
 
-          return (
+          const phonetic = ipaMap?.[normalizeWordForMatching(token)];
+
+          const wordButton = (
             <button
               key={`${token}-${index}`}
               type="button"
@@ -1631,6 +1673,21 @@ export default function SpeakingExerciseDetailPage() {
             >
               {token}
             </button>
+          );
+          // The IPA sits under the word, outside the button, so the word's
+          // underline (colour grade) does not run under it.
+          return phonetic ? (
+            <span
+              key={`${token}-${index}`}
+              className="inline-flex flex-col items-center"
+            >
+              {wordButton}
+              <span className="-mt-0.5 text-sm font-medium leading-tight text-slate-600 dark:text-slate-400">
+                {phonetic}
+              </span>
+            </span>
+          ) : (
+            wordButton
           );
         })}
       </div>
@@ -2166,7 +2223,7 @@ export default function SpeakingExerciseDetailPage() {
           <main className="flex-1 w-full grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800 overflow-y-auto lg:overflow-hidden min-h-0 transition-all duration-500">
             {/* Left Panel: Target Text & Context Canvas */}
             <section className="w-full lg:h-full p-5 sm:p-6 lg:p-7 flex flex-col justify-between lg:overflow-y-auto bg-white dark:bg-slate-900 lg:min-h-0">
-              <div className="flex-1 flex flex-col min-h-0">
+              <div className="flex-1 flex flex-col">
                 {/* Instruction Header */}
                 <div className="flex items-center justify-between gap-2 mb-3 shrink-0">
                   <div className="space-y-0.5">
@@ -2226,20 +2283,19 @@ export default function SpeakingExerciseDetailPage() {
                     <span>Nội dung bài {speakingMode.label}</span>
                   </div>
 
+                  {/* Colours and IPA belong to the target text only for a read-aloud exercise. A free answer's words are what the learner said, drawn in the card below. */}
                   {renderInteractiveTargetWords(
                     exercise.targetText || "",
-                    phase === "COMPLETED" &&
-                      !currentSubmission?.aiFeedback?.isSilentOrNoSpeech &&
-                      currentSubmission?.lastErrorCode !== "NO_SPEECH"
+                    isScriptedExercise && resultHasSpeech
                       ? currentSubmission?.aiFeedback?.words
                       : undefined,
                     false,
+                    isScriptedExercise && resultHasSpeech ? wordIpa : undefined,
                   )}
 
                   {/* In-Context Assessment Legend */}
-                  {phase === "COMPLETED" &&
-                    !currentSubmission?.aiFeedback?.isSilentOrNoSpeech &&
-                    currentSubmission?.lastErrorCode !== "NO_SPEECH" &&
+                  {isScriptedExercise &&
+                    resultHasSpeech &&
                     Array.isArray(currentSubmission?.aiFeedback?.words) &&
                     currentSubmission.aiFeedback.words.length > 0 && (
                       <div
@@ -2299,6 +2355,20 @@ export default function SpeakingExerciseDetailPage() {
                     </span>
                   </div>
                 </div>
+
+                {/* Free answers only: what the system heard, right under the question. */}
+                {!isScriptedExercise && resultHasSpeech && (
+                  <HeardSentenceCard
+                    transcript={currentSubmission?.aiFeedback?.transcript}
+                    words={currentSubmission?.aiFeedback?.words}
+                    correctedSentence={
+                      currentSubmission?.aiFeedback?.correctedSentence
+                    }
+                    ipa={wordIpa}
+                    onPlaySample={handlePlayIsolatedWordSample}
+                    onSelectWord={openDictionary}
+                  />
+                )}
               </div>
 
               {/* Collapsible Guidelines Drawer */}
