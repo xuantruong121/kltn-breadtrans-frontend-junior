@@ -22,7 +22,7 @@ const quicksand = Quicksand({
 });
 
 export const metadata: Metadata = {
-  title: "BreadTrans - Tự học tiếng Anh theo lộ trình",
+  title: "BreadTrans",
   description:
     "Nền tảng tự học tiếng Anh theo kỹ năng, cấp độ và chủ đề; luyện đề theo nhiều dạng chứng chỉ.",
   // Added to the home screen of an iPhone, it opens without Safari's bars.
