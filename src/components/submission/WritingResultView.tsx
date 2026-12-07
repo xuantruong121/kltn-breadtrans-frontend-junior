@@ -9,6 +9,7 @@ import { PICTURE_TASK_TYPE, pictureNeighbours, pictureTitle } from "@/lib/writin
 import { PracticeWritingDetail } from "@/components/writing/PracticeWritingDetail";
 import { WritingRevisionPanel } from "@/components/writing/WritingRevisionPanel";
 import { resultTitle } from "./submissionReviewLogic";
+import { quizQuestNote, writingQuestPercent } from "@/lib/gamification/questThreshold";
 
 /**
  * The result of a Writing task, in the same frame as the listening and
@@ -45,6 +46,14 @@ export function WritingResultView({
       ? taskHref(exercise.nextQuestionId)
       : null;
   const score = feedback?.score ?? analytics.overallScore;
+  const questNote = quizQuestNote(
+    writingQuestPercent({
+      score: feedback?.score,
+      maxScore: feedback?.maxScore,
+      isPicture,
+      exercise,
+    }),
+  );
 
   const subline = [
     isPicture ? "Viết câu theo tranh" : "Luyện viết",
@@ -67,6 +76,9 @@ export function WritingResultView({
           {isPicture ? pictureTitle(exercise?.keywords) : resultTitle(analytics)}
         </h1>
         <p className="mt-1 text-[15px] text-slate-600 dark:text-slate-400">{subline}</p>
+        {questNote && (
+          <p className="mt-1 text-[15px] text-slate-600 dark:text-slate-400">{questNote}</p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">

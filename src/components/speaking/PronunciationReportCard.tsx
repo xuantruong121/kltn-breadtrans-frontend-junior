@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/services/speaking.service";
 import type { SpeakingAttemptPhase } from "@/lib/speaking/speakingPracticeLogic";
 import { AiQuotaNotice } from "@/components/subscription/AiQuotaNotice";
+import { speakingQuestNote } from "@/lib/gamification/questThreshold";
 import type { AiQuotaExhausted } from "@/modules/subscription/aiQuota";
 import {
   formatSpeakingTime,
@@ -677,6 +678,12 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
             <span>Luyện phát âm</span>
           </div>
         </div>
+      )}
+
+      {phase === "COMPLETED" && !isNoSpeech && speakingQuestNote(overallScore) && (
+        <p className="-mt-2 text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-400">
+          {speakingQuestNote(overallScore)}
+        </p>
       )}
 
       {/* 3. INTERACTIVE DUAL AUDIO TRACKS & SEQUENTIAL COMPARISON */}
