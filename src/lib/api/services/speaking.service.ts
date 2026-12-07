@@ -112,6 +112,10 @@ export interface PronunciationAssessmentData {
   contentScore?: number;
   contentRelevance?: "ON_TASK" | "PARTIAL" | "OFF_TOPIC";
   contentComment?: string;
+  /** Grammar of the main sentence; CLEAR_ERRORS caps the content score at 6 (2026-12-07). */
+  contentGrammar?: "OK" | "MINOR_ERRORS" | "CLEAR_ERRORS";
+  /** The answer rewritten as correct English; absent when no change is needed. */
+  correctedSentence?: string;
 }
 
 export interface SpeakingSubmissionDetail {
@@ -348,6 +352,14 @@ export const speakingService = {
 
   getMySubmissions: async (): Promise<SpeakingSubmissionSummary[]> => {
     return await axiosClient.get("/speaking/submissions/my");
+  },
+
+  /** IPA per lower-case word, between slashes. A word without one is simply absent. */
+  getWordIpa: async (words: string[]): Promise<Record<string, string>> => {
+    const result = (await axiosClient.post("/speaking/word-ipa", {
+      words,
+    })) as unknown as { ipa?: Record<string, string> };
+    return result?.ipa ?? {};
   },
 
   generateTts: async (
