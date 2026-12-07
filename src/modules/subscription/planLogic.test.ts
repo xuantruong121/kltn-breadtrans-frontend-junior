@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 
 import {
   resolveEffectivePlanDisplay,
+  subscriptionSourceLabel,
   getPlusPricingDisplay,
   getPlanCardCta,
   planExpiryBannerState,
@@ -192,6 +193,29 @@ describe("1. Effective Plan Resolution & Free Plan Display", () => {
     const freeCta = getPlanCardCta("FREE", plusPlan, null);
     assert.equal(freeCta.isCurrent, false);
     assert.equal(freeCta.disabled, true);
+  });
+});
+
+describe("1b. Source of the current plan", () => {
+  const withSource = (source?: string) => {
+    const plan = makePaidPlusPlan();
+    plan.subscription = { ...plan.subscription!, source: source as never };
+    return plan;
+  };
+
+  test("each source has its own label", () => {
+    assert.equal(resolveEffectivePlanDisplay(withSource("PURCHASE")).sourceText, "Chuyển khoản VietQR");
+    assert.equal(resolveEffectivePlanDisplay(withSource("ADMIN")).sourceText, "Admin tặng");
+    assert.equal(resolveEffectivePlanDisplay(withSource("TRIAL")).sourceText, "Dùng thử");
+    assert.equal(resolveEffectivePlanDisplay(withSource("REFERRAL")).sourceText, "Giới thiệu bạn bè");
+    assert.equal(resolveEffectivePlanDisplay(withSource("MARKET")).sourceText, "Cửa hàng");
+  });
+
+  test("an older server without source, a free plan and no plan show a dash, never VietQR", () => {
+    assert.equal(resolveEffectivePlanDisplay(withSource(undefined)).sourceText, "-");
+    assert.equal(resolveEffectivePlanDisplay(makeEffectivePlan()).sourceText, "-");
+    assert.equal(resolveEffectivePlanDisplay(null).sourceText, "-");
+    assert.equal(subscriptionSourceLabel("SOMETHING_NEW"), "-");
   });
 });
 
