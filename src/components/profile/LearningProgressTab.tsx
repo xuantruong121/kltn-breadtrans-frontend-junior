@@ -20,6 +20,8 @@ import {
 import { useAuthStore } from "@/stores/authStore";
 import { LearningGoalPanel } from "@/components/learning-path/LearningGoalPanel";
 import { Pagination } from "@/components/ui/Pagination";
+import { learningPathService } from "@/lib/api/services/learningPath.service";
+import { nextTodayItem } from "@/lib/learning-path/recommendation";
 import {
   userService,
   type SkillProgressSummary,
@@ -116,9 +118,10 @@ export function LearningProgressTab() {
     staleTime: 60_000,
   });
 
-  const { data: dailyPractice } = useQuery({
-    queryKey: ["daily-practice", user?.id],
-    queryFn: userService.getDailyPractice,
+  // The same recommender as the dashboard's "Bài luyện hôm nay" card.
+  const { data: todayPlan } = useQuery({
+    queryKey: ["learning-path-today"],
+    queryFn: learningPathService.getToday,
     enabled: Boolean(user?.id),
     staleTime: 60_000,
   });
@@ -146,20 +149,18 @@ export function LearningProgressTab() {
 
   // Resumable Continue Learning Item
   const resumableItem = useMemo(() => {
-    // Priority 1: Unfinished daily practice item
-    if (dailyPractice?.items && dailyPractice.items.length > 0) {
-      const pendingPractice = dailyPractice.items.find((item) => !item.isCompleted);
-      if (pendingPractice) {
-        return {
-          type: "PRACTICE" as const,
-          badge: "Luyện tập hôm nay",
-          title: pendingPractice.title,
-          subtitle: pendingPractice.reasonLabel,
-          progress: null,
-          route: pendingPractice.route,
-          ctaText: "Luyện tập ngay",
-        };
-      }
+    // Priority 1: the recommender's next open item of today's frame
+    const next = nextTodayItem(todayPlan);
+    if (next) {
+      return {
+        type: "PRACTICE" as const,
+        badge: "Luyện tập hôm nay",
+        title: next.title,
+        subtitle: next.reasons[0] ?? "Hợp với trình độ của bạn",
+        progress: null,
+        route: next.route,
+        ctaText: "Luyện tập ngay",
+      };
     }
 
     // Fallback: General discovery
@@ -172,7 +173,7 @@ export function LearningProgressTab() {
       route: "/exams",
       ctaText: "Luyện đề TOEIC",
     };
-  }, [dailyPractice]);
+  }, [todayPlan]);
 
   if (isSkillsLoading && isHistoryLoading) {
     return (

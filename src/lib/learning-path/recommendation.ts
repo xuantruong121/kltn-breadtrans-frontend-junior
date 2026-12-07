@@ -196,6 +196,21 @@ export function frameStatus(slots: TodaySlot[]): string {
   return left > 0 ? `Còn khoảng ${left} phút` : "";
 }
 
+/**
+ * The suggestion a "continue" card shows: the frame's next open item, a skill
+ * nudged by the balance first, then the frame's order. A done, empty or
+ * locked slot is skipped; null when nothing is left.
+ */
+export function nextTodayItem(
+  plan: Pick<TodayPlan, "slots"> | null | undefined,
+): RecommendationItem | null {
+  const todo = (plan?.slots ?? []).filter(
+    (slot) => slot.state === "TODO" && slot.item?.status === "OPEN",
+  );
+  const slot = todo.find((s) => s.nudged) ?? todo[0];
+  return slot?.item ?? null;
+}
+
 /** "Đã làm hôm nay · 80%", or the count when several items were done. */
 export function doneLine(done: TodaySlot["done"]): string {
   if (!done) return "Đã làm hôm nay";
