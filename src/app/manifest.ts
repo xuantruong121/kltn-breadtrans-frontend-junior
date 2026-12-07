@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "BreadTrans - Tự học tiếng Anh",
+    name: "BreadTrans",
     short_name: "BreadTrans",
     description: "Nền tảng tự học tiếng Anh theo kỹ năng, cấp độ và chủ đề.",
     lang: "vi",

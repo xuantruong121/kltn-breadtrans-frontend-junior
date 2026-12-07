@@ -7,7 +7,7 @@ import { LandingRedirect } from "@/components/landing/LandingRedirect";
 // ("nhiều dạng chứng chỉ"). The words follow the hero: BreadTrans's own
 // practice material in the TOEIC structure, no exam-board or CEFR claim.
 export const metadata: Metadata = {
-  title: "BreadTrans - Tự học tiếng Anh, luyện đề TOEIC",
+  title: "BreadTrans",
   description:
     "Tự học tiếng Anh qua Nghe, Nói, Đọc, Viết với phản hồi ngay sau khi nộp, và luyện đề theo cấu trúc TOEIC do BreadTrans biên soạn. Bắt đầu miễn phí.",
 };
