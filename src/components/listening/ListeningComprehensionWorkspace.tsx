@@ -145,7 +145,6 @@ export function ListeningComprehensionWorkspace({
   const [currentIndex, setCurrentIndex] = useState(0);
   // The question reached with "Câu tiếp theo" plays its audio by itself.
   const [autoPlayQuestionId, setAutoPlayQuestionId] = useState<number | null>(null);
-  const [lastTrackKey, setLastTrackKey] = useState<string | null>(null);
   const explanationRef = useRef<HTMLDivElement | null>(null);
   const [answersByQuestionId, setAnswersByQuestionId] = useState<
     Record<number, string>
@@ -1368,8 +1367,8 @@ export function ListeningComprehensionWorkspace({
             )}
 
             {/* Audio Control Station */}
+            {/* No key per question: questions sharing one recording keep the same player. */}
             <ListeningAudioPlayer
-              key={currentQuestion.id}
               quizId={quiz.id}
               questionId={currentQuestion.id}
               audioVersion={currentQuestion.audioAssets?.find((asset) => asset.isActive)?.version}
@@ -1384,9 +1383,8 @@ export function ListeningComprehensionWorkspace({
                 setAudioProgress({ currentTime, duration })
               }
               autoPlay={autoPlayQuestionId === currentQuestion.id}
-              previousTrackKey={lastTrackKey}
-              onTrackKey={(trackKey) => {
-                setLastTrackKey(trackKey);
+              showAutoReplay={!isDictation && questions.length > 1}
+              onTrackKey={() => {
                 // One request per press: going back to this question later does not replay it.
                 setAutoPlayQuestionId(null);
               }}

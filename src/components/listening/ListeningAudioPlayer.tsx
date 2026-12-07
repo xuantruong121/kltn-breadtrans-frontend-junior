@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Pause, Play, Rewind, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { quizService } from "@/lib/api/services/quiz.service";
 import { AudioScrubber } from "./AudioScrubber";
-import { audioTrackKey, shouldAutoPlay } from "./listeningAutoPlay";
+import { audioTrackKey, decideQuestionAudio } from "./listeningAutoPlay";
+import { useAutoReplayPreference } from "./useAutoReplayPreference";
 
 interface ListeningAudioPlayerProps {
   quizId: number;
@@ -17,10 +18,10 @@ interface ListeningAudioPlayerProps {
   onPlaybackChange?: (isPlaying: boolean) => void;
   /** Start playing once the audio is ready (the learner pressed "Câu tiếp theo"). */
   autoPlay?: boolean;
-  /** The recording heard on the previous question; the same one is not replayed by itself. */
-  previousTrackKey?: string | null;
   /** Reports which recording this question plays. */
   onTrackKey?: (trackKey: string) => void;
+  /** Offer "Tự phát lại khi sang câu": useful when several questions share one recording. */
+  showAutoReplay?: boolean;
 }
 
 function formatTime(seconds: number): string {
@@ -40,15 +41,21 @@ export function ListeningAudioPlayer({
   onProgress,
   onPlaybackChange,
   autoPlay = false,
-  previousTrackKey = null,
   onTrackKey,
+  showAutoReplay = false,
 }: ListeningAudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [autoReplay, setAutoReplay] = useAutoReplayPreference();
   // Read once the URL arrives, so a parent re-render does not refetch the audio.
-  const autoPlayRef = useRef({ autoPlay, previousTrackKey, onTrackKey });
+  const autoPlayRef = useRef({ autoPlay, autoReplay, onTrackKey });
   useEffect(() => {
-    autoPlayRef.current = { autoPlay, previousTrackKey, onTrackKey };
+    autoPlayRef.current = { autoPlay, autoReplay, onTrackKey };
   });
+  // The recording now in the <audio>. The player stays mounted across questions,
+  // so a question sharing this recording keeps its position, speed and play state.
+  const loadedRef = useRef<{ trackKey: string; audioVersion?: number; fetchKey: number } | null>(
+    null,
+  );
 
   const [loadedQuestionId, setLoadedQuestionId] = useState<number | null>(null);
   const [errorQuestionId, setErrorQuestionId] = useState<number | null>(null);
@@ -67,6 +74,8 @@ export function ListeningAudioPlayer({
 
   const isLoading = loadedQuestionId !== questionId && errorQuestionId !== questionId;
   const error = errorQuestionId === questionId;
+  // Between two questions the previous recording is still in the player: no spinner flash then.
+  const showSpinner = isLoading && loadedQuestionId === null;
 
   // Ask where the audio lives on question change or manual retry; the browser
   // then streams it from storage (and caches a dialogue's shared track once).
@@ -80,13 +89,34 @@ export function ListeningAudioPlayer({
       .then(({ url, artifact }) => {
         if (!isMounted) return;
         const trackKey = audioTrackKey(url, artifact?.id);
-        const { autoPlay: requested, previousTrackKey: previous, onTrackKey: report } =
+        const { autoPlay: requested, autoReplay: replay, onTrackKey: report } =
           autoPlayRef.current;
+        const loaded = loadedRef.current;
+        // A retry, a new audio version or a failed stream must load the file again.
+        const reusable =
+          loaded !== null &&
+          loaded.audioVersion === audioVersion &&
+          loaded.fetchKey === fetchKey &&
+          !!currentAudio?.getAttribute("src") &&
+          !currentAudio.error;
+        const decision = decideQuestionAudio({
+          loadedTrackKey: reusable ? loaded.trackKey : null,
+          trackKey,
+          requested,
+          autoReplay: replay,
+        });
         if (currentAudio) {
-          currentAudio.src = url;
-          currentAudio.playbackRate = playbackRateRef.current;
-          currentAudio.load();
-          if (shouldAutoPlay({ requested, previousTrackKey: previous, trackKey })) {
+          if (decision.action === "load") {
+            // A different recording replaces the one in the player; never two at once.
+            currentAudio.pause();
+            currentAudio.src = url;
+            currentAudio.playbackRate = playbackRateRef.current;
+            currentAudio.load();
+            loadedRef.current = { trackKey, audioVersion, fetchKey };
+          } else if (decision.action === "restart") {
+            currentAudio.currentTime = 0;
+          }
+          if (decision.play) {
             // A browser that blocks playback leaves the Play button as before.
             void currentAudio.play().catch(() => setIsPlaying(false));
           }
@@ -104,18 +134,29 @@ export function ListeningAudioPlayer({
         ) {
           return;
         }
+        // The question has no audio to show: stop the previous question's recording.
+        currentAudio?.pause();
+        loadedRef.current = null;
         setErrorQuestionId(questionId);
       });
 
     return () => {
       isMounted = false;
       controller.abort();
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio.src = "";
-      }
     };
   }, [audioVersion, quizId, questionId, fetchKey]);
+
+  // Leaving the page is the only time the audio element is emptied.
+  useEffect(() => {
+    const audio = audioRef.current;
+    return () => {
+      loadedRef.current = null;
+      if (audio) {
+        audio.pause();
+        audio.src = "";
+      }
+    };
+  }, []);
 
   // Handle Play/Pause
   const togglePlay = () => {
@@ -314,7 +355,7 @@ export function ListeningAudioPlayer({
                 aria-label={isPlaying ? "Tạm dừng" : "Phát âm thanh"}
                 className="flex size-12 items-center justify-center rounded-xl bg-amber-500 text-white shadow-sm transition-all hover:bg-amber-600 active:scale-95 disabled:cursor-wait focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 cursor-pointer"
               >
-                {isLoading ? (
+                {showSpinner ? (
                   <Loader2 size={21} className="animate-spin" aria-hidden="true" />
                 ) : isPlaying ? (
                   <Pause size={21} fill="currentColor" aria-hidden="true" />
@@ -337,20 +378,34 @@ export function ListeningAudioPlayer({
               </button>
             </div>
 
-            <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-600 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300">
-              <span>Tốc độ</span>
-              <select
-                value={playbackRate}
-                onChange={(event) => handleRateChange(Number(event.target.value))}
-                aria-label="Tốc độ phát audio"
-                className="cursor-pointer bg-transparent font-extrabold text-slate-800 outline-none dark:text-slate-100 [&>option]:bg-white [&>option]:text-slate-900 dark:[&>option]:bg-slate-900 dark:[&>option]:text-slate-100"
-              >
-                <option value={0.75}>0.75x</option>
-                <option value={1}>1.0x (Chuẩn)</option>
-                <option value={1.25}>1.25x</option>
-                <option value={1.5}>1.5x</option>
-              </select>
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              {showAutoReplay && (
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-600 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={autoReplay}
+                    onChange={(event) => setAutoReplay(event.target.checked)}
+                    className="size-4 cursor-pointer accent-amber-500"
+                  />
+                  <span>Tự phát lại khi sang câu</span>
+                </label>
+              )}
+
+              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-600 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300">
+                <span>Tốc độ</span>
+                <select
+                  value={playbackRate}
+                  onChange={(event) => handleRateChange(Number(event.target.value))}
+                  aria-label="Tốc độ phát audio"
+                  className="cursor-pointer bg-transparent font-extrabold text-slate-800 outline-none dark:text-slate-100 [&>option]:bg-white [&>option]:text-slate-900 dark:[&>option]:bg-slate-900 dark:[&>option]:text-slate-100"
+                >
+                  <option value={0.75}>0.75x</option>
+                  <option value={1}>1.0x (Chuẩn)</option>
+                  <option value={1.25}>1.25x</option>
+                  <option value={1.5}>1.5x</option>
+                </select>
+              </label>
+            </div>
           </div>
 
           {/* Timeline & Scrubber */}
@@ -363,7 +418,7 @@ export function ListeningAudioPlayer({
                 value={currentTime}
                 max={duration}
                 onChange={handleSeek}
-                disabled={isLoading || duration === 0}
+                disabled={showSpinner || duration === 0}
                 ariaLabel="Thanh thời gian âm thanh"
                 valueText={`${formatTime(currentTime)} / ${formatTime(duration)}`}
               />
