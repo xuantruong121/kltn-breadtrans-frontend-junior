@@ -9,6 +9,7 @@ import Confetti from "react-confetti";
 import { WritingResultView } from "./WritingResultView";
 import { ReviewQuestionCard } from "./ReviewQuestionCard";
 import { ReviewSummaryRail } from "./ReviewSummaryRail";
+import { quizQuestNote } from "@/lib/gamification/questThreshold";
 import {
   filterRows,
   questionAnchor,
@@ -135,6 +136,11 @@ export default function SubmissionAnalyticsPage(props: {
         <p className="mt-1 text-[15px] text-slate-600 dark:text-slate-400">
           {labels.skill} · Đúng {analytics.totalCorrect}/{analytics.totalQuestions} câu ({analytics.overallAccuracyPercent}%)
         </p>
+        {kind !== "exam" && quizQuestNote(analytics.overallAccuracyPercent) && (
+          <p className="mt-1 text-[15px] text-slate-600 dark:text-slate-400">
+            {quizQuestNote(analytics.overallAccuracyPercent)}
+          </p>
+        )}
       </div>
 
       {/* Questions on the left, the score and next steps in a sticky rail on the right. */}
