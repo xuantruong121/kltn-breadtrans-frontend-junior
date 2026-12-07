@@ -2,6 +2,7 @@ import axiosClient from "../axiosClient";
 import type { GateAttempt, GateResult, GateStatus } from "@/lib/learning-path/levelLock";
 import type { LearnerProfile, StarterRoadmap } from "@/lib/learning-path/onboarding";
 import type { PracticeSkill } from "@/lib/learning-path/practiceLevel";
+import type { QuestTargets } from "@/lib/gamification/questTargets";
 import type { GrammarRecommendation, LearningContentType, ProgressRow, RecommendationItem, TodayPlan, WeekPlan } from "@/lib/learning-path/recommendation";
 
 export const learningPathService = {
@@ -9,6 +10,7 @@ export const learningPathService = {
   updateProfile: (body: Record<string, unknown>): Promise<LearnerProfile> =>
     axiosClient.put("/learning-path/profile", body),
   getToday: (): Promise<TodayPlan> => axiosClient.get("/learning-path/today"),
+  getQuestTargets: (): Promise<QuestTargets> => axiosClient.get("/learning-path/quest-targets"),
   getWeek: (): Promise<WeekPlan> => axiosClient.get("/learning-path/week"),
   getProgress: (): Promise<ProgressRow[]> => axiosClient.get("/learning-path/progress"),
   getRecommended: (skill: PracticeSkill): Promise<RecommendationItem[]> =>

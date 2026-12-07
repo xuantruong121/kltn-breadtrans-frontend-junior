@@ -7,6 +7,7 @@ import {
   filterBySkill,
   frameStatus,
   lockLabel,
+  nextTodayItem,
   nudgeReason,
   otherSuggestions,
   progressLine,
@@ -133,4 +134,25 @@ test("a progress line shows a trend only when there is one", () => {
   assert.equal(progressLine({ ...row, trend: -5 }), "6 bài, trung bình 72%, giảm 5 điểm gần đây");
   assert.equal(progressLine({ ...row, trend: null }), "6 bài, trung bình 72%");
   assert.equal(progressLine({ ...row, attempts: 0, average: null }), "Chưa có bài nào");
+});
+
+test("the continue card takes the next open item of the frame, a nudged skill first", () => {
+  const make = (skill: TodaySlot["skill"], title: string, over: Partial<TodaySlot> = {}, status: RecommendationItem["status"] = "OPEN"): TodaySlot => ({
+    skill,
+    state: "TODO",
+    item: { title, status, skill, reasons: ["Vừa sức mức Cơ bản của bạn"] } as RecommendationItem,
+    done: null,
+    nudged: false,
+    ...over,
+  });
+  const done = make("LISTENING", "Nghe đã xong", { state: "DONE" });
+  const locked = make("READING", "Đọc khoá", {}, "LOCKED_PLAN");
+  const empty = make("SPEAKING", "Nói trống", { state: "EMPTY", item: null });
+  const writing = make("WRITING", "Viết tranh");
+  const speaking = make("SPEAKING", "Nói bộ 1");
+  assert.equal(nextTodayItem({ slots: [done, locked, empty, writing] })?.title, "Viết tranh");
+  assert.equal(nextTodayItem({ slots: [writing, { ...speaking, nudged: true }] })?.title, "Nói bộ 1");
+  assert.equal(nextTodayItem({ slots: [done, locked, empty] }), null);
+  assert.equal(nextTodayItem({ slots: [] }), null);
+  assert.equal(nextTodayItem(undefined), null);
 });

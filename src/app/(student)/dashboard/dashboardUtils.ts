@@ -1,3 +1,4 @@
+import type { QuestTargets } from "@/lib/gamification/questTargets";
 
 export const ALLOWED_INTERNAL_ROUTE_PREFIXES = [
   "/flashcard",
@@ -60,7 +61,7 @@ const SKILL_ROUTE: Record<PlannerSkill, string> = {
   SPEAKING: "/speaking",
 };
 
-/** The practice that advances each quest, in the order the planner is tried. */
+/** The skills whose practice advances each quest. */
 const QUEST_SKILLS: Record<string, PlannerSkill[]> = {
   DO_LISTENING: ["LISTENING"],
   DO_READING: ["READING"],
@@ -71,42 +72,11 @@ const QUEST_SKILLS: Record<string, PlannerSkill[]> = {
   PRACTICE_SPEAKING: ["SPEAKING"],
 };
 
-const PLANNED_LABEL: Record<string, string> = {
-  DO_LISTENING: "Luyện",
-  DO_READING: "Luyện",
-  DO_WRITING: "Luyện",
-  PERFECT_QUIZ: "Luyện",
-  COMPLETE_QUIZ: "Luyện",
-  DO_SPEAKING: "Luyện",
-  PRACTICE_SPEAKING: "Luyện",
-};
-
-/**
- * A speaking exercise counts for one quest only (backend
- * daily-quest-catalog.ts): read-aloud and drills for pronunciation, the rest
- * for free speech. A planned item without a task type is not chosen for
- * either, since it might count for the other one.
- */
-const PRONUNCIATION_TASKS = ["READ_ALOUD", "PRONUNCIATION_DRILL"];
-function countsForQuest(type: string, taskType: string | null | undefined) {
-  if (type === "PRACTICE_SPEAKING") return Boolean(taskType) && PRONUNCIATION_TASKS.includes(taskType!);
-  if (type === "DO_SPEAKING") return Boolean(taskType) && !PRONUNCIATION_TASKS.includes(taskType!);
-  return true;
-}
-
 export type QuestActionInput = {
   type?: string;
   actionLabel?: string;
   actionUrl?: string;
   quest?: { type?: string } | null;
-};
-
-export type PlannedPracticeInput = {
-  skill: string;
-  route: string;
-  isLocked: boolean;
-  isCompleted: boolean;
-  taskType?: string | null;
 };
 
 function opensQuestSkill(route: string, skills: PlannerSkill[]) {
@@ -117,14 +87,14 @@ function opensQuestSkill(route: string, skills: PlannerSkill[]) {
 }
 
 /**
- * Where a daily-quest button goes: today's planned practice for the quest's
- * skills first, then the backend's link if it opens one of those skills, then
- * the skill's home. A quest button never opens a page whose activity cannot
- * advance that quest.
+ * Where a daily-quest button goes: the exercise the Backend picked for the
+ * quest (level fit, track, goal, kind the quest counts), then the Backend's
+ * link if it opens one of the quest's skills, then the skill's home. A quest
+ * button never opens a page whose activity cannot advance that quest.
  */
 export function resolveQuestAction(
   item: QuestActionInput,
-  planned?: PlannedPracticeInput[],
+  targets?: QuestTargets,
 ): { actionLabel: string; actionUrl: string } {
   const type = (item.type ?? item.quest?.type ?? "").toUpperCase();
   const candidateUrl = item.actionUrl?.trim() || "";
@@ -132,18 +102,9 @@ export function resolveQuestAction(
   const skills = QUEST_SKILLS[type];
 
   if (skills) {
-    for (const skill of skills) {
-      const next = planned?.find(
-        (row) =>
-          row.skill === skill &&
-          !row.isLocked &&
-          !row.isCompleted &&
-          countsForQuest(type, row.taskType) &&
-          isSafeInternalRoute(row.route) &&
-          opensQuestSkill(row.route, [skill]),
-      );
-      if (next) return { actionLabel: PLANNED_LABEL[type], actionUrl: next.route };
-    }
+    const target = targets?.[type];
+    if (target && isSafeInternalRoute(target.route) && opensQuestSkill(target.route, skills))
+      return { actionLabel: "Luyện", actionUrl: target.route };
     const fallback = getTypeSpecificQuestFallback(type);
     if (candidateUrl && isSafeInternalRoute(candidateUrl) && opensQuestSkill(candidateUrl, skills))
       return { actionLabel: fallback.actionLabel, actionUrl: candidateUrl };
