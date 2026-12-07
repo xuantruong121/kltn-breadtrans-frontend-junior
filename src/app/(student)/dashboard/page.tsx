@@ -193,11 +193,11 @@ export default function DashboardPage() {
   });
 
 
-  const {
-    data: dailyPractice,
-  } = useQuery({
-    queryKey: ["daily-practice", user?.id],
-    queryFn: userService.getDailyPractice,
+  // Where each quest button opens: one exercise from the recommender, of the
+  // kind the quest counts (Backend quest-target.logic.ts).
+  const { data: questTargets } = useQuery({
+    queryKey: ["quest-targets", user?.id],
+    queryFn: learningPathService.getQuestTargets,
     enabled,
     staleTime: 30_000,
   });
@@ -219,7 +219,7 @@ export default function DashboardPage() {
       queryClient.invalidateQueries({ queryKey: ["user-stats", user?.id] });
       queryClient.invalidateQueries({ queryKey: ["my-pet", user?.id] });
       queryClient.invalidateQueries({ queryKey: ["learning-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["daily-practice", user?.id] });
+      queryClient.invalidateQueries({ queryKey: ["quest-targets", user?.id] });
       queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEYS.effectivePlan });
     };
     window.addEventListener("breadtrans:learning-event", handleLearningEvent);
@@ -938,7 +938,7 @@ export default function DashboardPage() {
                     typeof item.progressPercent === "number"
                       ? Math.min(100, Math.max(0, item.progressPercent))
                       : clampPercentage(item.currentValue, targetValue);
-                  const { actionLabel, actionUrl } = resolveQuestAction(item, dailyPractice?.items);
+                  const { actionLabel, actionUrl } = resolveQuestAction(item, questTargets);
 
                   return (
                     <li key={item.id} className="flex items-start gap-3 py-4">

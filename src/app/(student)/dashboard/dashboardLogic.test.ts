@@ -115,40 +115,24 @@ test("Quest routing correctly separates COMPLETE_QUIZ from DO_LISTENING", () => 
 });
 
 test("a skill-practice quest never opens the exam pages", () => {
-  const plan = (skill: string, route: string, over: Record<string, boolean> = {}) => ({
-    skill,
-    route,
-    isLocked: false,
-    isCompleted: false,
-    ...over,
-  });
   // The old backend link and the old frontend guard both sent it to /exams.
   for (const actionUrl of ["/exams", "/toeic/assessments", "/listening", undefined]) {
     const action = resolveQuestAction({ type: "COMPLETE_QUIZ", actionUrl, actionLabel: "Làm bài kiểm tra" });
     assert.ok(!/^\/(exams|toeic)/.test(action.actionUrl), `${actionUrl} -> ${action.actionUrl}`);
     assert.notEqual(action.actionLabel, "Làm bài kiểm tra");
   }
-  // Today's planned practice wins, skipping a locked or finished one and a
-  // planned skill the quest does not count.
-  const planned = [
-    plan("SPEAKING", "/speaking/4"),
-    plan("LISTENING", "/listening/7", { isCompleted: true }),
-    plan("READING", "/reading/12", { isLocked: true }),
-    plan("WRITING", "/writing/3"),
-  ];
-  assert.deepEqual(resolveQuestAction({ type: "COMPLETE_QUIZ" }, planned), {
+  // The exercise the Backend picked wins.
+  assert.deepEqual(resolveQuestAction({ type: "COMPLETE_QUIZ" }, { COMPLETE_QUIZ: { route: "/writing/3" } }), {
     actionLabel: "Luyện",
     actionUrl: "/writing/3",
   });
-  // A planned route that does not open the planned skill is not followed.
+  // A picked route that does not open one of the quest's skills is not followed.
   assert.equal(
-    resolveQuestAction({ type: "COMPLETE_QUIZ" }, [plan("READING", "/exams/2")]).actionUrl,
+    resolveQuestAction({ type: "COMPLETE_QUIZ" }, { COMPLETE_QUIZ: { route: "/exams/2" } }).actionUrl,
     "/listening",
   );
-  // A planned speaking item without a task type is not followed, since it
-  // might count for the other speaking quest.
   assert.equal(
-    resolveQuestAction({ type: "DO_SPEAKING" }, planned).actionUrl,
+    resolveQuestAction({ type: "DO_SPEAKING" }, { DO_SPEAKING: { route: "/listening/4" } }).actionUrl,
     "/speaking",
   );
   assert.equal(
@@ -239,33 +223,29 @@ test("getVietnamFormattedDate formats date as DD/MM", () => {
   assert.equal(formatted, "09/10");
 });
 
-test("each daily quest opens practice of the kind it counts", () => {
-  const plan = (skill: string, route: string, taskType: string | null = null) => ({
-    skill,
-    route,
-    taskType,
-    isLocked: false,
-    isCompleted: false,
-  });
-  const planned = [
-    plan("LISTENING", "/listening/9"),
-    plan("READING", "/reading/6"),
-    plan("WRITING", "/writing/17"),
-    plan("SPEAKING", "/speaking/16", "RESPOND_TO_QUESTION"),
-    plan("SPEAKING", "/speaking/129", "READ_ALOUD"),
-  ];
-  const go = (type: string) => resolveQuestAction({ type }, planned);
+test("each daily quest opens the exercise the Backend picked for it", () => {
+  const targets = {
+    DO_LISTENING: { route: "/listening/9" },
+    DO_READING: { route: "/reading/6" },
+    DO_WRITING: { route: "/writing/17" },
+    PERFECT_QUIZ: { route: "/reading/60" },
+    // A Speaking set opens at an exercise, with the set in the query.
+    DO_SPEAKING: { route: "/speaking/16?set=speaking-a" },
+    PRACTICE_SPEAKING: { route: "/speaking/129?set=speaking-b" },
+  };
+  const go = (type: string) => resolveQuestAction({ type }, targets);
   assert.equal(go("DO_LISTENING").actionUrl, "/listening/9");
   assert.equal(go("DO_READING").actionUrl, "/reading/6");
   assert.equal(go("DO_WRITING").actionUrl, "/writing/17");
-  assert.equal(go("PERFECT_QUIZ").actionUrl, "/listening/9");
-  // Free speech for "Luyện Speaking", read-aloud for "Thực hành phát âm".
-  assert.equal(go("DO_SPEAKING").actionUrl, "/speaking/16");
-  assert.equal(go("PRACTICE_SPEAKING").actionUrl, "/speaking/129");
+  assert.equal(go("PERFECT_QUIZ").actionUrl, "/reading/60");
+  assert.equal(go("DO_SPEAKING").actionUrl, "/speaking/16?set=speaking-a");
+  assert.equal(go("PRACTICE_SPEAKING").actionUrl, "/speaking/129?set=speaking-b");
   assert.equal(go("PRACTICE_SPEAKING").actionLabel, "Luyện");
-  // Without a fitting planned item, the skill catalog, never an exam page.
+  // No target (nothing open and fitting, or not loaded yet): the skill's list, never an exam page.
   for (const type of ["DO_LISTENING", "DO_READING", "DO_WRITING", "PERFECT_QUIZ", "DO_SPEAKING", "PRACTICE_SPEAKING"]) {
-    const url = resolveQuestAction({ type, actionUrl: "/exams" }).actionUrl;
-    assert.match(url, /^\/(listening|reading|writing|speaking)$/, type);
+    for (const none of [undefined, {}, { [type]: null }]) {
+      const url = resolveQuestAction({ type, actionUrl: "/exams" }, none).actionUrl;
+      assert.match(url, /^\/(listening|reading|writing|speaking)$/, type);
+    }
   }
 });
