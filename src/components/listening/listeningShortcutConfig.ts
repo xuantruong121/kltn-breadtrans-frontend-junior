@@ -436,3 +436,18 @@ export function listeningShortcutLegend(isDictation: boolean): ListeningShortcut
   legend.push({ id: "REWIND", label: "Lùi 5 giây", keys: ["Shift", "ArrowLeft"], keyDisplay: "Shift + ←" });
   return legend;
 }
+
+/**
+ * The shortcuts popover of a dictation (Nghe chép) page: no A-D choice, play
+ * is the backtick, and "Nghe lại" shows the key the learner picked in
+ * Cài đặt (default Ctrl).
+ */
+export function dictationShortcutLegend(
+  replayKey: DictationReplayKey,
+): ListeningShortcutDefinition[] {
+  return listeningShortcutLegend(true).map((shortcut) => {
+    if (shortcut.id === "PLAY_PAUSE") return { ...shortcut, keys: ["`"], keyDisplay: "`" };
+    if (shortcut.id === "REPLAY") return { ...shortcut, keyDisplay: replayKey };
+    return shortcut;
+  });
+}

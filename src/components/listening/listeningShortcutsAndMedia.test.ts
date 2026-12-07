@@ -12,6 +12,7 @@ import {
   isListeningShortcutIgnored,
   type ListeningWorkspaceShortcutActions,
   listeningShortcutLegend,
+  dictationShortcutLegend,
 } from "./listeningShortcutConfig.ts";
 
 function createMockActions(overrides: Partial<ListeningWorkspaceShortcutActions> = {}): {
@@ -608,7 +609,7 @@ test("Dictation settings: mobile suggestions and shortcut tips are wired; Play/P
   assert.ok(content.includes('<option value="`">`</option>'));
   assert.equal(content.includes("<option>Space</option>"), false);
   assert.equal(content.includes("<option>Enter</option>"), false);
-  assert.ok(content.includes("DICTATION_SHORTCUTS.map"));
+  assert.ok(content.includes("dictationShortcutLegend(replayKey).map"));
 });
 
 test("Translation card: DailyDictationWorkspace does not contain 'Translated by ChatGPT'", () => {
@@ -866,4 +867,23 @@ test("Legend: a choice question says Enter moves on, a dictation line says Enter
   assert.equal(label(dictation, "CHECK_OR_NEXT"), "Kiểm tra / Câu tiếp");
   assert.equal(label(dictation, "SELECT_ANSWER"), undefined);
   for (const list of [choice, dictation]) assert.equal(label(list, "REWIND"), "Lùi 5 giây");
+});
+
+test("Dictation popover: no A-D choice, backtick plays, Nghe lại shows the chosen key, no Ctrl+arrow", () => {
+  for (const key of ["Ctrl", "Alt", "Shift"] as const) {
+    const legend = dictationShortcutLegend(key);
+    assert.equal(legend.some((s) => s.id === "SELECT_ANSWER"), false);
+    assert.equal(legend.find((s) => s.id === "PLAY_PAUSE")?.keyDisplay, "`");
+    assert.equal(legend.find((s) => s.id === "REPLAY")?.keyDisplay, key);
+    assert.equal(legend.some((s) => /←|→/.test(s.keyDisplay) && !/Shift/.test(s.keyDisplay)), false);
+  }
+});
+
+test("Dictation page: Ctrl+arrow does not change the sentence (it moves the cursor by word)", () => {
+  const content = fs.readFileSync(
+    path.resolve(process.cwd(), "src/components/listening/DailyDictationWorkspace.tsx"),
+    "utf-8",
+  );
+  assert.equal(/ctrlKey\s*&&\s*e\.key\s*===\s*"Arrow/.test(content), false);
+  assert.equal(content.includes("Ctrl + →"), false);
 });

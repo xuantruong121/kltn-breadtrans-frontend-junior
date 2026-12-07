@@ -33,7 +33,7 @@ import {
 import toast from "react-hot-toast";
 import { PracticeHeader } from "@/components/practice/PracticeHeader";
 import {
-  DICTATION_SHORTCUTS,
+  dictationShortcutLegend,
   createDictationReplayController,
   type DictationReplayKey,
 } from "./listeningShortcutConfig";
@@ -1002,19 +1002,7 @@ export function DailyDictationWorkspace({
       // 1. Process candidate model for configured replay key
       replayController.handleKeyDown(e);
 
-      // 2. Arrow navigation with Ctrl
-      if (e.ctrlKey && e.key === "ArrowRight") {
-        e.preventDefault();
-        if (currentIndex < questions.length - 1) onNext();
-        return;
-      }
-      if (e.ctrlKey && e.key === "ArrowLeft") {
-        e.preventDefault();
-        if (currentIndex > 0) onPrev();
-        return;
-      }
-
-      // 3. Enter -> Check Answer OR Advance to next question
+      // 2. Enter -> Check Answer OR Advance to next question
       if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
         if (isCompletedOrRevealed) {
           e.preventDefault();
@@ -1290,7 +1278,7 @@ export function DailyDictationWorkspace({
         shortcutsEnabled={showShortcutTips}
         shortcutsContent={
           <div data-shortcuts-popover="true" className="space-y-2.5 py-1 text-xs">
-            {DICTATION_SHORTCUTS.map((shortcut) => (
+            {dictationShortcutLegend(replayKey).map((shortcut) => (
               <div
                 key={shortcut.id}
                 className="flex items-center justify-between gap-3 text-slate-700 dark:text-slate-300"
@@ -2548,14 +2536,6 @@ export function DailyDictationWorkspace({
               <div className="flex justify-between items-center">
                 <span className="text-slate-600 dark:text-slate-400 font-medium">Kiểm tra kết quả:</span>
                 <kbd className="rounded-md bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 px-2 py-1 font-mono text-slate-800 dark:text-slate-200 font-bold">Enter</kbd>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-600 dark:text-slate-400 font-medium">Câu tiếp theo:</span>
-                <kbd className="rounded-md bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 px-2 py-1 font-mono text-slate-800 dark:text-slate-200 font-bold">Ctrl + →</kbd>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-600 dark:text-slate-400 font-medium">Câu trước:</span>
-                <kbd className="rounded-md bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 px-2 py-1 font-mono text-slate-800 dark:text-slate-200 font-bold">Ctrl + ←</kbd>
               </div>
             </div>
             <div className="mt-5 flex justify-end">
