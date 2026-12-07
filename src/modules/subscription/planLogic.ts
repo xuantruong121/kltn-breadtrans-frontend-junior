@@ -55,6 +55,8 @@ export interface EffectivePlan {
     startsAt: string;
     endsAt: string;
     status: SubscriptionStatus;
+    /** Absent from a server older than 2026-12-07. */
+    source?: SubscriptionSource;
   } | null;
   entitlements: EffectivePlanEntitlement[];
 }
@@ -454,6 +456,21 @@ export function shouldRefreshPlanCatalogAfterPurchaseError(err: any): boolean {
   );
 }
 
+export type SubscriptionSource = "PURCHASE" | "ADMIN" | "TRIAL" | "REFERRAL" | "MARKET";
+
+const SOURCE_LABELS: Record<SubscriptionSource, string> = {
+  PURCHASE: "Chuyển khoản VietQR",
+  ADMIN: "Admin tặng",
+  TRIAL: "Dùng thử",
+  REFERRAL: "Giới thiệu bạn bè",
+  MARKET: "Cửa hàng",
+};
+
+/** "-" when the plan has no known source (free plan, or an older server). */
+export function subscriptionSourceLabel(source: string | null | undefined): string {
+  return (source && SOURCE_LABELS[source as SubscriptionSource]) || "-";
+}
+
 /**
  * Deterministic helper to evaluate current effective plan display info.
  */
@@ -463,6 +480,7 @@ export function resolveEffectivePlanDisplay(plan: EffectivePlan | null | undefin
   planDisplayName: string;
   expiryDateText: string | null;
   startDateText: string | null;
+  sourceText: string;
 } {
   if (!plan) {
     return {
@@ -471,6 +489,7 @@ export function resolveEffectivePlanDisplay(plan: EffectivePlan | null | undefin
       planDisplayName: "BreadTrans Free",
       expiryDateText: null,
       startDateText: null,
+      sourceText: "-",
     };
   }
 
@@ -517,6 +536,7 @@ export function resolveEffectivePlanDisplay(plan: EffectivePlan | null | undefin
     planDisplayName,
     expiryDateText,
     startDateText,
+    sourceText: isPaid ? subscriptionSourceLabel(plan.subscription?.source) : "-",
   };
 }
 

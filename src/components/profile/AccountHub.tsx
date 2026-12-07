@@ -632,7 +632,7 @@ export function AccountHub() {
                       NGUỒN
                     </span>
                     <span className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 mt-1">
-                      {planDisplay.isPaid ? "Chuyển khoản VietQR" : "-"}
+                      {planDisplay.sourceText}
                     </span>
                   </div>
                 </div>
