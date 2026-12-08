@@ -235,12 +235,6 @@ export function LearningProgressTab() {
               Mở sổ lỗi
             </Link>
           </div>
-          {streak > 0 && (
-            <div className="mt-2 inline-flex items-center gap-1.5 self-start rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 dark:border-amber-800/80 dark:bg-amber-950/40 dark:text-amber-300 sm:mt-0 sm:self-auto">
-              <Flame className="h-4 w-4 text-amber-500" />
-              <span>Chuỗi {streak} ngày</span>
-            </div>
-          )}
         </div>
       </header>
 
