@@ -690,8 +690,15 @@ export default function SkillCmsWorkspace({
         );
         content.level = form.level;
         content.skill = "LISTENING";
-        if (draft.imageUrl.trim()) content.imageUrl = draft.imageUrl.trim();
       }
+      // A saved question sends "" too: that is how the server learns the
+      // picture was removed.
+      if (
+        draft.type === "MULTIPLE_CHOICE" &&
+        selectedListeningMode !== "DICTATION" &&
+        (draft.id || draft.imageUrl.trim())
+      )
+        content.imageUrl = draft.imageUrl.trim();
       // Every "Hội thoại" question carries the conversation, even an emptied
       // one, so the copies never differ.
       if (draft.type === "MULTIPLE_CHOICE" && selectedListeningMode === "DIALOGUE") {
@@ -2297,8 +2304,12 @@ export default function SkillCmsWorkspace({
   const writingTaskType = question.taskType.trim().toUpperCase();
   const isTranslationWriting = isWriting && writingTaskType === "SENTENCE_TRANSLATION";
   const isPictureWriting = isWriting && form.type === "WRITING_PICTURE";
+  // A picture task keeps its field after its picture is removed, even when it
+  // was the only one in the bài.
   const needsPicture =
-    isPictureWriting && writingUsesPictures(form.type, questions);
+    isPictureWriting &&
+    (["PICTURE", "PICTURE_SENTENCE", "DESCRIBE_PICTURE"].includes(writingTaskType) ||
+      writingUsesPictures(form.type, questions));
   const isEssayWriting =
     isWriting &&
     [
@@ -2651,33 +2662,35 @@ export default function SkillCmsWorkspace({
           {isListening &&
             question.type === "MULTIPLE_CHOICE" &&
             selectedListeningMode === "COMPREHENSION" && (
-              <>
-                <label className="text-sm font-medium md:col-span-2">
-                  Câu nghe (học viên nghe câu này)
-                  <textarea
-                    value={question.audioText}
-                    onChange={(event) =>
-                      setQuestion({ ...question, audioText: event.target.value })
-                    }
-                    placeholder="Ví dụ: The next bus to the city center leaves in fifteen minutes."
-                    className={`${inputClassName()} min-h-16`}
-                  />
-                  <span className="mt-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
-                    {EXCHANGE_HINT}
-                  </span>
-                  <span className="mt-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Đổi câu nghe thì audio cũ ngừng dùng; tạo lại audio sau khi lưu.
-                  </span>
-                </label>
-                <div className="md:col-span-2">
-                  <ImageUploadField
-                    label="Ảnh minh hoạ (tuỳ chọn)"
-                    value={question.imageUrl}
-                    onChange={(imageUrl) => setQuestion({ ...question, imageUrl })}
-                    helperText="Dùng cho câu hỏi về tranh."
-                  />
-                </div>
-              </>
+              <label className="text-sm font-medium md:col-span-2">
+                Câu nghe (học viên nghe câu này)
+                <textarea
+                  value={question.audioText}
+                  onChange={(event) =>
+                    setQuestion({ ...question, audioText: event.target.value })
+                  }
+                  placeholder="Ví dụ: The next bus to the city center leaves in fifteen minutes."
+                  className={`${inputClassName()} min-h-16`}
+                />
+                <span className="mt-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+                  {EXCHANGE_HINT}
+                </span>
+                <span className="mt-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+                  Đổi câu nghe thì audio cũ ngừng dùng; tạo lại audio sau khi lưu.
+                </span>
+              </label>
+            )}
+          {isListening &&
+            question.type === "MULTIPLE_CHOICE" &&
+            selectedListeningMode !== "DICTATION" && (
+              <div className="md:col-span-2">
+                <ImageUploadField
+                  label="Ảnh minh hoạ (tuỳ chọn)"
+                  value={question.imageUrl}
+                  onChange={(imageUrl) => setQuestion({ ...question, imageUrl })}
+                  helperText="Học viên thấy ảnh khi làm câu này."
+                />
+              </div>
             )}
           {(domain === "reading" ||
             (isListening && question.type === "MULTIPLE_CHOICE")) && (

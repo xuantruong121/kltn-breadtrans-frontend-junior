@@ -128,7 +128,7 @@ export default function ImageUploadField({
               <ImageIcon size={20} />
             </div>
             <p className="text-sm font-medium text-slate-700">
-              Chưa có ảnh bìa
+              Chưa có ảnh
             </p>
             <p className="mt-1 text-xs text-slate-600 mb-3 dark:text-slate-400">{helperText}</p>
             <button

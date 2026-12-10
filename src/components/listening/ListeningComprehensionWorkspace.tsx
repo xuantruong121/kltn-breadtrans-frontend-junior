@@ -1098,11 +1098,9 @@ export function ListeningComprehensionWorkspace({
   }
 
   const questionContent = (currentQuestion?.content ?? {}) as QuestionContent;
-  // A visual is opt-in. General listening questions must not inherit a
-  // quiz-level image that is unrelated to their audio/question context.
-  const isTopicContext = questionContent.imagePurpose === "TOPIC_CONTEXT";
+  // Only the question's own picture: general listening questions must not
+  // inherit a quiz-level image unrelated to their audio.
   const imageUrl =
-    isTopicContext &&
     typeof questionContent.imageUrl === "string" &&
     questionContent.imageUrl.trim()
       ? questionContent.imageUrl.trim()
