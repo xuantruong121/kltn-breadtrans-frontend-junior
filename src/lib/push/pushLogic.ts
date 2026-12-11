@@ -32,6 +32,31 @@ export function pushState(input: {
   return input.permission === "granted" && input.subscribed ? "on" : "off";
 }
 
+type PushMemory = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+const memoryKey = (userId: number) => `breadtrans-push-restore:${userId}`;
+
+/** At sign-out: note whether this account had notifications on in this browser. */
+export function rememberPush(storage: PushMemory, userId: number, wasOn: boolean): void {
+  try {
+    if (wasOn) storage.setItem(memoryKey(userId), "1");
+    else storage.removeItem(memoryKey(userId));
+  } catch {
+    // Storage blocked: the learner turns notifications on by hand, as before.
+  }
+}
+
+/** At sign-in: true once if this account should get notifications back here. */
+export function takeRememberedPush(storage: PushMemory, userId: number): boolean {
+  try {
+    if (storage.getItem(memoryKey(userId)) !== "1") return false;
+    storage.removeItem(memoryKey(userId));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function pushStateText(state: PushState): { status: string; help?: string } {
   switch (state) {
     case "unsupported":

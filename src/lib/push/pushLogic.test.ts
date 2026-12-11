@@ -1,7 +1,40 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { pushState, pushStateText, urlBase64ToUint8Array } from "./pushLogic.ts";
+import { pushState, pushStateText, rememberPush, takeRememberedPush, urlBase64ToUint8Array } from "./pushLogic.ts";
+
+function memoryStorage() {
+  const items = new Map<string, string>();
+  return {
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => void items.set(key, value),
+    removeItem: (key: string) => void items.delete(key),
+  };
+}
+
+test("signing out with notifications on is remembered for that account only, and used once", () => {
+  const storage = memoryStorage();
+  rememberPush(storage, 1, true);
+  assert.equal(takeRememberedPush(storage, 2), false);
+  assert.equal(takeRememberedPush(storage, 1), true);
+  assert.equal(takeRememberedPush(storage, 1), false);
+});
+
+test("signing out with notifications off forgets an older memory", () => {
+  const storage = memoryStorage();
+  rememberPush(storage, 1, true);
+  rememberPush(storage, 1, false);
+  assert.equal(takeRememberedPush(storage, 1), false);
+});
+
+test("a browser that refuses storage does not break signing out or in", () => {
+  const refuse = () => {
+    throw new Error("storage blocked");
+  };
+  const storage = { getItem: refuse, setItem: refuse, removeItem: refuse };
+  assert.doesNotThrow(() => rememberPush(storage, 1, true));
+  assert.equal(takeRememberedPush(storage, 1), false);
+});
 
 const base = { supported: true, secure: true, vapidKey: "BKey", permission: "default" as const, subscribed: false };
 
