@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import axiosClient from "@/lib/api/axiosClient";
-import { pushState, urlBase64ToUint8Array, type PushState } from "./pushLogic";
+import { useAuthStore } from "@/stores/authStore";
+import { pushState, rememberPush, takeRememberedPush, urlBase64ToUint8Array, type PushState } from "./pushLogic";
 
 /**
  * Browser notifications (Web Push) for this browser. The worker
@@ -62,19 +63,47 @@ function subscribeBody(subscription: PushSubscription) {
   };
 }
 
+/** Subscribes this browser (or reuses its subscription) and tells the server. */
+async function subscribeThisBrowser(): Promise<void> {
+  const registration = await activeRegistration();
+  const subscription =
+    (await registration.pushManager.getSubscription()) ??
+    (await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_KEY),
+    }));
+  await axiosClient.post("/notifications/subscribe", subscribeBody(subscription));
+}
+
 /**
  * On logout: forget this browser, so a shared computer does not get the next
- * learner's reminders for the previous one. Best effort, never longer than 2 s.
+ * learner's reminders for the previous one. Remembers that this account had
+ * them on, for restoreBrowserPush. Best effort, never longer than 2 s.
  */
 export async function dropBrowserPush(): Promise<void> {
   if (!browserSupport().supported) return;
+  const userId = useAuthStore.getState().user?.id;
   const work = (async () => {
     const subscription = await currentSubscription();
+    if (userId !== undefined) rememberPush(window.localStorage, userId, Boolean(subscription));
     if (!subscription) return;
     await axiosClient.post("/notifications/unsubscribe", { endpoint: subscription.endpoint }).catch(() => undefined);
     await subscription.unsubscribe().catch(() => undefined);
   })().catch(() => undefined);
   await Promise.race([work, new Promise((resolve) => window.setTimeout(resolve, 2000))]);
+}
+
+/**
+ * After login: turns notifications back on if this account had them on here at
+ * logout. Never asks for permission. A browser that wants a click first (Safari)
+ * refuses, and the account tab still offers the button.
+ */
+export async function restoreBrowserPush(userId: number): Promise<void> {
+  const support = browserSupport();
+  if (!support.supported || !support.secure || !VAPID_KEY) return;
+  if (Notification.permission !== "granted") return;
+  if (!takeRememberedPush(window.localStorage, userId)) return;
+  await subscribeThisBrowser().catch(() => undefined);
 }
 
 export type EnableOutcome = "on" | "denied" | "dismissed" | "failed";
@@ -112,14 +141,7 @@ export function useBrowserPush() {
         await refresh();
         return permission === "denied" ? "denied" : "dismissed";
       }
-      const registration = await activeRegistration();
-      const subscription =
-        (await registration.pushManager.getSubscription()) ??
-        (await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID_KEY),
-        }));
-      await axiosClient.post("/notifications/subscribe", subscribeBody(subscription));
+      await subscribeThisBrowser();
       setState("on");
       return "on";
     } catch {

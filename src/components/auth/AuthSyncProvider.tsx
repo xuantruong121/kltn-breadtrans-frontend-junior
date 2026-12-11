@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { createAuthSync, type AuthChannel } from "@/lib/auth/authSync";
 import { refreshAccessToken } from "@/lib/auth/refreshSession";
+import { restoreBrowserPush } from "@/lib/push/useBrowserPush";
 import { useAuthStore } from "@/stores/authStore";
 import { useAuthSyncStore } from "@/stores/authSyncStore";
 
@@ -20,6 +21,11 @@ const tabId = () =>
  * them. Renders nothing.
  */
 export function AuthSyncProvider() {
+  const signedInId = useAuthStore((s) => (s.accessToken ? s.user?.id : undefined));
+  useEffect(() => {
+    if (signedInId !== undefined) void restoreBrowserPush(signedInId);
+  }, [signedInId]);
+
   useEffect(() => {
     const markSettled = useAuthSyncStore.getState().markSettled;
     let applyingRemote = false;
