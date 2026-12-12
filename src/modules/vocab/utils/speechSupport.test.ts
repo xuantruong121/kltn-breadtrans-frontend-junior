@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SPEECH_START_TIMEOUT_MS, speechErrorMessage, speechSupport } from "./speechSupport.ts";
+import {
+  IOS_INSTALLED_NOTICE,
+  SPEECH_START_TIMEOUT_MS,
+  speechErrorMessage,
+  speechSupport,
+} from "./speechSupport.ts";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -83,4 +88,9 @@ test("an unknown or missing error code still gives a message the learner can act
     assert.ok(message.length > 0);
     assert.match(message, /Tiếp tục/);
   }
+});
+
+test("the notice for an installed iPhone app says where listening does work", () => {
+  assert.match(IOS_INSTALLED_NOTICE, /Safari/);
+  assert.match(IOS_INSTALLED_NOTICE, /iPhone/);
 });

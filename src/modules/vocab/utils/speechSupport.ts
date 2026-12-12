@@ -26,6 +26,23 @@ export function speechSupport(input: {
   return ios && input.standalone ? "ios-installed" : "ok";
 }
 
+/** What the learner reads when listening is refused on an installed iPhone app. */
+export const IOS_INSTALLED_NOTICE =
+  "Phát âm bằng giọng nói chưa dùng được khi mở từ biểu tượng trên màn hình chính của iPhone. Mở BreadTrans bằng Safari để luyện phần này, hoặc bấm Tiếp tục.";
+
+/** The same check on the browser running now (client only). */
+export function currentSpeechSupport(): SpeechSupport {
+  const w = window as Window & { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+  return speechSupport({
+    userAgent: navigator.userAgent,
+    maxTouchPoints: navigator.maxTouchPoints,
+    standalone:
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true,
+    hasApi: Boolean(w.SpeechRecognition || w.webkitSpeechRecognition),
+  });
+}
+
 /**
  * How long listening may take to start. The browser asks for the microphone
  * first and only then fires `start`, so this must outlast a learner reading the

@@ -16,7 +16,12 @@ import { playWordAudio, playChime, stopCurrentAudio } from "../utils/audio";
 import { buildQuizOptions } from "../utils/quizOptions";
 import { addSessionXp } from "../utils/sessionXp";
 import { dueWordsOf } from "../utils/dueReview";
-import { SPEECH_START_TIMEOUT_MS, speechErrorMessage, speechSupport } from "../utils/speechSupport";
+import {
+  IOS_INSTALLED_NOTICE,
+  SPEECH_START_TIMEOUT_MS,
+  currentSpeechSupport,
+  speechErrorMessage,
+} from "../utils/speechSupport";
 import { studySound } from "../sound/studySound";
 import {
   NO_EVIDENCE,
@@ -581,14 +586,7 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
     const SpeechRecognitionClass =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
-    const support = speechSupport({
-      userAgent: navigator.userAgent,
-      maxTouchPoints: navigator.maxTouchPoints,
-      standalone:
-        window.matchMedia("(display-mode: standalone)").matches ||
-        (navigator as Navigator & { standalone?: boolean }).standalone === true,
-      hasApi: Boolean(SpeechRecognitionClass),
-    });
+    const support = currentSpeechSupport();
 
     // No speech recognition in this browser: the step cannot be checked, and
     // it no longer pretends it passed (the grade would be wrong).
@@ -604,9 +602,7 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
     if (support === "ios-installed") {
       speakingResult(currentWord, "UNAVAILABLE");
       setSpeechScore(null);
-      setSpeechFeedback(
-        "Phát âm bằng giọng nói chưa dùng được khi mở từ biểu tượng trên màn hình chính của iPhone. Mở BreadTrans bằng Safari để luyện phần này, hoặc bấm Tiếp tục.",
-      );
+      setSpeechFeedback(IOS_INSTALLED_NOTICE);
       return;
     }
 
