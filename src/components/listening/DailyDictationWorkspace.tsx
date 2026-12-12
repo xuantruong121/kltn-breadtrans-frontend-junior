@@ -68,6 +68,7 @@ import {
   type ListeningPlaybackOwner,
 } from "./listeningPlaybackOwnership";
 import { quizDisplayTitle } from "@/lib/catalog/displayTitles";
+import { currentSpeechSupport } from "@/modules/vocab/utils/speechSupport";
 import { AudioScrubber } from "./AudioScrubber";
 
 export interface DictationAttemptMetrics {
@@ -939,6 +940,15 @@ export function DailyDictationWorkspace({
 
     if (!SpeechRecognition) {
       alert("Trình duyệt của bạn chưa hỗ trợ nhận dạng giọng nói trực tiếp.");
+      return;
+    }
+
+    // An installed iPhone app: the API is there but never starts, and the
+    // permission box it raises leaves the page unresponsive.
+    if (currentSpeechSupport() === "ios-installed") {
+      alert(
+        "Nhập bằng giọng nói chưa dùng được khi mở từ biểu tượng trên màn hình chính của iPhone. Hãy mở BreadTrans bằng Safari, hoặc gõ đáp án.",
+      );
       return;
     }
 
