@@ -16,6 +16,8 @@ import { playWordAudio, playChime, stopCurrentAudio } from "../utils/audio";
 import { buildQuizOptions } from "../utils/quizOptions";
 import { addSessionXp } from "../utils/sessionXp";
 import { dueWordsOf } from "../utils/dueReview";
+import { SPEECH_START_TIMEOUT_MS, speechErrorMessage, speechSupport } from "../utils/speechSupport";
+import { studySound } from "../sound/studySound";
 import {
   NO_EVIDENCE,
   StepEvidence,
@@ -108,6 +110,32 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
   const [speechFeedback, setSpeechFeedback] = useState<string | null>(null);
   const [isSpeakingSkipped, setIsSpeakingSkipped] = useState<boolean>(false);
   const recognitionRef = useRef<any>(null);
+  // Listening that never starts (no onstart, no onerror) must not leave the step stuck.
+  const startTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearStartTimer = useCallback(() => {
+    if (startTimerRef.current) {
+      clearTimeout(startTimerRef.current);
+      startTimerRef.current = null;
+    }
+  }, []);
+  // Stops any listening and gives the room's music back.
+  const abortRecognition = useCallback(() => {
+    clearStartTimer();
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    if (recognition) {
+      recognition.onstart = null;
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      try {
+        recognition.abort();
+      } catch {
+        // already stopped
+      }
+    }
+    studySound.setRecording(false);
+  }, [clearStartTimer]);
 
   // What each word did in its steps. A ref: it outlives resetModeInputs, and
   // the delayed step changes (900-1800 ms) always read the latest value.
@@ -155,6 +183,9 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
   const currentWord = currentItem?.word;
   const currentMode = currentItem?.mode ?? "FLASHCARD";
   const isReviewItem = Boolean(currentItem?.review);
+
+  // Leaving the step (next word, another mode, closing the room) ends the listening.
+  useEffect(() => () => abortRecognition(), [currentWord?.id, currentMode, abortRecognition]);
 
   // After the server stored a word's progress: refresh what shows it.
   const refreshProgress = useCallback(() => {
@@ -550,12 +581,32 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
     const SpeechRecognitionClass =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
+    const support = speechSupport({
+      userAgent: navigator.userAgent,
+      maxTouchPoints: navigator.maxTouchPoints,
+      standalone:
+        window.matchMedia("(display-mode: standalone)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true,
+      hasApi: Boolean(SpeechRecognitionClass),
+    });
+
     // No speech recognition in this browser: the step cannot be checked, and
     // it no longer pretends it passed (the grade would be wrong).
-    if (!SpeechRecognitionClass) {
+    if (support === "missing") {
       speakingResult(currentWord, "UNAVAILABLE");
       setSpeechScore(null);
       setSpeechFeedback("Trình duyệt này không nhận được giọng nói. Bấm Tiếp tục để xem kết quả.");
+      return;
+    }
+
+    // The app on an iPhone's home screen: the API is there but never starts,
+    // and the permission box it raises leaves the page unresponsive.
+    if (support === "ios-installed") {
+      speakingResult(currentWord, "UNAVAILABLE");
+      setSpeechScore(null);
+      setSpeechFeedback(
+        "Phát âm bằng giọng nói chưa dùng được khi mở từ biểu tượng trên màn hình chính của iPhone. Mở BreadTrans bằng Safari để luyện phần này, hoặc bấm Tiếp tục.",
+      );
       return;
     }
 
@@ -567,6 +618,7 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
       recognition.interimResults = false;
 
       recognition.onstart = () => {
+        clearStartTimer();
         setIsRecording(true);
         setSpokenTranscript("");
         setSpeechScore(null);
@@ -602,26 +654,53 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
         }
       };
 
-      recognition.onerror = () => {
+      recognition.onerror = (event: any) => {
+        console.warn("[vocab speech] recognition error:", event?.error);
+        clearStartTimer();
+        studySound.setRecording(false);
         speakingResult(word, "UNAVAILABLE");
         setIsRecording(false);
         setSpeechScore(null);
-        setSpeechFeedback("Không nhận được giọng nói. Bạn có thể thử lại, hoặc bấm Tiếp tục.");
+        setSpeechFeedback(speechErrorMessage(event?.error));
       };
 
       recognition.onend = () => {
+        clearStartTimer();
+        studySound.setRecording(false);
         setIsRecording(false);
       };
 
       recognitionRef.current = recognition;
+      // Quiet the room's music before the microphone opens, not after: on iOS the
+      // playing audio can hold the audio session the recognition needs.
+      studySound.setRecording(true);
+      // If listening never starts (no start, no error), give the step back.
+      clearStartTimer();
+      startTimerRef.current = setTimeout(() => {
+        startTimerRef.current = null;
+        abortRecognition();
+        speakingResult(word, "UNAVAILABLE");
+        setIsRecording(false);
+        setSpeechScore(null);
+        setSpeechFeedback("Không bắt được giọng nói. Bạn có thể thử lại, hoặc bấm Tiếp tục.");
+      }, SPEECH_START_TIMEOUT_MS);
       recognition.start();
     } catch {
+      abortRecognition();
       speakingResult(word, "UNAVAILABLE");
       setIsRecording(false);
       setSpeechScore(null);
       setSpeechFeedback("Không truy cập được micro. Bạn có thể thử lại, hoặc bấm Tiếp tục.");
     }
-  }, [currentWord, isRecording, settings.preferUkAccent, speakingResult, submitWord]);
+  }, [
+    abortRecognition,
+    clearStartTimer,
+    currentWord,
+    isRecording,
+    settings.preferUkAccent,
+    speakingResult,
+    submitWord,
+  ]);
 
   // "Bỏ qua phần phát âm": the word is graded without it.
   const handleSkipSpeaking = useCallback(() => {
