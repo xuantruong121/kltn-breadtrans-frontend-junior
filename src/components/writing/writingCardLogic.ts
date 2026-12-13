@@ -98,6 +98,9 @@ export function resolveWritingFormatTag(topic: WritingTopicItem): string {
   if (taskType === "SENTENCE_TRANSLATION") {
     return "Dịch câu";
   }
+  if (taskType === "SENTENCE") {
+    return "Viết câu";
+  }
   if (type === "WRITING_PICTURE" || title.includes("tranh") || title.includes("picture")) {
     return "Viết theo tranh";
   }

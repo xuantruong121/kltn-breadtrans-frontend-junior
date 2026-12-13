@@ -22,6 +22,8 @@ const READING_SUBSKILL_LABELS: Record<string, string> = {
   VOCAB_IN_CONTEXT: "Hiểu từ trong ngữ cảnh",
   VOCABULARY_IN_CONTEXT: "Hiểu từ trong ngữ cảnh",
   MEANING_IN_CONTEXT: "Hiểu từ trong ngữ cảnh",
+  VOCABULARY: "Từ vựng",
+  "VOCABULARY/INFERENCE": "Từ vựng và suy luận",
   PROMOTION: "Thông tin khuyến mãi",
   READING: "Đọc hiểu chung",
   UNKNOWN: "Đọc hiểu chung",

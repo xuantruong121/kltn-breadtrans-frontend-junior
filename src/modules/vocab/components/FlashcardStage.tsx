@@ -40,7 +40,7 @@ export const FlashcardStage: React.FC<FlashcardStageProps> = ({
     <div className="flex flex-col items-center w-full max-w-2xl sm:max-w-3xl md:max-w-4xl mx-auto space-y-6 short:space-y-3 phone-land:space-y-3">
       {/* 3D Flippable Card Container */}
       <div
-        className="w-full h-[490px] sm:h-[530px] md:h-[560px] short:h-[clamp(300px,calc(100dvh-290px),560px)] phone-land:h-[clamp(230px,calc(100dvh-130px),360px)] [perspective:1000px] cursor-pointer select-none"
+        className="w-full h-[490px] sm:h-[530px] md:h-[560px] lg:h-[clamp(300px,calc(100dvh-290px),560px)] short:h-[clamp(300px,calc(100dvh-290px),560px)] phone-land:h-[clamp(230px,calc(100dvh-130px),360px)] [perspective:1000px] cursor-pointer select-none"
         onClick={onFlip}
       >
         <motion.div

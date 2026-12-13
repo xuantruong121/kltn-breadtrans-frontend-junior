@@ -185,7 +185,7 @@ test("the writing prompt is quiz 4, an EMAIL of 100–130 words", () => {
   assert.equal(writingCounter(0, WRITING_PROMPT.wordRange), "0 / 130 từ");
   assert.equal(writingTarget(WRITING_PROMPT.wordRange), "Mục tiêu 100–130 từ.");
   assert.equal(WRITING_PLACEHOLDER, resolveWritingPlaceholder({ taskType: "EMAIL" }));
-  assert.equal(WRITING_PLACEHOLDER, "Dear Mr. Smith, I am writing to update you on our project status...");
+  assert.equal(WRITING_PLACEHOLDER, "Dear ..., I am writing to ...");
 });
 
 test("a quiz title loses only its set code", () => {
