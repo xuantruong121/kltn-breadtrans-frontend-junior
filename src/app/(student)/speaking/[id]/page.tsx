@@ -1546,7 +1546,7 @@ export default function SpeakingExerciseDetailPage() {
 
   /**
    * Renders interactive target sentence tokens with clean in-context word-level highlighting.
-   * In Stage 1: Renders high-contrast typography (text-4xl to text-6xl) with interactive hover states.
+   * In Stage 1: Renders wide, high-contrast typography sized to keep a sentence on 3-4 lines.
    * In Stage 2: Renders word-level color grading (Emerald ≥80%, Amber 60-79%, Rose <60%, Omission line-through).
    */
   const renderInteractiveTargetWords = (
@@ -1563,7 +1563,7 @@ export default function SpeakingExerciseDetailPage() {
       <div
         className={`flex flex-wrap items-center justify-center font-black tracking-tight select-none text-center ${
           isStage1Mode
-            ? "text-2xl sm:text-3xl md:text-5xl lg:text-6xl short:text-4xl text-slate-900 dark:text-slate-100 leading-tight py-2 px-2 max-w-5xl xl:max-w-6xl mx-auto"
+            ? "text-2xl sm:text-3xl md:text-4xl 2xl:text-5xl short:text-3xl text-slate-900 dark:text-slate-100 leading-tight py-2 px-2 mx-auto"
             : "text-2xl sm:text-3xl md:text-3xl lg:text-4xl text-slate-900 dark:text-slate-100 leading-snug py-3 px-1 max-w-2xl mx-auto"
         }`}
       >
@@ -1817,7 +1817,7 @@ export default function SpeakingExerciseDetailPage() {
         {isStage1 ? (
           /* STAGE 1: FOCUSED RECORDING MODE (Single Centered Stage, Zero Gutters) */
           <main className="flex-1 w-full flex flex-col justify-between overflow-y-auto bg-slate-50/40 dark:bg-transparent p-3 sm:p-4 lg:p-5 min-h-0">
-            <div className="max-w-5xl xl:max-w-6xl mx-auto w-full flex-1 flex flex-col items-center justify-center gap-3 sm:gap-4 my-auto">
+            <div className="max-w-[100rem] mx-auto w-full flex-1 flex flex-col items-center justify-center gap-3 sm:gap-4 short:gap-2 my-auto">
               {/* Focal mode badge */}
               <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-amber-100/90 text-amber-900 text-xs font-black uppercase tracking-wider shadow-2xs">
                 <Mic size={13} className="text-amber-700" aria-hidden="true" />
@@ -1865,7 +1865,7 @@ export default function SpeakingExerciseDetailPage() {
                 )}
 
               {/* 1. Practice Sentence Canvas (Widened horizontal stretch, compact vertical padding) */}
-              <div className="bg-white dark:bg-slate-900 w-full py-4 px-5 sm:py-5 sm:px-8 lg:px-10 rounded-3xl border-2 border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center">
+              <div className="bg-white dark:bg-slate-900 w-full py-4 px-5 sm:py-5 sm:px-8 lg:px-10 short:py-2 rounded-3xl border-2 border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center">
                 {renderInteractiveTargetWords(
                   exercise.targetText || "",
                   undefined,
