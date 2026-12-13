@@ -14,4 +14,6 @@ test("Reading tracking labels remain deterministic and learner-friendly", () => 
   assert.equal(readingSubskillLabel("specific detail"), "Tìm thông tin chi tiết");
   assert.equal(readingSubskillLabel("main-idea"), "Nắm ý chính");
   assert.equal(readingSubskillLabel("MCQ"), "Đọc hiểu chung");
+  assert.equal(readingSubskillLabel("VOCABULARY"), "Từ vựng");
+  assert.equal(readingSubskillLabel("VOCABULARY/INFERENCE"), "Từ vựng và suy luận");
 });

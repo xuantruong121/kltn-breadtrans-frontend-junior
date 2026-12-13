@@ -99,9 +99,9 @@ export const QuizStage: React.FC<QuizStageProps> = ({
               type="button"
               disabled={answered}
               onClick={() => onSelectOption(option.key)}
-              className={`w-full flex items-center justify-between p-4 sm:p-4.5 rounded-2xl border-2 transition-all duration-150 text-left cursor-pointer focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none min-h-[58px] short:min-h-12 short:p-3 ${styleClass}`}
+              className={`w-full flex items-center justify-between p-3 sm:p-4.5 rounded-2xl border-2 transition-all duration-150 text-left cursor-pointer focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none min-h-[58px] short:min-h-12 short:p-3 ${styleClass}`}
             >
-              <div className="flex items-center gap-3.5 min-w-0">
+              <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
                 <span
                   className={`size-8 rounded-xl flex items-center justify-center text-sm font-black shrink-0 transition-colors ${
                     answered && option.isCorrect
@@ -113,7 +113,7 @@ export const QuizStage: React.FC<QuizStageProps> = ({
                 >
                   {option.key}
                 </span>
-                <span className="text-base sm:text-lg font-semibold truncate sm:whitespace-normal">
+                <span className="text-base sm:text-lg font-semibold break-words min-w-0">
                   {option.text}
                 </span>
               </div>

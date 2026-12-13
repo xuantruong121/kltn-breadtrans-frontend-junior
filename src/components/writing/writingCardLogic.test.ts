@@ -138,3 +138,15 @@ test("resolveWritingFormatTag never returns a stored code", () => {
     }
   }
 });
+
+test("a sentence task without a picture is not labelled as picture writing", () => {
+  // Stored on the shared WRITING_PICTURE type, but there is no picture to write about.
+  assert.equal(
+    resolveWritingFormatTag({ id: 3, topicName: "Viết câu theo tình huống", type: "WRITING_PICTURE", taskType: "SENTENCE" }),
+    "Viết câu",
+  );
+  assert.equal(
+    resolveWritingFormatTag({ id: 29, topicName: "Bếp nhà hàng", type: "WRITING_PICTURE", taskType: "PICTURE_SENTENCE" }),
+    "Viết theo tranh",
+  );
+});

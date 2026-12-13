@@ -76,9 +76,9 @@ export function resolveWritingPlaceholder(input: {
 }): string {
   switch (resolveWritingMode(input).id) {
     case "SHORT_MESSAGE":
-      return "Hi Alex, I am sorry that I will arrive late...";
+      return "Hi ..., I am writing to ...";
     case "EMAIL":
-      return "Dear Mr. Smith, I am writing to update you on our project status...";
+      return "Dear ..., I am writing to ...";
     case "OPINION":
       return "In my opinion, ... because ... For example, ...";
     default:

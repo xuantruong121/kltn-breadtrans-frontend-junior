@@ -60,6 +60,7 @@ import {
 } from "./listeningTranscriptResources";
 import { quizDisplayTitle } from "@/lib/catalog/displayTitles";
 import { optionGridClass } from "@/lib/practice/optionLayout";
+import { catalogLevelLabel } from "@/lib/practice/catalogFilters";
 
 interface ListeningComprehensionWorkspaceProps {
   quiz?: Quiz | null;
@@ -426,6 +427,8 @@ export function ListeningComprehensionWorkspace({
   ];
   const accent: string | undefined = currentQuestion?.content?.accent;
   const level: string | undefined = currentQuestion?.content?.level;
+  // The question's level, else the quiz's; the stored code is never shown.
+  const levelLabel = catalogLevelLabel(level) ?? catalogLevelLabel(quiz?.practiceLevel);
 
   // Check mutation
   const handleCheck = async (
@@ -1629,7 +1632,8 @@ export function ListeningComprehensionWorkspace({
             {/* Question Header */}
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 mb-4 shrink-0">
               <span className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
-                Câu hỏi {currentIndex + 1} · Độ khó: {level || "Cơ bản"}
+                Câu hỏi {currentIndex + 1}
+                {levelLabel ? ` · Độ khó: ${levelLabel}` : ""}
               </span>
 
               {isChecked && (
