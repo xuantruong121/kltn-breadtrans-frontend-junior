@@ -284,6 +284,8 @@ export default function WritingDetailPage(props: {
         toast.success("Đã chấm xong bức tranh này.");
         return;
       }
+      // Else "Làm câu tiếp theo" opens on the counts from before this grade.
+      await queryClient.invalidateQueries({ queryKey: ["writing-topic", topicId] });
       toast.success("Hệ thống đã hoàn tất đánh giá bài viết!");
       router.push(
         `/writing/submissions/${result.submissionId}`,
