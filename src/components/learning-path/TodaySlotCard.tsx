@@ -5,7 +5,7 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { recommendationDisplayTitle } from "@/lib/catalog/displayTitles";
 import { PRACTICE_SKILL_LABEL } from "@/lib/learning-path/practiceLevel";
-import { SKILL_LIST_ROUTE, doneLine, nudgeReason, type TodaySlot } from "@/lib/learning-path/recommendation";
+import { SKILL_LIST_ROUTE, doingLine, doneLine, nudgeReason, type TodaySlot } from "@/lib/learning-path/recommendation";
 import { RecommendationItemCard } from "./RecommendationItemCard";
 
 /**
@@ -20,7 +20,10 @@ export function TodaySlotCard({ slot, invalidateKeys }: { slot: TodaySlot; inval
       <RecommendationItemCard
         item={slot.item}
         invalidateKeys={invalidateKeys}
-        leadReason={slot.nudged ? nudgeReason(slot.skill) : undefined}
+        leadReason={
+          slot.doing ? doingLine(slot.doing) : slot.nudged ? nudgeReason(slot.skill) : undefined
+        }
+        actionLabel={slot.doing ? "Làm tiếp" : undefined}
         highlight={slot.nudged}
       />
     );

@@ -7,6 +7,7 @@ import {
   resolveFormatTag,
   resolvePedagogicalDescription,
   resolveSkillTags,
+  resumeExerciseId,
   type PracticeExerciseItem,
 } from "./practiceCardLogic.ts";
 
@@ -271,4 +272,12 @@ test("speakingSetKindLabel names the task from the exercises' task types", async
   assert.equal(speakingSetKindLabel(["READ_ALOUD", null]), "Đọc theo câu mẫu");
   assert.equal(speakingSetKindLabel(["READ_ALOUD", "EXPRESS_OPINION"]), "Tổng hợp: đọc mẫu và nói tự do");
   assert.equal(speakingSetKindLabel([]), null);
+});
+
+test("a set left half way opens its first question not yet recorded", () => {
+  const set = [{ id: 1, isCompleted: true }, { id: 2 }, { id: 3, isCompleted: true }, { id: 4 }];
+  assert.equal(resumeExerciseId(set), 2);
+  // Nothing recorded, or everything: the first question.
+  assert.equal(resumeExerciseId([{ id: 5 }, { id: 6 }]), 5);
+  assert.equal(resumeExerciseId([{ id: 7, isCompleted: true }, { id: 8, isCompleted: true }]), 7);
 });

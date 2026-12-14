@@ -153,11 +153,14 @@ export function isWritingTopicLocked(topic: { isLocked?: boolean }): boolean {
 export function computeWritingCardStatus(params: {
   isAuthenticated: boolean;
   isCompleted?: boolean;
+  /** Some tasks of the exercise have a grade, not all. */
+  isInProgress?: boolean;
   isSpotlight?: boolean;
   isLocked?: boolean;
 }): WritingCardStatus {
-  const { isAuthenticated, isCompleted, isLocked } = params;
+  const { isAuthenticated, isCompleted, isInProgress, isLocked } = params;
   if (!isAuthenticated || isLocked) return "LOCKED";
   if (isCompleted) return "COMPLETED";
+  if (isInProgress) return "IN_PROGRESS";
   return "NOT_STARTED";
 }

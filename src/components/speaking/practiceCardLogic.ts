@@ -294,6 +294,13 @@ export function resolveSkillTags(
   return ["Phát âm chuẩn", "Độ lưu loát"];
 }
 
+/** Where a set opens: its first question not yet recorded, else its first. */
+export function resumeExerciseId(
+  exercises: Array<{ id: number; isCompleted?: boolean }>,
+): number {
+  return (exercises.find((e) => !e.isCompleted) ?? exercises[0]).id;
+}
+
 /**
  * Pure state machine determining practice card status.
  */

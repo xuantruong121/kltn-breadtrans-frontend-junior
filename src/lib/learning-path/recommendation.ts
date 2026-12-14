@@ -44,6 +44,8 @@ export type TodaySlot = {
   /** The suggested item (TODO), or today's last item of the skill (DONE). */
   item: RecommendationItem | null;
   done: { items: number; scorePercent: number | null } | null;
+  /** `item` is left half way (TODO); it resumes where it stopped. */
+  doing?: { answered: number; total: number } | null;
   /** Suggested because another skill was practised a lot today. */
   nudged: boolean;
 };
@@ -211,12 +213,16 @@ export function nextTodayItem(
   return slot?.item ?? null;
 }
 
-/** "Đã làm hôm nay · 80%", or the count when several items were done. */
+export function doingLine(doing: { answered: number; total: number }): string {
+  return `Đang làm ${doing.answered}/${doing.total} câu`;
+}
+
+/** "Đã làm hôm nay · điểm 80%", or the count when several items were done. */
 export function doneLine(done: TodaySlot["done"]): string {
   if (!done) return "Đã làm hôm nay";
-  const score = done.scorePercent === null ? "" : `${done.scorePercent}%`;
+  const score = done.scorePercent === null ? "" : `điểm ${done.scorePercent}%`;
   if (done.items > 1) {
-    return score ? `Đã làm ${done.items} bài hôm nay · bài gần nhất ${score}` : `Đã làm ${done.items} bài hôm nay`;
+    return score ? `Đã làm ${done.items} bài hôm nay · bài gần nhất: ${score}` : `Đã làm ${done.items} bài hôm nay`;
   }
   return score ? `Đã làm hôm nay · ${score}` : "Đã làm hôm nay";
 }

@@ -9,6 +9,12 @@ export type ReviewStage = "QUIZ" | "TYPING";
 /** A due word is asked by the quiz, then by the typing; no card, no speaking. */
 export const REVIEW_STAGES: readonly ReviewStage[] = ["QUIZ", "TYPING"];
 
+/** A deck session's words: those not yet known, or all when nothing is left. */
+export function studyWordsOf<T extends { isMastered?: boolean }>(words: readonly T[]): T[] {
+  const left = words.filter((w) => !w.isMastered);
+  return left.length > 0 ? left : [...words];
+}
+
 export function dueWordsOf<T extends { isDue?: boolean }>(words: readonly T[]): T[] {
   return words.filter((word) => word.isDue === true);
 }

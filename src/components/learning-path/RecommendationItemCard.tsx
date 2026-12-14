@@ -18,6 +18,7 @@ export function RecommendationItemCard({
   item,
   invalidateKeys,
   leadReason,
+  actionLabel = "Luyện",
   highlight = false,
 }: {
   item: RecommendationItem;
@@ -25,6 +26,8 @@ export function RecommendationItemCard({
   invalidateKeys: unknown[][];
   /** A first reason above the others, e.g. the balance nudge of today's frame. */
   leadReason?: string;
+  /** The open item's button, e.g. "Làm tiếp" for one left half way. */
+  actionLabel?: string;
   /** Marks the item the frame suggests next. */
   highlight?: boolean;
 }) {
@@ -109,7 +112,7 @@ export function RecommendationItemCard({
             href={item.route}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 text-sm font-bold text-white hover:bg-blue-700"
           >
-            Luyện
+            {actionLabel}
             <ArrowRight size={15} aria-hidden="true" />
           </Link>
         )}

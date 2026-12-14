@@ -25,6 +25,9 @@ export interface WritingTopic {
   requiredPlan?: string;
   /** Graded tasks out of all tasks: none, some, all. */
   completionStatus?: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+  /** Graded tasks out of the exercise's tasks. */
+  gradedCount?: number;
+  taskCount?: number;
   /** "Viết câu theo tranh" exercises: each picture with its two cue words. */
   pictureTasks?: Array<{
     questionId: number;
