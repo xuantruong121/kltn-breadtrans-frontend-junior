@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -55,6 +55,8 @@ import { notificationService, NotificationItem } from "@/lib/api/services/notifi
 import { planService, PLAN_QUERY_KEYS } from "@/lib/api/services/plan.service";
 import { resolveEffectivePlanDisplay } from "@/modules/subscription/planLogic";
 import { getNotificationActionLabel, notificationTimeText, resolveNotificationAction } from "@/lib/notifications/notificationLogic";
+import { weeklyReportWeek } from "@/lib/notifications/weeklyReport";
+import { WeeklyReportDialog } from "@/components/notifications/WeeklyReportDialog";
 import { useTheme } from "@/lib/theme/useTheme";
 import { BrandLogo } from "@/components/brand";
 import { UserAvatarWithFrame } from "@/components/ui";
@@ -112,6 +114,8 @@ export function AppHeader() {
   const [notificationsExpanded, setNotificationsExpanded] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [suggestionOpen, setSuggestionOpen] = useState(false);
+  const [reportWeek, setReportWeek] = useState<string | null>(null);
+  const closeReport = useCallback(() => setReportWeek(null), []);
 
   const profileRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -267,8 +271,13 @@ export function AppHeader() {
     if (!item.isRead) {
       markReadMut.mutate(item.id);
     }
-    const action = resolveNotificationAction(item);
     closeMenus();
+    const week = weeklyReportWeek(item);
+    if (week) {
+      setReportWeek(week);
+      return;
+    }
+    const action = resolveNotificationAction(item);
     if (action) {
       router.push(action);
     }
@@ -1252,6 +1261,7 @@ export function AppHeader() {
         document.body
       )}
       <SuggestionModal isOpen={suggestionOpen} onClose={() => setSuggestionOpen(false)} />
+      <WeeklyReportDialog week={reportWeek} onClose={closeReport} />
     </header>
   );
 }
