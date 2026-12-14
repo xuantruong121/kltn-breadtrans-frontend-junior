@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { NotificationIcon } from "@/components/notifications/NotificationIcon";
 import { NotificationKinds } from "@/components/notifications/NotificationKinds";
 import { BrowserPushPanel } from "@/components/profile/BrowserPushPanel";
@@ -23,6 +23,8 @@ import {
   notificationRowTime,
   resolveNotificationAction,
 } from "@/lib/notifications/notificationLogic";
+import { weekFromSearch, weeklyReportWeek } from "@/lib/notifications/weeklyReport";
+import { WeeklyReportDialog } from "@/components/notifications/WeeklyReportDialog";
 
 const FILTERS = [
   ["all", "Tất cả"],
@@ -39,6 +41,15 @@ export default function NotificationsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(NOTIFICATION_DEFAULT_PAGE_SIZE);
   const [deleteTarget, setDeleteTarget] = useState<NotificationItem | null>(null);
+  // Set from "?report=" when a browser notification opened this page. The dialog
+  // renders only after hydration, so server and client markup still match.
+  const [reportWeek, setReportWeek] = useState(() =>
+    typeof window === "undefined" ? null : weekFromSearch(window.location.search),
+  );
+  const closeReport = useCallback(() => {
+    setReportWeek(null);
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   const inboxQuery = useQuery({
     queryKey: ["notifications", "history", filter, page, pageSize],
@@ -107,6 +118,11 @@ export default function NotificationsPage() {
 
   const openItem = (item: NotificationItem) => {
     if (!item.isRead) markRead.mutate(item.id);
+    const week = weeklyReportWeek(item);
+    if (week) {
+      setReportWeek(week);
+      return;
+    }
     const target = resolveNotificationAction(item);
     if (target) router.push(target);
   };
@@ -306,6 +322,7 @@ export default function NotificationsPage() {
         </aside>
       </div>
 
+      <WeeklyReportDialog week={reportWeek} onClose={closeReport} />
       <ConfirmDialog open={Boolean(deleteTarget)} title="Xóa thông báo?" description="Thông báo này sẽ bị xóa khỏi lịch sử của bạn và không thể khôi phục." isPending={deleteMutation.isPending} onCancel={() => setDeleteTarget(null)} onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)} />
     </main>
   );

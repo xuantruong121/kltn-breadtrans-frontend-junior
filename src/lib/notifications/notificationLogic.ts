@@ -23,6 +23,8 @@ export function resolveNotificationAction(item: NotificationItem): string | null
     "/flashcard/",
     "/vocabulary/",
   ];
+  // The weekly report as a browser notification opens it.
+  if (/^\/notifications\?report=\d{4}-\d{2}-\d{2}$/.test(raw)) return url;
   if (exactRoutes.includes(raw) || raw.startsWith("/hub?") || routePrefixes.some((prefix) => raw.startsWith(prefix))) return url;
   return null;
 }

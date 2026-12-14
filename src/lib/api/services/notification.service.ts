@@ -1,4 +1,5 @@
 import axiosClient from "../axiosClient";
+import type { PracticeSkill } from "@/lib/learning-path/practiceLevel";
 
 export interface NotificationItem {
   id: number;
@@ -30,7 +31,30 @@ export interface UnreadCountResponse {
   count: number;
 }
 
+export interface WeeklyReport {
+  week: string;
+  label: string;
+  total: number;
+  studyDays: number;
+  skills: {
+    skill: PracticeSkill;
+    count: number;
+    average: number | null;
+    previousAverage: number | null;
+    target: number;
+  }[];
+  items: { id: number; skill: PracticeSkill; title: string; scorePercent: number; createdAt: string }[];
+  mistakeTags: string[];
+  /** Only for the week still running; skill is null when every target was met. */
+  suggestion: { skill: PracticeSkill | null; done: number; target: number; daysToExam: number | null } | null;
+  scoreNote: string;
+}
+
 export const notificationService = {
+  getWeeklyReport: async (week: string): Promise<WeeklyReport> => {
+    return await axiosClient.get("/notifications/weekly-report", { params: { week } });
+  },
+
   getInbox: async (
     limit = 20,
     cursor?: number,
