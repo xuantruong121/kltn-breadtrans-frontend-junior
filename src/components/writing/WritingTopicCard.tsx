@@ -63,11 +63,15 @@ export function WritingTopicCard({
   const computedStatus = computeWritingCardStatus({
     isAuthenticated,
     isCompleted: topic.isCompleted,
+    isInProgress: topic.completionStatus === "IN_PROGRESS",
     isSpotlight,
     isLocked: isLocked || levelLocked,
   });
 
   const status = statusOverride || computedStatus;
+  const progressPercent = topic.taskCount
+    ? Math.round(((topic.gradedCount ?? 0) / topic.taskCount) * 100)
+    : 0;
 
   // The API's authored CEFR level; a missing level is never shown as Cơ bản.
   const levelLabel = catalogLevelLabel(topic.practiceLevel ?? topic.level);
@@ -133,16 +137,19 @@ export function WritingTopicCard({
         </div>
 
         {/* Subtle In-progress bar */}
-        {status === "IN_PROGRESS" && (
+        {status === "IN_PROGRESS" && Boolean(topic.taskCount) && (
           <div className="space-y-1 pt-1">
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-              <span>Tiến độ</span>
+              <span>{topic.gradedCount}/{topic.taskCount} câu</span>
               <span className="font-semibold text-teal-700 dark:text-teal-400">
-                Đang thực hiện
+                {progressPercent}%
               </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-              <div className="h-full rounded-full bg-teal-600 w-1/2 transition-all duration-300" />
+              <div
+                className="h-full rounded-full bg-teal-600 transition-all duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
             </div>
           </div>
         )}

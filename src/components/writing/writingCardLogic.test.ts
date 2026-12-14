@@ -150,3 +150,14 @@ test("a sentence task without a picture is not labelled as picture writing", () 
     "Viết theo tranh",
   );
 });
+
+test("Writing Card State Machine: some tasks graded is IN_PROGRESS", () => {
+  assert.equal(
+    computeWritingCardStatus({ isAuthenticated: true, isInProgress: true }),
+    "IN_PROGRESS",
+  );
+  assert.equal(
+    computeWritingCardStatus({ isAuthenticated: true, isInProgress: true, isLocked: true }),
+    "LOCKED",
+  );
+});

@@ -26,6 +26,7 @@ import { PremiumContentPaywallModal } from "@/components/subscription/PremiumCon
 import { LevelLockDialog } from "@/components/practice/LevelLockDialog";
 import { levelLockOf, type LevelLock } from "@/lib/learning-path/levelLock";
 import { PracticeCard, type PracticeExerciseItem } from "@/components/speaking/PracticeCard";
+import { resumeExerciseId } from "@/components/speaking/practiceCardLogic";
 import { CatalogHeader } from "@/components/practice/CatalogHeader";
 import { dropRepeatedDescriptions } from "@/lib/practice/repeatedDescriptions";
 import { PracticeCatalogFilters } from "@/components/practice/PracticeCatalogFilters";
@@ -170,6 +171,8 @@ export default function SpeakingExercisesPage() {
         difficulty: summary.difficultyLabel,
         isCompleted: summary.isCompleted,
         practiceSet: { ...summary, title: setTitle },
+        // "Tiếp tục" goes on where the learner stopped.
+        resumeId: resumeExerciseId(orderedItems),
         taskTypes: orderedItems.map((item) => item.taskType),
       };
     });
@@ -257,7 +260,7 @@ export default function SpeakingExercisesPage() {
   }, [filteredAndSortedExercises, currentPage, pageSize]);
 
   const handleStartExercise = (
-    exercise: SpeakingExercise & { practiceSet?: SpeakingPracticeSetSummary },
+    exercise: SpeakingExercise & { practiceSet?: SpeakingPracticeSetSummary; resumeId?: number },
   ) => {
     if (!user) {
       setAuthGate({
@@ -270,7 +273,7 @@ export default function SpeakingExercisesPage() {
     }
     if (launchingExerciseId) return;
     setLaunchingPracticeSetKey(exercise.practiceSet?.key ?? null);
-    setLaunchingExerciseId(exercise.id);
+    setLaunchingExerciseId(exercise.resumeId ?? exercise.id);
   };
 
   if (launchingExerciseId) {

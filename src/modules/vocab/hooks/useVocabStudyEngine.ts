@@ -15,7 +15,7 @@ import { QueueItem, StudyMode, QuizOption, StudySettings } from "../types/study"
 import { playWordAudio, playChime, stopCurrentAudio } from "../utils/audio";
 import { buildQuizOptions } from "../utils/quizOptions";
 import { addSessionXp } from "../utils/sessionXp";
-import { dueWordsOf } from "../utils/dueReview";
+import { dueWordsOf, studyWordsOf } from "../utils/dueReview";
 import {
   IOS_INSTALLED_NOTICE,
   SPEECH_START_TIMEOUT_MS,
@@ -64,12 +64,15 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
   // The due words when the room opened. Each review refetches the deck, and a
   // word just reviewed is no longer due, so the list must not follow the deck.
   const [dueStart] = useState<VocabWord[]>(() => dueWordsOf(initialWords));
+  // A deck left half way goes on with the words not yet known; fixed at entry,
+  // as the deck is refetched after every word.
+  const [deckStart, setDeckStart] = useState<VocabWord[]>(() => studyWordsOf(initialWords));
   const startQueue = useCallback(
-    (): QueueItem[] =>
+    (words: VocabWord[]): QueueItem[] =>
       dueReview
         ? dueStart.map((word) => ({ word, mode: "QUIZ" as StudyMode, stepCount: 1, review: true }))
-        : initialWords.map((word) => ({ word, mode: "FLASHCARD" as StudyMode, stepCount: 1 })),
-    [dueReview, dueStart, initialWords]
+        : words.map((word) => ({ word, mode: "FLASHCARD" as StudyMode, stepCount: 1 })),
+    [dueReview, dueStart]
   );
 
   // Settings
@@ -93,8 +96,8 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
   // Flashcard XP the server paid in this session (owner 2026-11-18).
   const [sessionXp, setSessionXp] = useState(0);
 
-  // A deck starts with all its words in order; a due-word review with the due ones.
-  const [queue, setQueue] = useState<QueueItem[]>(startQueue);
+  // A deck session takes its words in order; a due-word review the due ones.
+  const [queue, setQueue] = useState<QueueItem[]>(() => startQueue(deckStart));
 
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [direction, setDirection] = useState<number>(1); // 1 = slide forward, -1 = slide back
@@ -762,7 +765,9 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
     resetModeInputs();
     attemptsRef.current.clear();
     setVerdict(null);
-    setQueue(startQueue());
+    // "Học lại từ đầu" means the whole deck.
+    setDeckStart(initialWords);
+    setQueue(startQueue(initialWords));
     setCurrentIndex(0);
     setIsCompleted(false);
     setSessionMasteredIds(new Set());
@@ -770,7 +775,7 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
     setLeftIds(new Set());
     againsRef.current.clear();
     setSessionXp(0);
-  }, [startQueue, resetModeInputs, setVerdict]);
+  }, [startQueue, initialWords, resetModeInputs, setVerdict]);
 
   // Sync if topicId changes
   const prevTopicIdRef = useRef<number>(topicId);
@@ -867,8 +872,11 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
   ]);
 
   // Derived metrics for UI
-  const totalWordsCount = dueReview ? dueStart.length : initialWords.length;
-  const learnedCount = sessionMasteredIds.size;
+  const totalWordsCount = dueReview ? dueStart.length : deckStart.length;
+  // Counted over the session's own words: the word list can add a known one.
+  const learnedCount = dueReview
+    ? sessionMasteredIds.size
+    : deckStart.filter((w) => sessionMasteredIds.has(w.id)).length;
   const reviewCount = reviewIds.size;
   // Of the due words this review opened with: those now known, and those left to relearn.
   const dueDoneCount = dueStart.filter((w) => sessionMasteredIds.has(w.id)).length;

@@ -59,6 +59,9 @@ export function WritingRevisionPanel({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["submission-analytics"] }),
         queryClient.invalidateQueries({ queryKey: ["learning-history"] }),
+        // The revision is now the task's latest grade.
+        queryClient.invalidateQueries({ queryKey: ["writing-topic"] }),
+        queryClient.invalidateQueries({ queryKey: ["writing-topics"] }),
       ]);
       toast.success("Đã chấm xong bản sửa.");
       router.push(`/writing/submissions/${result.submissionId}`);

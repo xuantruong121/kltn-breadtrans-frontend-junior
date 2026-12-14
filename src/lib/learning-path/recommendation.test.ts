@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   balanceText,
+  doingLine,
   doneLine,
   estimateText,
   filterBySkill,
@@ -61,8 +62,8 @@ test("the corner counts the open items still to do, then says the day is done", 
 });
 
 test("a done slot says how it went", () => {
-  assert.equal(doneLine({ items: 1, scorePercent: 80 }), "Đã làm hôm nay · 80%");
-  assert.equal(doneLine({ items: 2, scorePercent: 60 }), "Đã làm 2 bài hôm nay · bài gần nhất 60%");
+  assert.equal(doneLine({ items: 1, scorePercent: 80 }), "Đã làm hôm nay · điểm 80%");
+  assert.equal(doneLine({ items: 2, scorePercent: 60 }), "Đã làm 2 bài hôm nay · bài gần nhất: điểm 60%");
   assert.equal(doneLine({ items: 1, scorePercent: null }), "Đã làm hôm nay");
   assert.equal(doneLine(null), "Đã làm hôm nay");
 });
@@ -155,4 +156,8 @@ test("the continue card takes the next open item of the frame, a nudged skill fi
   assert.equal(nextTodayItem({ slots: [done, locked, empty] }), null);
   assert.equal(nextTodayItem({ slots: [] }), null);
   assert.equal(nextTodayItem(undefined), null);
+});
+
+test("an exercise left half way says how far it is", () => {
+  assert.equal(doingLine({ answered: 2, total: 5 }), "Đang làm 2/5 câu");
 });

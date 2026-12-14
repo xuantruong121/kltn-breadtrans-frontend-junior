@@ -7,6 +7,7 @@ import {
   dueLeftLine,
   dueReviewHref,
   dueWordsOf,
+  studyWordsOf,
   nextDeckLabel,
   nextDueDeck,
   stageCounter,
@@ -73,4 +74,11 @@ test("words left to relearn are said on the closing screen", () => {
   // None known: the review ended, the deck did have due words.
   assert.equal(dueDoneHeading(0, 1), "Phiên ôn đã kết thúc");
   assert.equal(dueDoneBody(0, "Travel", 1), "Bộ Travel.");
+});
+
+test("a deck left half way studies only the words not yet known", () => {
+  const words = [{ id: 1, isMastered: true }, { id: 2 }, { id: 3, isMastered: false }];
+  assert.deepEqual(studyWordsOf(words).map((w) => w.id), [2, 3]);
+  // Nothing left to learn: "Ôn lại" goes through the whole deck.
+  assert.deepEqual(studyWordsOf([{ id: 4, isMastered: true }]).map((w) => w.id), [4]);
 });
