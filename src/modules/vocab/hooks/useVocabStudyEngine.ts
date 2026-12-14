@@ -66,13 +66,13 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
   const [dueStart] = useState<VocabWord[]>(() => dueWordsOf(initialWords));
   // A deck left half way goes on with the words not yet known; fixed at entry,
   // as the deck is refetched after every word.
-  const [deckStart] = useState<VocabWord[]>(() => studyWordsOf(initialWords));
+  const [deckStart, setDeckStart] = useState<VocabWord[]>(() => studyWordsOf(initialWords));
   const startQueue = useCallback(
-    (): QueueItem[] =>
+    (words: VocabWord[]): QueueItem[] =>
       dueReview
         ? dueStart.map((word) => ({ word, mode: "QUIZ" as StudyMode, stepCount: 1, review: true }))
-        : deckStart.map((word) => ({ word, mode: "FLASHCARD" as StudyMode, stepCount: 1 })),
-    [dueReview, dueStart, deckStart]
+        : words.map((word) => ({ word, mode: "FLASHCARD" as StudyMode, stepCount: 1 })),
+    [dueReview, dueStart]
   );
 
   // Settings
@@ -97,7 +97,7 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
   const [sessionXp, setSessionXp] = useState(0);
 
   // A deck session takes its words in order; a due-word review the due ones.
-  const [queue, setQueue] = useState<QueueItem[]>(startQueue);
+  const [queue, setQueue] = useState<QueueItem[]>(() => startQueue(deckStart));
 
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [direction, setDirection] = useState<number>(1); // 1 = slide forward, -1 = slide back
@@ -765,7 +765,9 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
     resetModeInputs();
     attemptsRef.current.clear();
     setVerdict(null);
-    setQueue(startQueue());
+    // "Học lại từ đầu" means the whole deck.
+    setDeckStart(initialWords);
+    setQueue(startQueue(initialWords));
     setCurrentIndex(0);
     setIsCompleted(false);
     setSessionMasteredIds(new Set());
@@ -773,7 +775,7 @@ export function useVocabStudyEngine({ topicId, initialWords, dueReview = false }
     setLeftIds(new Set());
     againsRef.current.clear();
     setSessionXp(0);
-  }, [startQueue, resetModeInputs, setVerdict]);
+  }, [startQueue, initialWords, resetModeInputs, setVerdict]);
 
   // Sync if topicId changes
   const prevTopicIdRef = useRef<number>(topicId);
