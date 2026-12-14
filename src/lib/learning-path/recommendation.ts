@@ -43,7 +43,7 @@ export type TodaySlot = {
   state: "TODO" | "DONE" | "EMPTY";
   /** The suggested item (TODO), or today's last item of the skill (DONE). */
   item: RecommendationItem | null;
-  done: { items: number; scorePercent: number | null } | null;
+  done: { items: number; scorePercent: number | null; result?: TodayResult | null } | null;
   /** `item` is left half way (TODO); it resumes where it stopped. */
   doing?: { answered: number; total: number } | null;
   /** Suggested because another skill was practised a lot today. */
@@ -217,10 +217,23 @@ export function doingLine(doing: { answered: number; total: number }): string {
   return `Đang làm ${doing.answered}/${doing.total} câu`;
 }
 
-/** "Đã làm hôm nay · điểm 80%", or the count when several items were done. */
+/** What was got on a done item, in the terms of its result page. */
+export type TodayResult =
+  | { kind: "CORRECT"; correct: number; total: number }
+  | { kind: "AI"; score: number; max: number }
+  | { kind: "AVERAGE"; tasks: number; score: number };
+
+function resultText(result: TodayResult): string {
+  const mark = (n: number) => n.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+  if (result.kind === "CORRECT") return `đúng ${result.correct}/${result.total} câu`;
+  if (result.kind === "AI") return `AI chấm ${mark(result.score)}/${mark(result.max)} điểm`;
+  return `${result.tasks} câu · điểm trung bình ${mark(result.score)}/10`;
+}
+
+/** "Đã làm hôm nay · đúng 4/5 câu", or the count when several items were done. */
 export function doneLine(done: TodaySlot["done"]): string {
   if (!done) return "Đã làm hôm nay";
-  const score = done.scorePercent === null ? "" : `điểm ${done.scorePercent}%`;
+  const score = done.result ? resultText(done.result) : "";
   if (done.items > 1) {
     return score ? `Đã làm ${done.items} bài hôm nay · bài gần nhất: ${score}` : `Đã làm ${done.items} bài hôm nay`;
   }

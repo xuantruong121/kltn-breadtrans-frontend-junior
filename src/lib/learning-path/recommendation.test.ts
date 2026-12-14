@@ -4,6 +4,7 @@ import {
   balanceText,
   doingLine,
   doneLine,
+  type TodayResult,
   estimateText,
   filterBySkill,
   frameStatus,
@@ -62,9 +63,19 @@ test("the corner counts the open items still to do, then says the day is done", 
 });
 
 test("a done slot says how it went", () => {
-  assert.equal(doneLine({ items: 1, scorePercent: 80 }), "Đã làm hôm nay · điểm 80%");
-  assert.equal(doneLine({ items: 2, scorePercent: 60 }), "Đã làm 2 bài hôm nay · bài gần nhất: điểm 60%");
-  assert.equal(doneLine({ items: 1, scorePercent: null }), "Đã làm hôm nay");
+  const line = (result: TodayResult | null, items = 1) => doneLine({ items, scorePercent: 80, result });
+  assert.equal(line({ kind: "CORRECT", correct: 4, total: 5 }), "Đã làm hôm nay · đúng 4/5 câu");
+  assert.equal(line({ kind: "AI", score: 3, max: 10 }), "Đã làm hôm nay · AI chấm 3/10 điểm");
+  assert.equal(line({ kind: "AI", score: 8.4, max: 10 }), "Đã làm hôm nay · AI chấm 8,4/10 điểm");
+  assert.equal(line({ kind: "AVERAGE", tasks: 5, score: 7 }), "Đã làm hôm nay · 5 câu · điểm trung bình 7/10");
+  assert.equal(
+    line({ kind: "CORRECT", correct: 3, total: 5 }, 2),
+    "Đã làm 2 bài hôm nay · bài gần nhất: đúng 3/5 câu",
+  );
+  assert.equal(line(null), "Đã làm hôm nay");
+  assert.equal(line(null, 2), "Đã làm 2 bài hôm nay");
+  // A backend from before 2026-12-14 sends no result: no bare percent either.
+  assert.equal(doneLine({ items: 1, scorePercent: 80 }), "Đã làm hôm nay");
   assert.equal(doneLine(null), "Đã làm hôm nay");
 });
 
