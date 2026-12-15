@@ -48,7 +48,77 @@ const ACTION_RULES: Array<[method: string, route: RegExp, label: string]> = [
   ["POST", /^\/admin\/promo-codes$/, "Tạo mã giảm giá"],
   ["PATCH", /^\/admin\/promo-codes\/:id$/, "Sửa mã giảm giá"],
   ["DELETE", /^\/admin\/promo-codes\/:id$/, "Xoá mã giảm giá"],
+  // Money and rewards: named one by one, these are the actions worth finding.
+  ["POST", /^\/market\/currency\/adjust$/, "Điều chỉnh Bánh Mì của học viên"],
+  ["POST", /^\/market\/reconciliation\/correct$/, "Sửa lệch sổ Bánh Mì"],
+  ["PATCH", /^\/market\/orders\/:id\/review$/, "Duyệt đơn đổi quà"],
+  ["PATCH", /^\/market\/orders\/:id\/mark-delivered$/, "Đánh dấu đã giao quà"],
+  ["PATCH", /^\/market\/orders\/:id\/mark-fulfillment-failed$/, "Đánh dấu giao quà thất bại"],
+  ["POST", /^\/admin\/plan-purchases\/:id\/confirm$/, "Xác nhận đơn nâng cấp"],
+  ["POST", /^\/admin\/plan-purchases\/:id\/reject$/, "Từ chối đơn nâng cấp"],
+  ["PUT", /^\/admin\/plan-catalog\/plans\/:code\/prices\/:days$/, "Đổi giá gói"],
+  ["POST", /^\/admin\/plan-catalog\/versions\/:id\/publish$/, "Đăng phiên bản gói"],
+  ["POST", /^\/admin\/plan-catalog\/versions\/:id\/retire$/, "Ngừng phiên bản gói"],
+  ["POST", /^\/admin\/system-costs\/purge-ai-cache$/, "Xoá bộ nhớ đệm AI"],
+  ["POST", /^\/admin\/system-costs\/trigger-r2-cleanup$/, "Dọn tệp thừa trên R2"],
 ];
+
+/** The part of the system a route belongs to, for names built from the route. */
+const AREAS: Record<string, string> = {
+  users: "người dùng",
+  exams: "đề luyện thi",
+  "skill-content": "nội dung bài luyện",
+  vocab: "từ vựng",
+  dictionary: "kho từ điển",
+  grammar: "ngữ pháp",
+  reading: "bài đọc",
+  listening: "bài nghe",
+  writing: "bài viết",
+  speaking: "bài nói",
+  "learning-tracks": "lĩnh vực",
+  "plan-catalog": "bảng giá gói",
+  "plan-purchases": "đơn nâng cấp",
+  "promo-codes": "mã giảm giá",
+  subscriptions: "gói thành viên",
+  "issue-reports": "báo cáo lỗi",
+  suggestions: "đề xuất",
+  support: "tin nhắn hỗ trợ",
+  toeic: "bài thi TOEIC",
+  "translation-answers": "câu trả lời dịch",
+  "system-costs": "chi phí hệ thống",
+  market: "cửa hàng đổi quà",
+};
+
+/** A verb that the last fixed part of the route gives, else the HTTP method does. */
+const ROUTE_VERBS: Record<string, string> = {
+  publish: "Đăng",
+  unpublish: "Gỡ đăng",
+  approve: "Duyệt",
+  reject: "Từ chối",
+  retire: "Ngừng",
+  validate: "Kiểm tra",
+  confirm: "Xác nhận",
+  dismiss: "Bỏ qua",
+  move: "Di chuyển",
+  "reorder-words": "Sắp xếp lại",
+  "toggle-active": "Bật hoặc tắt",
+};
+const METHOD_VERBS: Record<string, string> = {
+  POST: "Thêm",
+  PUT: "Sửa",
+  PATCH: "Sửa",
+  DELETE: "Xoá",
+  GET: "Xem",
+};
+
+function describeFromRoute(verb: string, path: string): string | null {
+  const parts = path.split("/").filter((part) => part && !part.startsWith(":") && part !== "*");
+  const area = AREAS[parts[0] === "admin" ? (parts[1] ?? "") : (parts[0] ?? "")];
+  if (!area) return null;
+  if (parts.includes("ai")) return `Soạn nháp bằng AI: ${area}`;
+  const verbWord = ROUTE_VERBS[parts[parts.length - 1]] ?? METHOD_VERBS[verb];
+  return verbWord ? `${verbWord} ${area}` : null;
+}
 
 /** The path without the /api prefix the router adds. */
 const bareRoute = (route: string) => route.replace(/^\/api(?=\/)/, "");
@@ -57,7 +127,7 @@ export function describeAuditAction(method: string, route: string): string {
   const verb = method.toUpperCase();
   const path = bareRoute(route);
   const rule = ACTION_RULES.find(([m, re]) => m === verb && re.test(path));
-  return rule ? rule[2] : `${verb} ${path}`;
+  return rule ? rule[2] : (describeFromRoute(verb, path) ?? `${verb} ${path}`);
 }
 
 export function auditStatusTone(status: number): AuditStatusTone {

@@ -35,10 +35,30 @@ describe("describeAuditAction", () => {
     assert.equal(describeAuditAction("POST", "/admin/users"), "Tạo người dùng");
   });
 
-  it("falls back to the method and route for anything else", () => {
+  it("names the money and reward actions", () => {
+    assert.equal(describeAuditAction("POST", "/market/currency/adjust"), "Điều chỉnh Bánh Mì của học viên");
+    assert.equal(describeAuditAction("POST", "/market/reconciliation/correct"), "Sửa lệch sổ Bánh Mì");
+    assert.equal(describeAuditAction("PATCH", "/market/orders/:id/review"), "Duyệt đơn đổi quà");
+    assert.equal(describeAuditAction("PATCH", "/market/orders/:id/mark-delivered"), "Đánh dấu đã giao quà");
+    assert.equal(describeAuditAction("POST", "/admin/plan-purchases/:id/confirm"), "Xác nhận đơn nâng cấp");
+    assert.equal(describeAuditAction("PUT", "/admin/plan-catalog/plans/:code/prices/:days"), "Đổi giá gói");
+    assert.equal(describeAuditAction("POST", "/admin/plan-catalog/versions/:id/publish"), "Đăng phiên bản gói");
+  });
+
+  it("builds a name from the area and the verb for the many content routes", () => {
+    assert.equal(describeAuditAction("POST", "/admin/exams/:id/publish"), "Đăng đề luyện thi");
+    assert.equal(describeAuditAction("DELETE", "/admin/vocab/topics/:id"), "Xoá từ vựng");
+    assert.equal(describeAuditAction("PATCH", "/admin/grammar/:id"), "Sửa ngữ pháp");
+    assert.equal(describeAuditAction("POST", "/admin/skill-content/writing"), "Thêm nội dung bài luyện");
+    assert.equal(describeAuditAction("POST", "/admin/dictionary/:id/approve"), "Duyệt kho từ điển");
+    assert.equal(describeAuditAction("POST", "/admin/vocab/ai/full-draft"), "Soạn nháp bằng AI: từ vựng");
+    assert.equal(describeAuditAction("POST", "/admin/system-costs/purge-ai-cache"), "Xoá bộ nhớ đệm AI");
+  });
+
+  it("falls back to the method and route for an area it does not know", () => {
     assert.equal(
-      describeAuditAction("POST", "/api/admin/exams/:id/publish"),
-      "POST /admin/exams/:id/publish",
+      describeAuditAction("POST", "/api/admin/unknown-area/:id/do"),
+      "POST /admin/unknown-area/:id/do",
     );
   });
 });
