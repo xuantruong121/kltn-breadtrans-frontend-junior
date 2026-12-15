@@ -1230,6 +1230,11 @@ function FloatingAiTutorInner() {
                     <Send size={18} aria-hidden="true" />
                   </button>
                 </div>
+                {!isAdmin && currentThread.mode === "AI" && (
+                  <p className="shrink-0 bg-white px-4 pb-2.5 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+                    Trợ lý AI có thể trả lời chưa chính xác. Hãy kiểm tra lại với bài học hoặc hỏi quản trị viên.
+                  </p>
+                )}
               </div>
             )}
           </motion.div>

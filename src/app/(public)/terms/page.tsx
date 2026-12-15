@@ -11,7 +11,7 @@ export default function TermsPage() {
         { title: "Tài khoản học viên", body: "Bạn chịu trách nhiệm bảo mật thông tin đăng nhập của mình và sử dụng tài khoản cho mục đích học tập hợp pháp." },
         { title: "Nội dung học tập", body: "Bài học, đề luyện và phản hồi trên BreadTrans phục vụ việc tự học. Không sao chép hoặc phát tán nội dung khi chưa có sự đồng ý." },
         { title: "Kết quả luyện tập", body: "Đề luyện TOEIC trên BreadTrans là nội dung tự biên soạn theo cấu trúc bài thi. Điểm và kết quả chỉ là chỉ số luyện tập nội bộ, không phải điểm thi chính thức." },
-        { title: "Dịch vụ và phản hồi", body: "Một số tính năng phụ thuộc vào dịch vụ bên thứ ba. Chúng tôi có thể cải tiến giao diện hoặc nội dung để nâng cao chất lượng học tập." },
+        { title: "Dịch vụ và phản hồi", body: "Một số tính năng phụ thuộc vào dịch vụ bên thứ ba. Phản hồi do AI tạo ra, gồm câu trả lời của Trợ lý Bánh Mì, nhận xét và điểm chấm, có thể chưa chính xác; bạn nên kiểm tra lại với bài học. Chúng tôi có thể cải tiến giao diện hoặc nội dung để nâng cao chất lượng học tập." },
         { title: "Dữ liệu cá nhân", body: "Cách BreadTrans thu thập, sử dụng và xoá dữ liệu của bạn được mô tả trong Chính sách bảo mật. Bạn có thể tự xoá tài khoản bất cứ lúc nào." },
         { title: "Thay đổi điều khoản", body: "Khi điều khoản hoặc chính sách bảo mật thay đổi, ứng dụng sẽ hỏi lại bạn trước khi tiếp tục sử dụng." },
       ]}
