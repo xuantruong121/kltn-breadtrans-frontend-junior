@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, use, useRef } from "react";
-import { attemptForSubmission, parsePendingAttempt } from "@/lib/writing/writingAttemptLogic";
+import { attemptForSubmission, parsePendingAttempt, runWhileGrading } from "@/lib/writing/writingAttemptLogic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -243,12 +243,10 @@ export default function WritingDetailPage(props: {
     }
 
     try {
-      const result = await writingService.submit(
-        topicId,
-        attempt.text,
-        attempt.id,
-        undefined,
-        currentTask?.id,
+      // A refresh or a second tab can land while the first request of this
+      // attempt is still grading: wait for its stored grade instead of failing.
+      const result = await runWhileGrading(() =>
+        writingService.submit(topicId, attempt.text, attempt.id, undefined, currentTask?.id),
       );
       // Empty the editor first, or the pending 300 ms draft save writes the
       // submitted text back as a draft.
