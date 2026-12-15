@@ -248,6 +248,18 @@ describe("Admin IA and Messaging UX Invariants", () => {
       assert.equal(hrefs.filter((href) => href === "/admin/learning-tracks").length, 1);
     });
 
+    it("ends VẬN HÀNH & HỆ THỐNG with Nhật ký quản trị, drawn with the ScrollText icon", () => {
+      const systemGroup = ADMIN_NAV_GROUPS.find((g) => g.id === "system-group")!;
+      assert.deepEqual(systemGroup.items.at(-1), {
+        id: "audit-log",
+        href: "/admin/audit-log",
+        label: "Nhật ký quản trị",
+        iconName: "ScrollText",
+      });
+      assert.match(layout, /import \{[^}]*\bScrollText,[^}]*\} from "lucide-react"/);
+      assert.match(layout, /const NAV_ICONS[^}]*\bScrollText,/);
+    });
+
     it("keeps authoring inside the tabs instead of separate entries", () => {
       const hrefs = ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href));
       assert.ok(hrefs.includes("/admin/dictionary"));
