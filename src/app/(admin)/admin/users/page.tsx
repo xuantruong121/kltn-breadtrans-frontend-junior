@@ -414,6 +414,16 @@ export default function AdminUsersPage() {
                             />
                           ) : null}
                         </div>
+                        {user.anonymizedAt ? (
+                          <div>
+                            <p className="font-black text-slate-600 text-base dark:text-slate-300">
+                              Tài khoản đã xoá
+                            </p>
+                            <p className="text-sm text-slate-500 font-medium dark:text-slate-400">
+                              Mã nội bộ #{user.id}
+                            </p>
+                          </div>
+                        ) : (
                         <div>
                           <Link
                             href={`/admin/users/${user.id}`}
@@ -426,11 +436,18 @@ export default function AdminUsersPage() {
                             <Mail size={12} /> {user.email}
                           </p>
                         </div>
+                        )}
                       </div>
                     </td>
-                    <td className="py-4 px-6">{roleBadge(user.role)}</td>
                     <td className="py-4 px-6">
-                      {user.role === "STUDENT" ? (
+                      {user.anonymizedAt ? (
+                        <span className="text-slate-600 text-xs dark:text-slate-400">—</span>
+                      ) : (
+                        roleBadge(user.role)
+                      )}
+                    </td>
+                    <td className="py-4 px-6">
+                      {user.role === "STUDENT" && !user.anonymizedAt ? (
                         <div className="flex items-center gap-2 text-xs">
                           <span className="font-black text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl">
                             <Coins size={12} aria-hidden="true" /> {user.stats?.totalBanhRan ?? 0}
@@ -454,10 +471,14 @@ export default function AdminUsersPage() {
                       )}
                     </td>
                     <td className="py-4 px-6 text-xs text-slate-600 font-medium dark:text-slate-400">
-                      <span className="flex items-center gap-1">
-                        <Calendar size={13} className="text-slate-500" />{" "}
-                        {new Date(user.createdAt).toLocaleDateString("vi-VN")}
-                      </span>
+                      {user.anonymizedAt ? (
+                        <span className="text-slate-600 dark:text-slate-400">—</span>
+                      ) : (
+                        <span className="flex items-center gap-1">
+                          <Calendar size={13} className="text-slate-500" />{" "}
+                          {new Date(user.createdAt).toLocaleDateString("vi-VN")}
+                        </span>
+                      )}
                     </td>
                     <td className="py-4 px-6">
                       {user.anonymizedAt ? (
@@ -475,7 +496,7 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="py-4 px-6 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        {user.role === "STUDENT" ? (
+                        {user.role === "STUDENT" && !user.anonymizedAt ? (
                           <Link
                             href={`/admin/users/${user.id}`}
                             title="Xem hồ sơ và tiến độ học tập"
