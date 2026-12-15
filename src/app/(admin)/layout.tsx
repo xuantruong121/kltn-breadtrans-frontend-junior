@@ -30,6 +30,7 @@ import {
   TrendingUp,
   TicketPercent,
   ListChecks,
+  ScrollText,
   Tags,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
@@ -82,6 +83,7 @@ const NAV_ICONS: Record<string, NavItem["icon"]> = {
   MessageSquare,
   Mic,
   PenTool,
+  ScrollText,
   Settings,
   ShoppingBag,
   Tags,

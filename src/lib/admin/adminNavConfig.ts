@@ -211,6 +211,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroupConfig[] = [
         label: "Chi phí & Hiệu năng",
         iconName: "Activity",
       },
+      {
+        id: "audit-log",
+        href: "/admin/audit-log",
+        label: "Nhật ký quản trị",
+        iconName: "ScrollText",
+      },
     ],
   },
 ];
