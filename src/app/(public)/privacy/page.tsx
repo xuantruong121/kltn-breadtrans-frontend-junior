@@ -14,6 +14,7 @@ export default function PrivacyPage() {
           items: [
             "Tài khoản: email, họ tên, mật khẩu (chỉ lưu dạng băm), ảnh đại diện; với đăng nhập Google là mã tài khoản Google và ảnh hồ sơ.",
             "Học tập: bài làm, điểm, ghi âm bài nói, bài viết, sổ lỗi, từ đã lưu, tiến độ, kết quả bài đánh giá đầu vào.",
+            "Hỗ trợ: tin nhắn bạn gửi cho Trợ lý Bánh Mì và quản trị viên; quản trị viên đọc được các tin nhắn này.",
             "Mua bán: gói Plus/Pro đã mua, giao dịch thanh toán, đơn đổi quà, lịch sử Bánh Mì; số điện thoại và địa chỉ nhận quà khi bạn đổi quà hiện vật.",
             "Phiên đăng nhập: loại trình duyệt và thiết bị; địa chỉ IP lúc bạn đồng ý điều khoản.",
           ],
@@ -31,7 +32,7 @@ export default function PrivacyPage() {
           body: "Một số chức năng gửi dữ liệu cần thiết sang dịch vụ bên ngoài:",
           items: [
             "Microsoft Azure AI Speech: nhận ghi âm bài nói để chấm phát âm.",
-            "Google Gemini, Cloudflare Workers AI và một dịch vụ AI tương thích: nhận nội dung bài làm để chấm và giải thích.",
+            "Google Gemini, Cloudflare Workers AI và một dịch vụ AI tương thích: nhận nội dung bài làm và câu hỏi bạn gửi Trợ lý Bánh Mì để chấm và giải thích.",
             "Cloudflare R2: lưu tệp như ghi âm, ảnh đại diện, ảnh đính kèm góp ý, và bản sao lưu cơ sở dữ liệu.",
             "payOS: xử lý thanh toán chuyển khoản.",
             "Google: đăng nhập bằng tài khoản Google.",
