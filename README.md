@@ -134,8 +134,11 @@ kltn-breadtrans-frontend-junior/
 
 ## 📝 Lưu ý quan trọng
 
-1. **`NEXT_PUBLIC_API_URL=/api`:** trình duyệt chỉ gọi `/api`; `API_ORIGIN` là địa chỉ backend mà Next.js
-   chuyển tiếp tới.
+1. **`NEXT_PUBLIC_API_URL`:** trên Production là `https://api.breadtrans.com`, trình duyệt gọi thẳng API (cùng
+   site với giao diện, nên cookie refresh `SameSite=Strict` vẫn gửi được; backend để trống `AUTH_COOKIE_PATH`).
+   Giá trị `/api` làm trình duyệt gọi `/api` và Next.js chuyển tiếp tới `API_ORIGIN`: dùng cho bản Preview và
+   làm đường lùi, nhưng khi đó API chỉ thấy IP của Vercel, không thấy IP người dùng (backend đặt
+   `AUTH_COOKIE_PATH=/api/auth`).
 2. **Biến `NEXT_PUBLIC_*`** nằm trong mã gửi xuống trình duyệt, chỉ đặt giá trị công khai vào đó.
 3. **`axiosClient.ts`:** khi nhiều request cùng nhận 401, chúng chờ một lần làm mới token duy nhất. Sửa
    file này phải giữ cơ chế đó.
@@ -170,7 +173,9 @@ Khi push lên `develop` hoặc `main`, khi mở Pull Request vào `main`, hoặc
 
 ### Vercel
 - Triển khai qua Vercel Git Integration: nhánh `develop` tạo bản Preview, nhánh `main` tạo bản Production.
-- Trên Vercel đặt `NEXT_PUBLIC_API_URL=/api` và `API_ORIGIN` là địa chỉ công khai của backend.
+- Trên Vercel, môi trường Production đặt `NEXT_PUBLIC_API_URL` là địa chỉ công khai của backend
+  (`https://api.breadtrans.com`); môi trường Preview giữ `/api`. `API_ORIGIN` vẫn là địa chỉ backend cho đường
+  chuyển tiếp `/api`.
 - Chi tiết: `docs/CI_CD_SETUP.md`.
 
 ## 📝 Giấy phép
