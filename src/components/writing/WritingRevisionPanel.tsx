@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 
 import { writingService, type WritingRevisionView } from "@/lib/api/services/writing.service";
 import { diffCounts, wordDiff } from "@/lib/writing/wordDiff";
+import { runWhileGrading } from "@/lib/writing/writingAttemptLogic";
 
 const attemptLabel = (number: number) => (number === 0 ? "Bản gốc" : `Bản sửa ${number}`);
 const countWords = (text: string) => (text.trim() ? text.trim().split(/\s+/u).length : 0);
@@ -55,7 +56,8 @@ export function WritingRevisionPanel({
     setSending(true);
     setError(null);
     try {
-      const result = await writingService.revise(submissionId, value, attempt.current.id);
+      const attemptId = attempt.current.id;
+      const result = await runWhileGrading(() => writingService.revise(submissionId, value, attemptId));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["submission-analytics"] }),
         queryClient.invalidateQueries({ queryKey: ["learning-history"] }),
