@@ -212,7 +212,7 @@ export default function AdminLearnerTrackingPage() {
   const learnerEmail = data?.learner?.email;
   const { data: entitlementList } = useQuery({
     queryKey: ["admin-learner-entitlement", learnerEmail],
-    enabled: !!learnerEmail,
+    enabled: !!learnerEmail && !data?.learner?.anonymizedAt,
     queryFn: () => adminSubscriptionService.searchLearners(learnerEmail!),
   });
   const activeSub = entitlementList?.[0]?.activeSubscription;
@@ -244,6 +244,30 @@ export default function AdminLearnerTrackingPage() {
   }
 
   const learner = data.learner;
+  // The shell an account purge leaves behind holds only kept records (orders,
+  // payments, ledger): no profile or learning data to show.
+  if (learner.anonymizedAt) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6 pb-20">
+        <Link
+          href="/admin/users"
+          className="inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-400"
+        >
+          <ArrowLeft size={16} /> Quay lại danh sách người dùng
+        </Link>
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h1 className="text-2xl font-black tracking-tight text-slate-900">Tài khoản đã xoá</h1>
+          <p className="mt-1 text-sm font-semibold text-slate-600 dark:text-slate-400">
+            Mã nội bộ #{learner.id}, xoá ngày {dateOnly(learner.anonymizedAt)}
+          </p>
+          <p className="mt-4 text-sm text-slate-700">
+            Thông tin cá nhân và dữ liệu học tập của tài khoản này đã bị xoá. Hệ thống chỉ giữ lại đơn hàng,
+            thanh toán, gói đã mua, sổ Bánh Mì và mã giảm giá đã dùng, vì đó là hồ sơ liên quan đến tiền.
+          </p>
+        </section>
+      </div>
+    );
+  }
   const paging = (section: string) => ({ learnerId, section, pageSize: data.pageSizes?.[section] });
   // The key prefix also covers the later pages of every card.
   const refreshAll = () => queryClient.invalidateQueries({ queryKey: ["admin-learner-tracking", learnerId] });
