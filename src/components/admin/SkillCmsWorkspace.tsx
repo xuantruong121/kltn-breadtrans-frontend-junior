@@ -31,7 +31,6 @@ import {
   defaultWritingTaskType,
   WRITING_FORM_KINDS,
   WRITING_KIND_LABEL,
-  writingDraftKind,
   parseHintLines,
   hintLines,
   writingUsesPictures,
@@ -2057,14 +2056,10 @@ export default function SkillCmsWorkspace({
             maxCount={10}
             defaultCount={5}
             levels={[...PRACTICE_LEVEL_OPTIONS]}
-            kinds={[
-              { value: "EMAIL", label: "Viết email" },
-              { value: "TRANSLATION", label: "Dịch câu" },
-            ]}
+            kinds={WRITING_FORM_KINDS.map((item) => ({ value: writingKindOfForm(item.value), label: item.label }))}
             onClose={() => setWritingAiCreating(false)}
             onCreate={async ({ name, level, count, kind }) => {
               try {
-                const translation = kind === "TRANSLATION";
                 const created = unwrap<any>(
                   await axiosClient.post("/admin/skill-content/writing", {
                     title: name,
@@ -2072,8 +2067,8 @@ export default function SkillCmsWorkspace({
                     level,
                     timeLimit: 15,
                     passage: "",
-                    type: writingQuizType(translation ? "TRANSLATION" : "WRITING_EMAIL"),
-                    writingKind: translation ? "TRANSLATION" : "EMAIL",
+                    type: writingQuizType(kind === "EMAIL" ? "WRITING_EMAIL" : "WRITING_PICTURE"),
+                    writingKind: kind,
                   }),
                 );
                 router.push(`/admin/writing/${created.id}?ai=${count}`);
@@ -2909,8 +2904,8 @@ export default function SkillCmsWorkspace({
             )}
             {/* On the new page too (owner 2026-11-25): the bài is saved first,
                 then the draft panel opens and asks the AI, as "Tạo bằng AI" on
-                the list does. A "Viết câu theo tranh" bài has no AI draft. */}
-            {isWriting && writingDraftKind(form.type) && (
+                the list does. */}
+            {isWriting && (
               <div className="flex flex-wrap items-center gap-2">
                 <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-600">
                   Số câu
@@ -3830,14 +3825,14 @@ export default function SkillCmsWorkspace({
       </div>
 
       {/* MODAL: LISTENING CONTENT REVIEW */}
-      {writingAi && id && writingDraftKind(form.type) && (
+      {writingAi && id && isWriting && (
         <WritingAiDraftPanel
           quizId={Number(id)}
           // The title without its level head ("Writing B1 — "): the AI's topic.
           topic={form.title.trim()}
           brief={form.description}
           level={form.level}
-          kind={writingDraftKind(form.type) as "EMAIL" | "TRANSLATION"}
+          kind={writingKindOfForm(form.type)}
           initialCount={writingAi.count}
           autoStart={writingAi.auto}
           onUseDescription={(description) => setForm((current) => ({ ...current, description }))}

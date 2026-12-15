@@ -11,8 +11,8 @@ import {
   writingQuizType,
   defaultWritingTaskType,
   WRITING_FORM_KINDS,
-  writingDraftKind,
   writingDraftQuestion,
+  writingDraftReady,
   fullDraftQuestionFields,
   fullDraftQuestionReady,
   listeningFormLocked,
@@ -581,11 +581,44 @@ test("admin track copy says lĩnh vực, as the learner onboarding does", () => 
   }
 });
 
-test("AI drafts exist for email and Dịch câu only (owner 2026-11-19)", () => {
+test("every Writing form can ask for an AI draft (owner 2026-12-15)", () => {
   assert.deepEqual(
-    WRITING_FORM_KINDS.map((kind) => writingDraftKind(kind.value)),
-    ["EMAIL", "TRANSLATION", null, null],
+    WRITING_FORM_KINDS.map((kind) => writingKindOfForm(kind.value)),
+    ["EMAIL", "TRANSLATION", "PICTURE", "SENTENCE"],
   );
+});
+
+test("a drafted cue-word task saves its words, and a picture task its photo", () => {
+  assert.deepEqual(
+    writingDraftQuestion({ taskType: "SENTENCE", prompt: "Viết một câu.", keywords: ["meeting", "today"] }),
+    { type: "WRITING", prompt: "Viết một câu.", taskType: "SENTENCE", keywords: ["meeting", "today"] },
+  );
+  assert.deepEqual(
+    writingDraftQuestion({
+      taskType: "PICTURE_SENTENCE",
+      prompt: "Viết một câu về ảnh.",
+      keywords: ["man", "laptop"],
+      imageBrief: "a man at a laptop",
+      imageUrl: "https://r2.test/a.png",
+      imageCredit: "Tác giả · CC0",
+      imageCheck: "PASS",
+    }),
+    {
+      type: "WRITING",
+      prompt: "Viết một câu về ảnh.",
+      taskType: "PICTURE_SENTENCE",
+      keywords: ["man", "laptop"],
+      imageUrl: "https://r2.test/a.png",
+      imageCredit: "Tác giả · CC0",
+    },
+  );
+});
+
+test("a picture task cannot be added before it has a photo", () => {
+  const task = { taskType: "PICTURE_SENTENCE", prompt: "x" };
+  assert.equal(writingDraftReady(task, "PICTURE"), false);
+  assert.equal(writingDraftReady({ ...task, imageUrl: "https://r2.test/a.png" }, "PICTURE"), true);
+  assert.equal(writingDraftReady(task, "SENTENCE"), true);
 });
 
 test("a picked AI task saves as a question of its kind", () => {

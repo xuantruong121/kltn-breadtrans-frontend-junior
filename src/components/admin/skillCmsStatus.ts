@@ -476,6 +476,8 @@ export const defaultWritingTaskType = (formType: string) =>
         ? "SENTENCE"
         : "EMAIL";
 
+export type WritingDraftKind = "EMAIL" | "TRANSLATION" | "SENTENCE" | "PICTURE";
+
 /** The form's "Dạng bài viết" for each kind the backend names. */
 const FORM_TYPE_OF_KIND: Record<string, string> = {
   TRANSLATION: "TRANSLATION",
@@ -484,7 +486,7 @@ const FORM_TYPE_OF_KIND: Record<string, string> = {
 };
 
 /** The kind a form type is saved as (bilingualContent.writingKind on the backend). */
-export const writingKindOfForm = (formType: string) =>
+export const writingKindOfForm = (formType: string): WritingDraftKind =>
   formType === "TRANSLATION"
     ? "TRANSLATION"
     : formType === "SENTENCE"
@@ -581,14 +583,6 @@ export const hintLines = (hints: unknown) =>
         .join("\n")
     : "";
 
-/**
- * Which AI draft a Writing kind can ask for (owner 2026-11-19): email and
- * "Dịch câu" only. A picture exercise needs real photographs; "Viết câu" has
- * no AI draft yet.
- */
-export const writingDraftKind = (formType: string): "EMAIL" | "TRANSLATION" | null =>
-  formType === "TRANSLATION" ? "TRANSLATION" : formType === "WRITING_EMAIL" ? "EMAIL" : null;
-
 /** One task from POST /admin/writing/ai/full-draft, as the backend checked it. */
 export type WritingDraftTask = {
   taskType: string;
@@ -598,7 +592,20 @@ export type WritingDraftTask = {
   acceptedAnswers?: string[];
   hints?: Array<{ vi: string; en: string }>;
   grammarTip?: string;
+  /** "Viết câu" and "Viết theo tranh": the two words to use. */
+  keywords?: string[];
+  /** "Viết theo tranh": what the photo must show, then the photo found for it. */
+  imageBrief?: string;
+  imageUrl?: string;
+  imageCredit?: string;
+  imageCheck?: string;
+  /** Photos of this task, so "Tìm ảnh khác" does not offer one again. */
+  imageAssetIds?: string[];
 };
+
+/** A picture task is only worth saving with its photo. */
+export const writingDraftReady = (task: WritingDraftTask, kind: WritingDraftKind) =>
+  kind !== "PICTURE" || Boolean(task.imageUrl);
 
 /** One question from POST /admin/{listening,reading}/ai/full-draft. */
 export type FullDraftCandidate = {
@@ -723,6 +730,9 @@ export function writingDraftQuestion(task: WritingDraftTask, level?: string) {
           grammarTip: task.grammarTip ?? "",
         }
       : {
+          ...(task.keywords?.length ? { keywords: task.keywords } : {}),
+          ...(task.imageUrl ? { imageUrl: task.imageUrl } : {}),
+          ...(task.imageCredit ? { imageCredit: task.imageCredit } : {}),
           ...(task.wordRange ? { wordRange: task.wordRange } : {}),
           ...(task.explanation ? { explanation: task.explanation } : {}),
         }),

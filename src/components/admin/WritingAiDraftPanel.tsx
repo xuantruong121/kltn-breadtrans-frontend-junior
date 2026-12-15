@@ -6,25 +6,28 @@ import toast from "react-hot-toast";
 
 import axiosClient from "@/lib/api/axiosClient";
 import { getApiErrorMessage } from "@/lib/utils/apiError";
+import ImageUploadField from "./ImageUploadField";
 import { BTN_AI, BTN_SECONDARY } from "./cmsButtons";
 import {
   aiShortfallNotice,
   draftAvoidList,
   replaceDraftItem,
   writingDraftQuestion,
+  writingDraftReady,
   writingTaskLabel,
+  WRITING_KIND_LABEL,
+  type WritingDraftKind,
   type WritingDraftTask,
 } from "./skillCmsStatus";
 import { practiceLevelLabel, type PracticeLevel } from "@/lib/learning-path/practiceLevel";
 
 type Draft = { title: string; description: string; tasks: WritingDraftTask[]; dropped: number };
 
-const KIND_LABEL = { EMAIL: "Viết email", TRANSLATION: "Dịch câu" } as const;
-
 /**
  * "Soạn bằng AI" for a Writing exercise (owner 2026-11-19): the AI drafts
- * email or "Dịch câu" tasks, the backend drops any that fail its checks, and
- * nothing is saved until the admin picks the tasks to keep.
+ * tasks of the exercise's form, the backend drops any that fail its checks, and
+ * nothing is saved until the admin picks the tasks to keep. A picture task
+ * then gets a photo found for it, which the admin can change before saving.
  */
 export function WritingAiDraftPanel({
   quizId,
@@ -44,7 +47,7 @@ export function WritingAiDraftPanel({
   /** The admin's own description: the situation the tasks play out (owner 2026-11-25). */
   brief?: string;
   level: string;
-  kind: "EMAIL" | "TRANSLATION";
+  kind: WritingDraftKind;
   initialCount: number;
   autoStart: boolean;
   onUseDescription?: (description: string) => void;
@@ -67,6 +70,47 @@ export function WritingAiDraftPanel({
     if (!savedAny.current) onCancelEmpty?.();
   };
 
+  // Photos are found one task at a time: parallel searches draw a 429.
+  const [finding, setFinding] = useState<WritingDraftTask | null>(null);
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+
+  const patchTask = (task: WritingDraftTask, patch: Partial<WritingDraftTask>) =>
+    setDraft((current) =>
+      current ? { ...current, tasks: current.tasks.map((item) => (item === task ? { ...item, ...patch } : item)) } : current,
+    );
+
+  const findImage = async (task: WritingDraftTask) => {
+    if (!task.imageBrief || !open.current) return;
+    setFinding(task);
+    try {
+      const data = (await axiosClient.post("/admin/writing/ai/task-image", {
+        brief: task.imageBrief,
+        keywords: task.keywords,
+        exclude: task.imageAssetIds,
+      })) as unknown as { url: string; check: string; credit?: string; assetId?: string };
+      patchTask(task, {
+        imageUrl: data.url,
+        imageCheck: data.check,
+        imageCredit: data.credit,
+        imageAssetIds: [...(task.imageAssetIds ?? []), ...(data.assetId ? [data.assetId] : [])],
+      });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Chưa tìm được ảnh cho một câu."));
+    } finally {
+      setFinding(null);
+    }
+  };
+
+  const findImages = async (tasks: WritingDraftTask[]) => {
+    for (const task of tasks) await findImage(task);
+  };
+
   const requestDraft = async () => {
     setBusy("draft");
     try {
@@ -80,6 +124,7 @@ export function WritingAiDraftPanel({
       setDraft(data);
       setRequested(count);
       setPicked(data.tasks.map(() => true));
+      if (kind === "PICTURE") void findImages(data.tasks);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "AI chưa soạn được bài lúc này."));
     } finally {
@@ -110,6 +155,7 @@ export function WritingAiDraftPanel({
       setDraft((current) => (current ? { ...current, tasks: replaceDraftItem(current.tasks, index, task) } : current));
       setPicked((current) => current.map((value, at) => (at === index ? true : value)));
       toast.success(`Đã thay câu ${index + 1}.`);
+      if (kind === "PICTURE") void findImage(task);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "AI chưa tạo được câu mới. Thử lại sau."));
     } finally {
@@ -124,7 +170,9 @@ export function WritingAiDraftPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once when opened from "Tạo bằng AI"
   }, [autoStart]);
 
-  const chosen = draft ? draft.tasks.filter((_, index) => picked[index]) : [];
+  const selected = draft ? draft.tasks.filter((_, index) => picked[index]) : [];
+  const chosen = selected.filter((task) => writingDraftReady(task, kind));
+  const locked = busy !== null || finding !== null;
   const shortfall = draft ? aiShortfallNotice(draft.tasks.length, requested) : null;
 
   const save = async () => {
@@ -160,7 +208,7 @@ export function WritingAiDraftPanel({
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 p-5">
           <div>
             <h2 id="writing-ai-draft-title" className="text-lg font-semibold text-slate-950">
-              Soạn bài {KIND_LABEL[kind]} bằng AI
+              Soạn bài {WRITING_KIND_LABEL[kind]} bằng AI
             </h2>
             <p className="mt-1 text-sm text-slate-600">
               Chủ đề: <span className="font-semibold text-slate-800">{topic}</span> · Trình độ {practiceLevelLabel(level as PracticeLevel)}
@@ -183,7 +231,7 @@ export function WritingAiDraftPanel({
               className="ml-2 w-20 rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
             />
           </label>
-          <button type="button" onClick={() => void requestDraft()} disabled={busy !== null} className={BTN_AI}>
+          <button type="button" onClick={() => void requestDraft()} disabled={locked} className={BTN_AI}>
             {busy === "draft" && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
             {draft ? "Soạn lại" : "Soạn"}
           </button>
@@ -227,7 +275,8 @@ export function WritingAiDraftPanel({
               )}
               <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
                 {draft.tasks.map((task, index) => (
-                  <li key={index} className="flex items-start gap-2 pr-3 hover:bg-slate-50">
+                  <li key={index} className="hover:bg-slate-50">
+                    <div className="flex items-start gap-2 pr-3">
                     <label className="flex min-w-0 flex-1 cursor-pointer gap-3 p-3">
                       <input
                         type="checkbox"
@@ -250,6 +299,9 @@ export function WritingAiDraftPanel({
                           </span>
                         ) : null}
                         {task.grammarTip && <span className="block text-slate-600">Ngữ pháp: {task.grammarTip}</span>}
+                        {task.keywords?.length ? (
+                          <span className="block text-slate-700">Từ gợi ý: {task.keywords.join(" / ")}</span>
+                        ) : null}
                         {kind === "EMAIL" && (
                           <span className="block text-slate-600">
                             {writingTaskLabel(task.taskType)}
@@ -262,12 +314,44 @@ export function WritingAiDraftPanel({
                     <button
                       type="button"
                       onClick={() => void replaceTask(index)}
-                      disabled={replacing !== null || busy !== null}
+                      disabled={replacing !== null || locked}
                       className="mt-3 inline-flex flex-none items-center gap-1 text-xs font-semibold text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {replacing === index && <Loader2 size={12} className="animate-spin" aria-hidden="true" />}
                       {replacing === index ? "Đang tạo…" : "Tạo câu khác"}
                     </button>
+                    </div>
+                    {kind === "PICTURE" && (
+                      <div className="space-y-2 px-3 pb-3 pl-10">
+                        {finding === task ? (
+                          <p className="flex items-center gap-2 text-sm text-slate-600">
+                            <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Đang tìm ảnh…
+                          </p>
+                        ) : (
+                          <>
+                            <ImageUploadField
+                              compact
+                              label={`Ảnh câu ${index + 1}`}
+                              value={task.imageUrl ?? ""}
+                              onChange={(url) => patchTask(task, { imageUrl: url, imageCheck: undefined, imageCredit: undefined })}
+                              helperText={task.imageBrief ?? ""}
+                              disabled={locked}
+                            />
+                            {task.imageCheck && task.imageCheck !== "PASS" && (
+                              <p className="text-sm font-medium text-amber-800">AI chưa chắc ảnh khớp đề, hãy xem kỹ.</p>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void findImage(task)}
+                              disabled={locked}
+                              className={BTN_SECONDARY}
+                            >
+                              {task.imageUrl ? "Tìm ảnh khác" : "Tìm ảnh"}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -282,12 +366,14 @@ export function WritingAiDraftPanel({
           {/* No faded button before there is something to add (anti-slop rule). */}
           {draft &&
             (chosen.length ? (
-              <button type="button" onClick={() => void save()} disabled={busy !== null || replacing !== null} className={BTN_AI}>
+              <button type="button" onClick={() => void save()} disabled={locked || replacing !== null} className={BTN_AI}>
                 {busy === "save" && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
                 Thêm {chosen.length} câu đã chọn
               </button>
             ) : (
-              <span className="self-center text-sm text-slate-600">Chọn ít nhất 1 câu để thêm.</span>
+              <span className="self-center text-sm text-slate-600">
+                {selected.length ? "Câu đã chọn chưa có ảnh." : "Chọn ít nhất 1 câu để thêm."}
+              </span>
             ))}
         </div>
       </div>
