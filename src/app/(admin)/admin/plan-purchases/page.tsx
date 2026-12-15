@@ -376,7 +376,7 @@ export default function AdminPlanPurchasesPage() {
             </span>
           </div>
           <p className="mt-2 text-sm font-medium text-slate-600">
-            Giao dịch học viên đã chuyển khoản hoặc cần rà soát thanh toán.
+            Giao dịch đã nhận tiền nhưng chưa kích hoạt gói, cần rà soát thanh toán.
           </p>
         </div>
 
