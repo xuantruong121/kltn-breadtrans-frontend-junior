@@ -8,6 +8,8 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  openPayosIntentIds,
+  isPayosIntentPaid,
   resolveEffectivePlanDisplay,
   subscriptionSourceLabel,
   getPlusPricingDisplay,
@@ -1178,5 +1180,46 @@ describe("trialCountdown", () => {
 
   test("an unreadable date shows no countdown", () => {
     assert.equal(trialCountdown("not a date", Date.now()), null);
+  });
+});
+
+describe("payments to ask PayOS about when the learner comes back", () => {
+  const buy = (
+    status: string,
+    payos: { intentId: number; status: string } | null | undefined,
+  ) => ({ status, payos }) as never;
+
+  test("an unpaid purchase with an open PayOS order is asked about", () => {
+    assert.deepEqual(
+      openPayosIntentIds([
+        buy("PENDING_PAYMENT", { intentId: 5, status: "PENDING" }),
+        buy("PENDING_PAYMENT", { intentId: 6, status: "PROCESSING" }),
+      ]),
+      [5, 6],
+    );
+  });
+
+  test("a finished, closed or PayOS-less purchase is left alone", () => {
+    assert.deepEqual(
+      openPayosIntentIds([
+        buy("COMPLETED", { intentId: 1, status: "PAID" }),
+        buy("EXPIRED", { intentId: 2, status: "EXPIRED" }),
+        buy("PENDING_PAYMENT", { intentId: 3, status: "CANCELLED" }),
+        buy("PENDING_PAYMENT", null),
+        buy("PENDING_PAYMENT", undefined),
+      ]),
+      [],
+    );
+  });
+
+  test("nothing to ask when there is no list yet", () => {
+    assert.deepEqual(openPayosIntentIds(undefined), []);
+  });
+
+  test("only a PAID answer from PayOS counts as paid", () => {
+    assert.equal(isPayosIntentPaid({ status: "PAID" }), true);
+    assert.equal(isPayosIntentPaid({ status: "PENDING" }), false);
+    assert.equal(isPayosIntentPaid(null), false);
+    assert.equal(isPayosIntentPaid("PAID"), false);
   });
 });

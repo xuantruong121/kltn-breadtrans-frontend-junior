@@ -764,6 +764,37 @@ export function resolvePaymentPollingInterval(
 }
 
 /**
+ * The PayOS orders worth asking PayOS about when the learner comes back to
+ * the plans or account page: an unpaid purchase whose order is still open.
+ * The webhook normally got there first; this covers the one that was lost.
+ */
+export function openPayosIntentIds(
+  purchases: ReadonlyArray<Pick<PlanPurchase, "status" | "payos">> | undefined,
+): number[] {
+  const ids: number[] = [];
+  for (const purchase of purchases ?? []) {
+    const intent = purchase.payos;
+    if (
+      purchase.status === "PENDING_PAYMENT" &&
+      intent &&
+      (intent.status === "PENDING" || intent.status === "PROCESSING")
+    ) {
+      ids.push(intent.intentId);
+    }
+  }
+  return ids;
+}
+
+/** Whether the answer of the PayOS status check says the order is paid. */
+export function isPayosIntentPaid(answer: unknown): boolean {
+  return (
+    typeof answer === "object" &&
+    answer !== null &&
+    (answer as { status?: unknown }).status === "PAID"
+  );
+}
+
+/**
  * Resolves safe login redirect URL preserving plan highlight.
  */
 export function getLoginRedirectUrl(highlight?: string | null): string {
