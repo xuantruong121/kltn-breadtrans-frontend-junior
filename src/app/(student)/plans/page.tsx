@@ -26,6 +26,7 @@ import {
   type PromoPreview,
   type PurchasablePlanVersionInfo,
 } from "@/modules/subscription/planLogic";
+import { useSyncOpenPayosPayments } from "@/modules/subscription/useSyncOpenPayosPayments";
 import { PlanCard } from "@/modules/subscription/components/PlanCard";
 import { PlanPaymentModal } from "@/modules/subscription/components/PlanPaymentModal";
 import { PlanComparisonTable } from "@/modules/subscription/components/PlanComparisonTable";
@@ -69,6 +70,7 @@ function PlansPageContent() {
     queryFn: planService.getMyPurchases,
     enabled: !!user,
   });
+  useSyncOpenPayosPayments(myPurchases);
 
   // 3. Public Plan Catalog Query (guest-safe, read-only, not tied to auth)
   const {

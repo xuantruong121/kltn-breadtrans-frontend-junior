@@ -45,6 +45,7 @@ import {
   getPaymentStatusBadgeInfo,
   calculateSubscriptionDaysRemaining,
 } from "@/modules/subscription/planLogic";
+import { useSyncOpenPayosPayments } from "@/modules/subscription/useSyncOpenPayosPayments";
 import { PlanPaymentModal } from "@/modules/subscription/components/PlanPaymentModal";
 import { UserAvatarWithFrame, AddressCombobox } from "@/components/ui";
 import { LearningProgressTab } from "@/components/profile/LearningProgressTab";
@@ -370,6 +371,7 @@ export function AccountHub() {
     queryFn: planService.getMyPurchases,
     enabled: !!user,
   });
+  useSyncOpenPayosPayments(purchases);
 
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null);
 
