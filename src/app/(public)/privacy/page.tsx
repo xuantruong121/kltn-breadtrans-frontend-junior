@@ -33,7 +33,7 @@ export default function PrivacyPage() {
             "Microsoft Azure AI Speech: nhận ghi âm bài nói để chấm phát âm.",
             "Google Gemini, Cloudflare Workers AI và một dịch vụ AI tương thích: nhận nội dung bài làm để chấm và giải thích.",
             "Cloudflare R2: lưu tệp như ghi âm, ảnh đại diện, ảnh đính kèm góp ý, và bản sao lưu cơ sở dữ liệu.",
-            "payOS và SePay: xử lý thanh toán chuyển khoản.",
+            "payOS: xử lý thanh toán chuyển khoản.",
             "Google: đăng nhập bằng tài khoản Google.",
             "Dịch vụ gửi thư (SMTP): gửi email về tài khoản.",
           ],
