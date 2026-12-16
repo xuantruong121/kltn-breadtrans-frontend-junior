@@ -372,6 +372,8 @@ export default function SpeakingExerciseDetailPage() {
   const isScriptedExercise = ["READ_ALOUD", "PRONUNCIATION_DRILL"].includes(
     String(exercise?.taskType ?? "READ_ALOUD"),
   );
+  const isPictureTask =
+    speakingMode.id === "DESCRIBE" && Boolean(exercise?.imageUrl);
   const resultHasSpeech =
     isCompleted &&
     !currentSubmission?.aiFeedback?.isSilentOrNoSpeech &&
@@ -1556,6 +1558,32 @@ export default function SpeakingExerciseDetailPage() {
     /** IPA by lower-case word; passed only once the result is shown. */
     ipaMap?: Record<string, string>,
   ) => {
+    // A question or a picture brief is read once, not read along: sentence
+    // size, no word chips. Words still open the dictionary.
+    if (!speakingMode.needsModel && !isScriptedExercise) {
+      const parts = text.split(new RegExp(`(${WORD_TOKEN_REGEX.source})`, "u"));
+      return (
+        <p className="w-full max-w-2xl mx-auto whitespace-pre-line text-center text-lg sm:text-xl font-semibold leading-relaxed text-slate-900 dark:text-slate-100">
+          {parts.map((part, index) => {
+            if (index % 2 === 0 || !IS_WORD_REGEX.test(part)) return part;
+            const tooltip = `Nhấn để tra từ điển & phát âm: "${part}"`;
+            return (
+              <button
+                key={index}
+                type="button"
+                onClick={() => openDictionary(part)}
+                title={tooltip}
+                aria-label={tooltip}
+                className="cursor-pointer rounded-md transition-colors hover:bg-amber-100 hover:text-amber-900 dark:hover:bg-amber-950/60 dark:hover:text-amber-300"
+              >
+                {part}
+              </button>
+            );
+          })}
+        </p>
+      );
+    }
+
     const tokens = text.match(WORD_TOKEN_REGEX) || [text];
     let wordIndex = 0;
 
@@ -1817,9 +1845,15 @@ export default function SpeakingExerciseDetailPage() {
         {isStage1 ? (
           /* STAGE 1: FOCUSED RECORDING MODE (Single Centered Stage, Zero Gutters) */
           <main className="flex-1 w-full flex flex-col justify-between overflow-y-auto bg-slate-50/40 dark:bg-transparent p-3 sm:p-4 lg:p-5 min-h-0">
-            <div className="max-w-[100rem] mx-auto w-full flex-1 flex flex-col items-center justify-center gap-3 sm:gap-4 short:gap-2 my-auto">
+            <div
+              className={`max-w-[100rem] mx-auto w-full flex-1 flex flex-col items-center justify-center gap-3 sm:gap-4 short:gap-2 my-auto ${
+                isPictureTask
+                  ? "lg:grid lg:grid-cols-[1.25fr_1fr] lg:content-center lg:gap-x-8"
+                  : ""
+              }`}
+            >
               {/* Focal mode badge */}
-              <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-amber-100/90 text-amber-900 text-xs font-black uppercase tracking-wider shadow-2xs">
+              <div className="lg:col-span-2 lg:justify-self-center inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-amber-100/90 text-amber-900 text-xs font-black uppercase tracking-wider shadow-2xs">
                 <Mic size={13} className="text-amber-700" aria-hidden="true" />
                 <span>Dạng bài: {speakingMode.label}</span>
                 {practiceSetKey &&
@@ -1839,11 +1873,19 @@ export default function SpeakingExerciseDetailPage() {
 
               {/* Contextual Illustration Image (if available) */}
               {exercise.imageUrl && (
-                <div className="w-full max-w-xs flex items-center justify-center overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 shadow-xs shrink-0 max-h-[120px]">
+                <div
+                  className={`w-full flex items-center justify-center overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 shadow-xs shrink-0 ${
+                    isPictureTask ? "" : "max-w-xs max-h-[120px]"
+                  }`}
+                >
                   <img
                     src={exercise.imageUrl}
                     alt="Contextual illustration"
-                    className="w-full h-full object-contain max-h-[110px] rounded-xl"
+                    className={`w-full object-contain rounded-xl ${
+                      isPictureTask
+                        ? "h-auto max-h-[40vh] lg:max-h-[65vh]"
+                        : "h-full max-h-[110px]"
+                    }`}
                   />
                 </div>
               )}
@@ -1864,6 +1906,14 @@ export default function SpeakingExerciseDetailPage() {
                   </aside>
                 )}
 
+              {/* `contents` keeps the single centred column for every other task. */}
+              <div
+                className={
+                  isPictureTask
+                    ? "w-full min-w-0 flex flex-col items-center gap-3 sm:gap-4 short:gap-2"
+                    : "contents"
+                }
+              >
               {/* 1. Practice Sentence Canvas (Widened horizontal stretch, compact vertical padding) */}
               <div className="bg-white dark:bg-slate-900 w-full py-4 px-5 sm:py-5 sm:px-8 lg:px-10 short:py-2 rounded-3xl border-2 border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center">
                 {renderInteractiveTargetWords(
@@ -2158,6 +2208,7 @@ export default function SpeakingExerciseDetailPage() {
                   </p>
                 </div>
               )}
+              </div>
             </div>
 
             {/* Collapsible Guidelines Drawer at the bottom */}
@@ -2251,11 +2302,17 @@ export default function SpeakingExerciseDetailPage() {
 
                 {/* Contextual Illustration Image (if available) */}
                 {exercise.imageUrl && (
-                  <div className="w-full flex items-center justify-center my-2 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xs shrink-0 max-h-[160px]">
+                  <div
+                    className={`w-full flex items-center justify-center my-2 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xs shrink-0 ${
+                      isPictureTask ? "" : "max-h-[160px]"
+                    }`}
+                  >
                     <img
                       src={exercise.imageUrl}
                       alt="Contextual illustration"
-                      className="w-full h-full object-contain max-h-[145px] rounded-xl"
+                      className={`w-full object-contain rounded-xl ${
+                        isPictureTask ? "h-auto max-h-[40vh]" : "h-full max-h-[145px]"
+                      }`}
                     />
                   </div>
                 )}
