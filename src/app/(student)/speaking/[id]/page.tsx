@@ -1941,7 +1941,7 @@ export default function SpeakingExerciseDetailPage() {
                     className="text-amber-600 dark:text-amber-400"
                   />
                   <span>
-                    Nhấp vào từ bất kỳ để tra phiên âm IPA &amp; nghe phát âm
+                    Nhấp vào từ bất kỳ để tra cứu
                   </span>
                 </p>
               </div>
