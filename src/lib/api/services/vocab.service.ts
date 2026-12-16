@@ -125,6 +125,17 @@ const expandedLookupCache = new Map<
   { expiresAt: number; value: VocabLookupResponse }
 >();
 
+/**
+ * A lookup answer carries `saved`/`savedId`, so saving or unsaving makes the
+ * cached ones wrong. Also called when the request fails: the server may have
+ * done the write before the reply was lost.
+ */
+function forgetLookups() {
+  lookupCache.clear();
+  lookupInflight.clear();
+  expandedLookupCache.clear();
+}
+
 function getLookupScope(): string {
   const auth = useAuthStore.getState();
   return auth.accessToken || (auth.user ? `user:${auth.user.id}` : "guest");
@@ -180,11 +191,19 @@ export const vocabService = {
   },
 
   saveWord: async (word: string): Promise<{ id: number }> => {
-    return await axiosClient.post("/vocab/saved", { word });
+    try {
+      return await axiosClient.post("/vocab/saved", { word });
+    } finally {
+      forgetLookups();
+    }
   },
 
   removeSavedWord: async (id: number): Promise<{ deleted: boolean }> => {
-    return await axiosClient.delete(`/vocab/saved/${id}`);
+    try {
+      return await axiosClient.delete(`/vocab/saved/${id}`);
+    } finally {
+      forgetLookups();
+    }
   },
 
   lookupWord: async (
