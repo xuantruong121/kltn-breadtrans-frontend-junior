@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, User, Mail, Lock, Eye, EyeOff, Loader2, ArrowRight, Croissant, } from "lucide-react";
+import { X, User, Mail, Lock, Eye, EyeOff, Loader2, ArrowRight } from "lucide-react";
 import axiosClient from "@/lib/api/axiosClient";
 import { useAuthStore } from "@/stores/authStore";
 import { useGamificationStore } from "@/stores/gamificationStore";
@@ -15,7 +15,6 @@ import { ConsentCheckbox } from "@/components/auth/ConsentCheckbox";
 interface QuickRegisterModalProps {
   isOpen: boolean;
   onClose: () => void;
-  targetLabel?: string;
   targetRoute?: string;
   onSwitchToLogin: () => void;
 }
@@ -23,7 +22,6 @@ interface QuickRegisterModalProps {
 export function QuickRegisterModal({
   isOpen,
   onClose,
-  targetLabel,
   targetRoute = "/dashboard",
   onSwitchToLogin,
 }: QuickRegisterModalProps) {
@@ -127,21 +125,9 @@ export function QuickRegisterModal({
         </button>
 
         <div className="text-center mb-5">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 flex items-center justify-center text-amber-700 dark:text-amber-400 mx-auto mb-3 shadow-xs">
-            <Croissant size={24} strokeWidth={2} className="text-amber-600" aria-label="Bánh Mì" />
-          </div>
           <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
             Tạo tài khoản BreadTrans
           </h3>
-          {targetLabel ? (
-            <p className="mt-1 text-sm font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 py-1 px-3 rounded-full inline-block">
-              Tạo tài khoản để: {targetLabel}
-            </p>
-          ) : (
-            <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mt-1">
-              Nhận ngay +30 Bánh Mì tân thủ và trải nghiệm lộ trình tự học
-            </p>
-          )}
         </div>
 
         {errorMsg && (
