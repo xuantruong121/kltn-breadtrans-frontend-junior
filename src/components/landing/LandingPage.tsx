@@ -124,7 +124,6 @@ export function LandingPage({ className = "" }: { className?: string }) {
       <QuickRegisterModal
         isOpen={quickRegisterOpen}
         onClose={() => setQuickRegisterOpen(false)}
-        targetLabel={targetLabel}
         targetRoute={targetRoute}
         onSwitchToLogin={() => {
           setQuickRegisterOpen(false);

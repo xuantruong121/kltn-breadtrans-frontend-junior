@@ -107,7 +107,7 @@ const ICON_OWNERS: Array<{ icon: string; ownerFiles: RegExp; why: string }> = [
   { icon: "Wheat", ownerFiles: /^$/, why: "Bánh Mì goes through BreadCoinIcon (a baguette), never the wheat ear" },
   {
     icon: "Croissant",
-    ownerFiles: /^(lib\/ui\/glossary\.tsx?|components\/FloatingAiTutor\.tsx|components\/auth\/QuickRegisterModal\.tsx|components\/notifications\/NotificationIcon\.tsx)$/,
+    ownerFiles: /^(lib\/ui\/glossary\.tsx?|components\/FloatingAiTutor\.tsx|components\/notifications\/NotificationIcon\.tsx)$/,
     why: "Croissant is the assistant and the logo, never the currency",
   },
 ];
