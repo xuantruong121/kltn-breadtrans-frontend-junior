@@ -66,6 +66,22 @@ test("the workspace list keeps its header while the first page loads (source che
   assert.match(workspace, /\{list\.isLoading \? \(/);
 });
 
+test("deleting a bài drops the cached list before going back to it (source check)", () => {
+  const workspace = read(WORKSPACE);
+  for (const name of ["discardEmptyAiWriting", "removeItem"]) {
+    const body = workspace.split(`const ${name} = async () => {`)[1].split("\n  };")[0];
+    assert.match(body, /axiosClient\.delete\([\s\S]*?forgetList\(\);[\s\S]*?router\.push\(/, name);
+  }
+  assert.match(
+    workspace,
+    /const forgetList = \(\) =>\s*queryClient\.removeQueries\(\{ queryKey: \[`admin-skill-content-\$\{domain\}`\] \}\);/,
+  );
+});
+
+test("an admin list is read again each time it opens (source check)", () => {
+  assert.match(read("components/admin/useAdminList.ts"), /staleTime: 0,/);
+});
+
 test("Nói sends the shared sort values and is titled 'Nội dung Nói'", () => {
   const speaking = read(OWN_PAGES.speaking);
   assert.doesNotMatch(speaking, /UPDATED/);

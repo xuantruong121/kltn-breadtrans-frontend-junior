@@ -77,6 +77,14 @@ export function ReviewQuestionCard({ row, evidenceLabel }: { row: ReviewRow; evi
               </dd>
             </div>
           )}
+          {row.previous && (
+            <p className="break-words text-sm text-slate-600 dark:text-slate-400">
+              Lần trước:{" "}
+              {row.previous.answer === null
+                ? "bỏ trống"
+                : `chọn “${row.previous.answer}” (${row.previous.isCorrect ? "đúng" : "sai"})`}
+            </p>
+          )}
           {row.translation && (
             <p className="break-words text-sm text-slate-600 dark:text-slate-400">Dịch: {row.translation}</p>
           )}

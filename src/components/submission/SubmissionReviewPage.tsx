@@ -17,6 +17,7 @@ import {
   resultLabels,
   resultTitle,
   reviewButtonLabel,
+  earlierTrySummary,
   reviewCounts,
   reviewRows,
   type RowFilter,
@@ -83,6 +84,7 @@ export default function SubmissionAnalyticsPage(props: {
   const labels = resultLabels(kind);
   const rows = reviewRows(analytics);
   const counts = reviewCounts(rows);
+  const earlier = earlierTrySummary(rows);
   const visibleRows = filterRows(rows, filter);
   const wrongQuestionIds = rows
     .filter((row) => row.status !== "right" && Number.isInteger(row.questionId) && row.questionId > 0)
@@ -146,6 +148,41 @@ export default function SubmissionAnalyticsPage(props: {
       {/* Questions on the left, the score and next steps in a sticky rail on the right. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="order-2 min-w-0 lg:order-1">
+          {earlier && (
+            <section
+              aria-labelledby="earlier-try"
+              className="mb-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+            >
+              <h2 id="earlier-try" className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                So với lần trước
+              </h2>
+              <p className="mt-1 text-[15px] text-slate-700 dark:text-slate-300">
+                Lần trước đúng {earlier.right}/{earlier.total} câu, lần này{" "}
+                {earlier.right + earlier.fixed.length - earlier.newlyWrong.length}/{earlier.total}.
+              </p>
+              {[
+                { label: "Đã sửa được", list: earlier.fixed, tone: "text-emerald-700 dark:text-emerald-400" },
+                { label: "Vẫn sai", list: earlier.stillWrong, tone: "text-amber-700 dark:text-amber-400" },
+                { label: "Mới sai lần này", list: earlier.newlyWrong, tone: "text-rose-700 dark:text-rose-400" },
+              ]
+                .filter((group) => group.list.length > 0)
+                .map((group) => (
+                  <p key={group.label} className="mt-2 flex flex-wrap items-center gap-2 text-[15px]">
+                    <span className={`font-bold ${group.tone}`}>{group.label}:</span>
+                    {group.list.map((number) => (
+                      <button
+                        key={number}
+                        type="button"
+                        onClick={() => jumpTo(number)}
+                        className="min-h-9 cursor-pointer rounded-md px-2 font-semibold text-slate-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-200"
+                      >
+                        Câu {number}
+                      </button>
+                    ))}
+                  </p>
+                ))}
+            </section>
+          )}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Đáp án từng câu</h2>
             <div

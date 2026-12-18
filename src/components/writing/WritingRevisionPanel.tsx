@@ -109,7 +109,7 @@ export function WritingRevisionPanel({
         <section aria-labelledby="revision-compare" className="space-y-4 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="revision-compare" className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              So với {attemptLabel(revision.number - 1).toLowerCase()}
+              So với {revision.comparedWithEarlierTry ? "lần nộp trước" : attemptLabel(revision.number - 1).toLowerCase()}
             </h2>
             <p className="text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {comparison.scoreBefore}/{comparison.maxScore}

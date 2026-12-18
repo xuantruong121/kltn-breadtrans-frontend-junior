@@ -964,6 +964,22 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
             <p className="mt-1.5 text-sm sm:text-base font-medium leading-relaxed text-slate-800 dark:text-slate-200">
               {feedback!.contentComment}
             </p>
+            {feedback!.contentErrors && feedback!.contentErrors.length > 0 && (
+              <>
+                <h3 className="mt-3 text-sm sm:text-base font-black text-slate-900 dark:text-slate-100">
+                  Lỗi trong câu bạn nói
+                </h3>
+                <ul className="mt-1 space-y-2">
+                  {feedback!.contentErrors.map((error) => (
+                    <li key={error.original} className="text-sm sm:text-base text-slate-800 dark:text-slate-200">
+                      <span className="line-through decoration-rose-500">{error.original}</span>{" "}
+                      → <strong className="text-emerald-800 dark:text-emerald-300">{error.corrected}</strong>
+                      <span className="block text-slate-600 dark:text-slate-400">{error.explanation}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
         )}
 

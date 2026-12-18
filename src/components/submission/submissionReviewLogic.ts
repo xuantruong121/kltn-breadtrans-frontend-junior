@@ -27,6 +27,8 @@ export type ReviewRow = {
   translation: string | null;
   skill: string | null;
   explanation: ParsedExplanation | null;
+  /** The same question in the learner's try before this one. */
+  previous?: { answer: string | null; isCorrect: boolean };
 };
 
 type AnalyticsLike = {
@@ -35,6 +37,7 @@ type AnalyticsLike = {
   quizType?: string;
   questions?: any[];
   results?: any[];
+  previousAttempt?: { results?: any[] } | null;
 };
 
 export function resultKind(analytics: AnalyticsLike): ResultKind {
@@ -90,7 +93,13 @@ export function reviewRows(analytics: AnalyticsLike): ReviewRow[] {
     const answer = answerText(result?.answer, content.options);
     const isCorrect = result?.isCorrect === true;
     const skillKey = kind === "reading" ? content.questionType || content.microSkill : null;
+    const before = analytics.previousAttempt?.results?.find(
+      (entry) => Number(entry?.questionId) === Number(question?.id),
+    );
     return {
+      ...(before
+        ? { previous: { answer: answerText(before.answer, content.options), isCorrect: before.isCorrect === true } }
+        : {}),
       questionId: Number(question?.id),
       number: index + 1,
       prompt:
@@ -106,6 +115,21 @@ export function reviewRows(analytics: AnalyticsLike): ReviewRow[] {
       explanation: parseQuestionExplanation(content.explanation),
     };
   });
+}
+
+/** What changed since the try before, over the questions both answered. */
+export function earlierTrySummary(rows: ReviewRow[]) {
+  const both = rows.filter((row) => row.previous);
+  if (both.length === 0) return null;
+  const numbers = (before: boolean, now: boolean) =>
+    both.filter((row) => row.previous!.isCorrect === before && row.isCorrect === now).map((row) => row.number);
+  return {
+    right: both.filter((row) => row.previous!.isCorrect).length,
+    total: both.length,
+    fixed: numbers(false, true),
+    stillWrong: numbers(false, false),
+    newlyWrong: numbers(true, false),
+  };
 }
 
 export function reviewCounts(rows: ReviewRow[]) {

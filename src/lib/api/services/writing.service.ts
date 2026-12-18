@@ -165,6 +165,8 @@ export interface WritingRevisionView {
   remaining: number;
   isLatest: boolean;
   canRevise: boolean;
+  /** Set when `comparison` is against an earlier answer of the task, not a revision. */
+  comparedWithEarlierTry?: boolean;
   chain: Array<{ submissionId: number; number: number; score: number; maxScore: number; submittedAt: string }>;
   comparison: {
     previousSubmissionId: number;

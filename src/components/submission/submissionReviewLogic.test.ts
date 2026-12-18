@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   answerText,
+  earlierTrySummary,
   filterRows,
   reviewButtonLabel,
   resultKind,
@@ -121,4 +122,33 @@ test("an older submission storing the option index shows the option text", () =>
   });
   assert.equal(rows[0].answer, "C");
   assert.equal(rows[0].status, "right");
+});
+
+// Owner 2026-12-18: a second try showed nothing about the first one.
+test("each question says how it went the time before", () => {
+  const paper = {
+    quizId: 1,
+    quizTitle: "T",
+    questions: [1, 2, 3, 4].map((id) => ({ id, content: { text: `Q${id}`, options: ["a", "b"], correctIndex: 0 } })),
+    results: [
+      { questionId: 1, answer: "a", isCorrect: true },
+      { questionId: 2, answer: "b", isCorrect: false },
+      { questionId: 3, answer: "b", isCorrect: false },
+      { questionId: 4, answer: "a", isCorrect: true },
+    ],
+  };
+  const rows = reviewRows({
+    ...paper,
+    previousAttempt: {
+      results: [
+        { questionId: 1, answer: { selectedIndex: 1 }, isCorrect: false },
+        { questionId: 2, answer: "b", isCorrect: false },
+        { questionId: 3, answer: "a", isCorrect: true },
+      ],
+    },
+  });
+  assert.deepEqual(rows[0].previous, { answer: "b", isCorrect: false });
+  assert.equal(rows[3].previous, undefined);
+  assert.deepEqual(earlierTrySummary(rows), { right: 1, total: 3, fixed: [1], stillWrong: [2], newlyWrong: [3] });
+  assert.equal(earlierTrySummary(reviewRows(paper)), null);
 });
