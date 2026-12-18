@@ -55,6 +55,7 @@ import {
 import { WordDictionaryPopup } from "@/components/speaking/WordDictionaryPopup";
 import { PronunciationReportCard } from "@/components/speaking/PronunciationReportCard";
 import { HeardSentenceCard } from "@/components/speaking/HeardSentenceCard";
+import { AttemptComparisonPanel } from "@/components/speaking/AttemptComparisonPanel";
 import { wordsForIpa } from "@/lib/speaking/heardSentence";
 import { PracticeLoadingScreen } from "@/components/practice/PracticeLoadingScreen";
 import { PracticeExitConfirmDialog } from "@/components/practice/PracticeExitConfirmDialog";
@@ -63,8 +64,6 @@ import { PracticeShell } from "@/components/practice/PracticeShell";
 import {
   findPreviousCompletedAttempt,
   resolveSpeakingMode,
-  scoreDelta,
-  formatSpeakingScore,
 } from "@/lib/speaking/speakingExperienceLogic";
 import { trackLine } from "@/lib/speaking/trackChips";
 import { usePracticeExitGuard } from "@/hooks/usePracticeExitGuard";
@@ -369,6 +368,16 @@ export default function SpeakingExerciseDetailPage() {
       ),
     [mySubmissions, exerciseId, currentSubmission?.id],
   );
+  // A second try on the same page must be compared with the first one.
+  useEffect(() => {
+    if (isCompleted && currentSubmission?.id)
+      queryClient.invalidateQueries({ queryKey: ["speaking-submissions-summary"] });
+  }, [isCompleted, currentSubmission?.id, queryClient]);
+  const { data: previousDetail } = useQuery({
+    queryKey: ["speaking-submission", previousAttempt?.id],
+    queryFn: () => speakingService.getSubmission(previousAttempt!.id),
+    enabled: isCompleted && Boolean(previousAttempt?.id),
+  });
   const isScriptedExercise = ["READ_ALOUD", "PRONUNCIATION_DRILL"].includes(
     String(exercise?.taskType ?? "READ_ALOUD"),
   );
@@ -2518,50 +2527,15 @@ export default function SpeakingExerciseDetailPage() {
               {phase === "COMPLETED" &&
                 previousAttempt &&
                 currentSubmission?.overallScore != null && (
-                  <div className="mt-4 rounded-2xl border border-teal-200 bg-teal-50/70 p-4 dark:border-teal-900/60 dark:bg-teal-950/20">
-                    <p className="text-sm font-black uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                      So sánh lần luyện
-                    </p>
-                    <div className="mt-2 grid grid-cols-3 items-end gap-2 text-center">
-                      <div>
-                        <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">
-                          Lần trước
-                        </p>
-                        <p className="text-xl font-black text-slate-700 dark:text-slate-200">
-                          {formatSpeakingScore(previousAttempt.overallScore)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">
-                          Lần này
-                        </p>
-                        <p className="text-xl font-black text-teal-700 dark:text-teal-300">
-                          {formatSpeakingScore(currentSubmission.overallScore)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">
-                          Thay đổi
-                        </p>
-                        <p
-                          className={`text-xl font-black ${(scoreDelta(currentSubmission.overallScore, previousAttempt.overallScore) ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"} dark:text-emerald-400`}
-                        >
-                          {(scoreDelta(
-                            currentSubmission.overallScore,
-                            previousAttempt.overallScore,
-                          ) ?? 0) > 0
-                            ? "+"
-                            : ""}
-                          {formatSpeakingScore(
-                            scoreDelta(
-                              currentSubmission.overallScore,
-                              previousAttempt.overallScore,
-                            ),
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                  <AttemptComparisonPanel
+                    currentScore={currentSubmission.overallScore}
+                    previousScore={previousAttempt.overallScore}
+                    current={currentSubmission.aiFeedback}
+                    previous={previousDetail?.id === previousAttempt.id ? previousDetail.aiFeedback : undefined}
+                    scripted={isScriptedExercise}
+                    targetText={exercise.targetText || ""}
+                    onSelectWord={openDictionary}
+                  />
                 )}
             </section>
           </main>

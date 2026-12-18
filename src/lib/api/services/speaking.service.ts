@@ -91,6 +91,15 @@ export interface WordAssessmentItem {
     | "Insertion"
     | "Unspoken";
   isCorrect: boolean;
+  /** IPA of the sounds scored low in a wrong word; read-aloud results since 2026-12-18. */
+  weakPhonemes?: string[];
+}
+
+/** One mistake of a free answer: the words said, the fix and why. */
+export interface ContentError {
+  original: string;
+  corrected: string;
+  explanation: string;
 }
 
 export interface PronunciationAssessmentData {
@@ -116,6 +125,8 @@ export interface PronunciationAssessmentData {
   contentGrammar?: "OK" | "MINOR_ERRORS" | "CLEAR_ERRORS";
   /** The answer rewritten as correct English; absent when no change is needed. */
   correctedSentence?: string;
+  /** At most three mistakes of the sentences said; answers graded since 2026-12-18. */
+  contentErrors?: ContentError[];
 }
 
 export interface SpeakingSubmissionDetail {
