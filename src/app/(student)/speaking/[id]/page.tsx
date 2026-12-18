@@ -1558,9 +1558,9 @@ export default function SpeakingExerciseDetailPage() {
     /** IPA by lower-case word; passed only once the result is shown. */
     ipaMap?: Record<string, string>,
   ) => {
-    // A question or a picture brief is read once, not read along: sentence
-    // size, no word chips. Words still open the dictionary.
-    if (!speakingMode.needsModel && !isScriptedExercise) {
+    // A picture brief sits beside a large picture: sentence size, no word chips.
+    // Words still open the dictionary.
+    if (isPictureTask) {
       const parts = text.split(new RegExp(`(${WORD_TOKEN_REGEX.source})`, "u"));
       return (
         <p className="w-full max-w-2xl mx-auto whitespace-pre-line text-center text-lg sm:text-xl font-semibold leading-relaxed text-slate-900 dark:text-slate-100">
