@@ -45,6 +45,8 @@ export function useAdminList<T, F = Record<string, unknown>>({
     queryKey: [key, "page", params],
     enabled,
     placeholderData: keepPreviousData,
+    // Editors change bài on other screens: read the list again each time it opens.
+    staleTime: 0,
     queryFn: async () => {
       const res: any = await axiosClient.get(url, { params });
       return (res?.data ?? res) as AdminListPage<T, F>;

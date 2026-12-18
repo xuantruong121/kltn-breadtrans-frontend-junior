@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Circle, FileAudio, FileStack, Loader2, Plus, Save, Send, Trash2, Upload, Volume2, X } from "lucide-react";
 
@@ -407,6 +407,7 @@ export default function SkillCmsWorkspace({
   const [trackFilter, setTrackFilter] = useState("ALL");
   // Names, order and on/off of the tracks: the filter and each card's track line.
   const { data: adminTracks = [] } = useAdminLearningTracks();
+  const queryClient = useQueryClient();
   // The list screen loads one page; search, filters and sort run on the server.
   const list = useAdminList<
     any,
@@ -1615,6 +1616,11 @@ export default function SkillCmsWorkspace({
     await loadItem();
   };
 
+  // The list screen's cached pages still hold a deleted bài; drop them so its
+  // card is not there when the admin lands back on the list.
+  const forgetList = () =>
+    queryClient.removeQueries({ queryKey: [`admin-skill-content-${domain}`] });
+
   /**
    * "Tạo bằng AI" on the Writing list makes the bài before the AI runs; when
    * the admin cancels without adding a task, the empty bài goes. Checked on
@@ -1627,6 +1633,7 @@ export default function SkillCmsWorkspace({
       if ((fresh?.questions?.length ?? 0) > 0 || Number(fresh?._count?.submissions) > 0) return;
       await axiosClient.delete(`/admin/skill-content/writing/${id}`);
       toast("Đã huỷ: bài trống vừa tạo cho AI đã được xoá.");
+      forgetList();
       router.push("/admin/writing");
     } catch {
       toast.error("Bài trống vẫn còn trong danh sách: soạn tay hoặc xoá ở đó.");
@@ -1640,6 +1647,7 @@ export default function SkillCmsWorkspace({
       await axiosClient.delete(`/admin/skill-content/${domain}/${id}`);
       toast.success("Đã xóa bài");
       setPendingDeleteItem(false);
+      forgetList();
       router.push(`/admin/${domain}`);
     } catch (error: any) {
       toast.error(getApiErrorMessage(error, "Không thể xóa bài"));
