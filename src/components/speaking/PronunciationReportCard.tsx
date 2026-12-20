@@ -13,11 +13,12 @@ import type { AiQuotaExhausted } from "@/modules/subscription/aiQuota";
 import {
   formatSpeakingTime,
   formatAudioTime,
+  formatSampleDuration,
   getAccuracyTier,
   contentRelevanceLabel,
   getSpeakingScoreLabel,
   getWordDiagnosticDetails,
-  RHYTHM_GUIDANCE_TEXT,
+  classifyWordAssessmentStatus,
 } from "@/lib/speaking/speakingPracticeLogic";
 import {
   AlertTriangle,
@@ -164,7 +165,10 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
   const [nativeSrc, setNativeSrc] = useState<string | null>(null);
   const [isPlayingNative, setIsPlayingNative] = useState(false);
   const [nativeCurrentTime, setNativeCurrentTime] = useState(0);
-  const [nativeDuration, setNativeDuration] = useState(0);
+  // Kept with the accent and clip it was read from, so a switch never shows the old length.
+  const [nativeClip, setNativeClip] = useState({ key: "", seconds: 0 });
+  const nativeTrackKey = `${ttsAccent}|${referenceAudioUrl ?? ""}`;
+  const nativeDuration = nativeClip.key === nativeTrackKey ? nativeClip.seconds : 0;
   const [isLoadingNative, setIsLoadingNative] = useState(false);
 
   // Learner Track State
@@ -197,9 +201,22 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
   // Which accent/clip the cached reference track belongs to.
   const nativeTrackKeyRef = useRef<string | null>(null);
 
+  // The approved clip's length shows before the first play. A sample that is
+  // spoken on demand is not requested just to measure it.
+  useEffect(() => {
+    if (!referenceAudioUrl) return;
+    const probe = new Audio();
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => setNativeClip({ key: nativeTrackKey, seconds: probe.duration });
+    probe.src = referenceAudioUrl;
+    return () => {
+      probe.onloadedmetadata = null;
+    };
+  }, [referenceAudioUrl, nativeTrackKey]);
+
   // Fetch or generate native TTS audio
   const getOrFetchNativeAudio = useCallback(async (): Promise<HTMLAudioElement | null> => {
-    const trackKey = `${ttsAccent}|${referenceAudioUrl ?? ""}`;
+    const trackKey = nativeTrackKey;
     if (nativeAudioRef.current && nativeSrc && nativeTrackKeyRef.current === trackKey) {
       return nativeAudioRef.current;
     }
@@ -208,7 +225,7 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
     if (referenceAudioUrl) {
       const audio = new Audio(referenceAudioUrl);
       audio.playbackRate = Number(ttsRate);
-      audio.onloadedmetadata = () => setNativeDuration(audio.duration || 0);
+      audio.onloadedmetadata = () => setNativeClip({ key: trackKey, seconds: audio.duration });
       audio.ontimeupdate = () => setNativeCurrentTime(audio.currentTime);
       nativeAudioRef.current = audio;
       setNativeSrc(referenceAudioUrl);
@@ -225,7 +242,7 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
       nativeAudioRef.current = audio;
 
       audio.onloadedmetadata = () => {
-        setNativeDuration(audio.duration || 0);
+        setNativeClip({ key: trackKey, seconds: audio.duration });
       };
       audio.ontimeupdate = () => {
         setNativeCurrentTime(audio.currentTime);
@@ -237,7 +254,7 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
       setIsLoadingNative(false);
       return null;
     }
-  }, [targetText, ttsAccent, ttsRate, nativeSrc, referenceAudioUrl]);
+  }, [targetText, ttsAccent, ttsRate, nativeSrc, referenceAudioUrl, nativeTrackKey]);
 
   // Handle single track playback for Native audio
   const handleTogglePlayNative = async () => {
@@ -763,7 +780,7 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
                 </span>
               </div>
               <span className="text-xs sm:text-sm font-mono font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-md border border-slate-200/80 dark:border-slate-700 shadow-2xs shrink-0">
-                {formatAudioTime(nativeCurrentTime)} / {formatAudioTime(nativeDuration)}
+                {formatAudioTime(nativeCurrentTime)} / {formatSampleDuration(nativeDuration)}
               </span>
             </div>
 
@@ -983,30 +1000,6 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
           </div>
         )}
 
-        {/* Row B: Dedicated Rhythm Guidance Card (Full width, clear legible typography) */}
-        {scripted && (
-        <div className="bg-amber-50/90 dark:bg-amber-950/40 rounded-2xl border border-amber-200/90 dark:border-amber-900/60 p-4 sm:p-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs">
-          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-            <div className="size-11 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <BookOpen size={20} />
-            </div>
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-amber-950 dark:text-amber-300">
-                  Gợi ý về nhịp điệu &amp; ngữ điệu
-                </span>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-300">
-                  Hướng dẫn phát âm tự nhiên
-                </span>
-              </div>
-              <p className="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
-                {RHYTHM_GUIDANCE_TEXT}
-              </p>
-            </div>
-          </div>
-
-        </div>
-        )}
       </div>
 
       {/* 4b. Written feedback: detailed wording when available, then suggestions */}
@@ -1080,18 +1073,17 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
             <div className="flex flex-wrap gap-2 py-1">
               {wordsList.map((item, idx) => {
                 const isSelected = selectedWordIndex === idx;
-                const isOmitted = item.errorType === "Omission" || item.errorType === "Unspoken";
-                const isCorrect = !isOmitted && (item.accuracyScore ?? 0) >= 80 && item.errorType === "None";
-                const isMispronounced = !isOmitted && !isCorrect && item.errorType === "Mispronunciation";
+                // The same bands as the sentence panel beside this list.
+                const status = classifyWordAssessmentStatus(item);
 
                 let tokenStyle = "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600";
-                if (isCorrect) {
+                if (status === "CORRECT") {
                   tokenStyle = "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-950/80";
-                } else if (isMispronounced) {
+                } else if (status === "NEEDS_IMPROVEMENT") {
                   tokenStyle = "bg-amber-50 dark:bg-amber-950/50 text-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-950/80";
-                } else if (isOmitted) {
+                } else if (status === "OMITTED") {
                   tokenStyle = "bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800 line-through opacity-80";
-                } else {
+                } else if (status === "POOR") {
                   tokenStyle = "bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-300 border-red-300 dark:border-red-800 underline decoration-red-400";
                 }
 
@@ -1166,6 +1158,24 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
                 <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 font-semibold leading-relaxed">
                   {details.explanation}
                 </p>
+
+                {selectedWordItem.phonemes && selectedWordItem.phonemes.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400">
+                      Điểm từng âm theo thứ tự đọc
+                    </p>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {selectedWordItem.phonemes.map((phoneme, i) => (
+                        <li
+                          key={`${phoneme.sound}-${i}`}
+                          className={`rounded-md px-2 py-1 text-sm font-bold ${getAccuracyTier(phoneme.score).badge}`}
+                        >
+                          /{phoneme.sound}/ <span className="font-mono">{phoneme.score}%</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             );
           })()}

@@ -436,6 +436,7 @@ export interface WordAssessmentInput {
   word?: string;
   accuracyScore?: number | null;
   errorType?: string | null;
+  weakPhonemes?: string[];
 }
 
 /**
@@ -545,6 +546,11 @@ export function formatAudioTime(sec: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
+/** The sample clip's length: "--:--" until it is known (a spoken-on-demand sample). */
+export function formatSampleDuration(sec: number): string {
+  return Number.isFinite(sec) && sec > 0 ? formatAudioTime(sec) : "--:--";
+}
+
 /**
  * Generates user-facing status title and message based on the overall speaking score.
  */
@@ -646,21 +652,22 @@ export function getWordDiagnosticDetails(
       explanation: "Từ này bị bỏ sót hoặc chưa được phát âm rõ ràng trong câu.",
     };
   }
+  const sounds = item.weakPhonemes?.map((sound) => `/${sound}/`).join(", ");
+  const explanation =
+    `Điểm chính xác đạt ${score ?? "chưa đạt"}%. ` +
+    (sounds ? `Âm bị chấm thấp: ${sounds}.` : "Nghe phát âm chuẩn của từ này rồi đọc lại.");
   if (err === "mispronunciation") {
     return {
       statusBadge: "Cần chỉnh lại âm",
       statusClass: "bg-amber-50 text-amber-900 border-amber-200",
-      explanation: `Điểm chính xác đạt ${score ?? "chưa đạt"}%. Hãy lắng nghe audio mẫu và chú ý phát âm rõ âm đuôi.`,
+      explanation,
     };
   }
   return {
     statusBadge: "Lỗi phát âm",
     statusClass: "bg-amber-50 text-amber-900 border-amber-200",
-    explanation: `Điểm chính xác đạt ${score ?? "chưa đạt"}%. Hãy lắng nghe audio mẫu và chú ý phát âm rõ âm đuôi.`,
+    explanation,
   };
 }
-
-export const RHYTHM_GUIDANCE_TEXT =
-  "Hãy nghe lại câu mẫu và chú ý nhịp câu, trọng âm từ và chỗ ngắt nghỉ.";
 
 

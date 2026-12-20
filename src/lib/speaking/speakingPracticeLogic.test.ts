@@ -26,7 +26,7 @@ import {
   getAccuracyTier,
   getSpeakingScoreLabel,
   getWordDiagnosticDetails,
-  RHYTHM_GUIDANCE_TEXT,
+  formatSampleDuration,
 } from "./speakingPracticeLogic.ts";
 
 test("Speaking State Machine: validates legal transitions", () => {
@@ -473,13 +473,6 @@ test("Sequential Dual Playback: alternates from native to learner audio using se
   assert.equal(getSequentialPlaybackNextTrack("learner", true), null);
 });
 
-test("Rhythm Guidance: provides qualitative coaching text without numeric metric claims", () => {
-  assert.equal(typeof RHYTHM_GUIDANCE_TEXT, "string");
-  assert.ok(RHYTHM_GUIDANCE_TEXT.length > 0);
-  // Rhythm is qualitative coaching, not a provider-backed numeric score
-  assert.equal(/score|điểm|hệ số|\d+%/i.test(RHYTHM_GUIDANCE_TEXT), false);
-});
-
 test("Word Diagnostic Details: strictly produces word-level assessments without unsupported terminology", () => {
   const correct = getWordDiagnosticDetails({ word: "hello", accuracyScore: 90, errorType: "None" });
   assert.match(correct.statusBadge, /chuẩn/i);
@@ -529,4 +522,24 @@ test("a free answer graded on content is labelled as the whole answer", async ()
   assert.equal(getSpeakingScoreLabel(6.9, false).title, "Phát âm khá tốt");
   assert.equal(contentRelevanceLabel("OFF_TOPIC"), "Chưa đúng đề");
   assert.equal(contentRelevanceLabel(undefined), "");
+});
+
+test("Sample clip: an unknown length is not shown as 0:00", () => {
+  assert.equal(formatSampleDuration(0), "--:--");
+  assert.equal(formatSampleDuration(Number.NaN), "--:--");
+  assert.equal(formatSampleDuration(Number.POSITIVE_INFINITY), "--:--");
+  assert.equal(formatSampleDuration(5.4), "0:05");
+});
+
+test("Word details: a wrong word names its own low sounds, not a stock hint", () => {
+  const named = getWordDiagnosticDetails({
+    word: "expected",
+    accuracyScore: 46,
+    errorType: "Mispronunciation",
+    weakPhonemes: ["ɪ", "k"],
+  });
+  assert.equal(named.explanation, "Điểm chính xác đạt 46%. Âm bị chấm thấp: /ɪ/, /k/.");
+
+  const unnamed = getWordDiagnosticDetails({ word: "test", accuracyScore: 50, errorType: "None" });
+  assert.equal(unnamed.explanation, "Điểm chính xác đạt 50%. Nghe phát âm chuẩn của từ này rồi đọc lại.");
 });
