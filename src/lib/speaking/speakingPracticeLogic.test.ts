@@ -26,7 +26,6 @@ import {
   getAccuracyTier,
   getSpeakingScoreLabel,
   getWordDiagnosticDetails,
-  RHYTHM_GUIDANCE_TEXT,
   formatSampleDuration,
 } from "./speakingPracticeLogic.ts";
 
@@ -472,13 +471,6 @@ test("Sequential Dual Playback: alternates from native to learner audio using se
   assert.equal(getSequentialPlaybackNextTrack("native", true), "learner");
   assert.equal(getSequentialPlaybackNextTrack("native", false), null);
   assert.equal(getSequentialPlaybackNextTrack("learner", true), null);
-});
-
-test("Rhythm Guidance: provides qualitative coaching text without numeric metric claims", () => {
-  assert.equal(typeof RHYTHM_GUIDANCE_TEXT, "string");
-  assert.ok(RHYTHM_GUIDANCE_TEXT.length > 0);
-  // Rhythm is qualitative coaching, not a provider-backed numeric score
-  assert.equal(/score|điểm|hệ số|\d+%/i.test(RHYTHM_GUIDANCE_TEXT), false);
 });
 
 test("Word Diagnostic Details: strictly produces word-level assessments without unsupported terminology", () => {

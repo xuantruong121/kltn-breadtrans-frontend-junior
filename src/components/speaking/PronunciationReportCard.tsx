@@ -18,7 +18,7 @@ import {
   contentRelevanceLabel,
   getSpeakingScoreLabel,
   getWordDiagnosticDetails,
-  RHYTHM_GUIDANCE_TEXT,
+  classifyWordAssessmentStatus,
 } from "@/lib/speaking/speakingPracticeLogic";
 import {
   AlertTriangle,
@@ -1000,30 +1000,6 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
           </div>
         )}
 
-        {/* Row B: Dedicated Rhythm Guidance Card (Full width, clear legible typography) */}
-        {scripted && (
-        <div className="bg-amber-50/90 dark:bg-amber-950/40 rounded-2xl border border-amber-200/90 dark:border-amber-900/60 p-4 sm:p-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs">
-          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-            <div className="size-11 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <BookOpen size={20} />
-            </div>
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-amber-950 dark:text-amber-300">
-                  Gợi ý về nhịp điệu &amp; ngữ điệu
-                </span>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-300">
-                  Hướng dẫn phát âm tự nhiên
-                </span>
-              </div>
-              <p className="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
-                {RHYTHM_GUIDANCE_TEXT}
-              </p>
-            </div>
-          </div>
-
-        </div>
-        )}
       </div>
 
       {/* 4b. Written feedback: detailed wording when available, then suggestions */}
@@ -1097,18 +1073,17 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
             <div className="flex flex-wrap gap-2 py-1">
               {wordsList.map((item, idx) => {
                 const isSelected = selectedWordIndex === idx;
-                const isOmitted = item.errorType === "Omission" || item.errorType === "Unspoken";
-                const isCorrect = !isOmitted && (item.accuracyScore ?? 0) >= 80 && item.errorType === "None";
-                const isMispronounced = !isOmitted && !isCorrect && item.errorType === "Mispronunciation";
+                // The same bands as the sentence panel beside this list.
+                const status = classifyWordAssessmentStatus(item);
 
                 let tokenStyle = "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600";
-                if (isCorrect) {
+                if (status === "CORRECT") {
                   tokenStyle = "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-950/80";
-                } else if (isMispronounced) {
+                } else if (status === "NEEDS_IMPROVEMENT") {
                   tokenStyle = "bg-amber-50 dark:bg-amber-950/50 text-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-950/80";
-                } else if (isOmitted) {
+                } else if (status === "OMITTED") {
                   tokenStyle = "bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800 line-through opacity-80";
-                } else {
+                } else if (status === "POOR") {
                   tokenStyle = "bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-300 border-red-300 dark:border-red-800 underline decoration-red-400";
                 }
 

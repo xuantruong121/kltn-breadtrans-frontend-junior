@@ -670,7 +670,4 @@ export function getWordDiagnosticDetails(
   };
 }
 
-export const RHYTHM_GUIDANCE_TEXT =
-  "Hãy nghe lại câu mẫu và chú ý nhịp câu, trọng âm từ và chỗ ngắt nghỉ.";
-
 
