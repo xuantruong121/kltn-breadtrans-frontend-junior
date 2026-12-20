@@ -93,6 +93,8 @@ export interface WordAssessmentItem {
   isCorrect: boolean;
   /** IPA of the sounds scored low in a wrong word; read-aloud results since 2026-12-18. */
   weakPhonemes?: string[];
+  /** Every sound of a word under the pass mark, in reading order. */
+  phonemes?: Array<{ sound: string; score: number }>;
 }
 
 /** One mistake of a free answer: the words said, the fix and why. */
