@@ -41,6 +41,7 @@ import {
   shouldHandleSpeakingShortcut,
   getNextExerciseId,
   getPreviousExerciseId,
+  weakWordsOf,
 } from "@/lib/speaking/speakingPracticeLogic";
 import { getSpeakingFailureMessage } from "@/lib/speaking/speakingRecoveryLogic";
 import { speakingPollStep } from "@/lib/speaking/speakingPollLogic";
@@ -389,20 +390,47 @@ export default function SpeakingExerciseDetailPage() {
     if (isCompleted && currentSubmission?.id)
       queryClient.invalidateQueries({ queryKey: ["speaking-submissions-summary"] });
   }, [isCompleted, currentSubmission?.id, queryClient]);
-  const { data: previousDetail } = useQuery({
-    queryKey: ["speaking-submission", previousAttempt?.id],
-    queryFn: () => speakingService.getSubmission(previousAttempt!.id),
-    enabled: isCompleted && Boolean(previousAttempt?.id),
-  });
   const isScriptedExercise = ["READ_ALOUD", "PRONUNCIATION_DRILL"].includes(
     String(exercise?.taskType ?? "READ_ALOUD"),
   );
+  const { data: previousDetail } = useQuery({
+    queryKey: ["speaking-submission", previousAttempt?.id],
+    queryFn: () => speakingService.getSubmission(previousAttempt!.id),
+    // A read-aloud exercise also needs it before the result: the words the
+    // learner missed last time stay on the sentence while they try again.
+    enabled: (isCompleted || isScriptedExercise) && Boolean(previousAttempt?.id),
+  });
+  // Words missed in the try before this one, kept when the learner records
+  // again (handleRetryRecord clears the graded result) and fetched when a
+  // finished exercise is opened afresh.
+  const [retryFocus, setRetryFocus] = useState<{ exerciseId: number; words: string[] }>({
+    exerciseId: 0,
+    words: [],
+  });
+  const previousWeakWords = useMemo(
+    () =>
+      isScriptedExercise && previousDetail?.id === previousAttempt?.id
+        ? weakWordsOf(previousDetail?.aiFeedback?.words).map((w) => w.word)
+        : [],
+    [isScriptedExercise, previousDetail, previousAttempt?.id],
+  );
+  const focusWords = useMemo(() => {
+    const retried = retryFocus.exerciseId === exerciseId ? retryFocus.words : [];
+    const list = retried.length ? retried : previousWeakWords;
+    return [...new Set(list.map((w) => normalizeWordForMatching(w)))].filter(Boolean);
+  }, [retryFocus, exerciseId, previousWeakWords]);
   const isPictureTask =
     speakingMode.id === "DESCRIBE" && Boolean(exercise?.imageUrl);
   const resultHasSpeech =
     isCompleted &&
     !currentSubmission?.aiFeedback?.isSilentOrNoSpeech &&
     currentSubmission?.lastErrorCode !== "NO_SPEECH";
+  // How many words of the graded read-aloud sentence missed the pass mark: the
+  // retry button names them instead of only offering to record again.
+  const missedCount =
+    isScriptedExercise && resultHasSpeech
+      ? weakWordsOf(currentSubmission?.aiFeedback?.words).length
+      : 0;
   // IPA appears only once the result does (owner 2026-12-07): it is asked for
   // then, never while the learner is still reading or recording.
   const ipaWords = useMemo(
@@ -1405,6 +1433,10 @@ export default function SpeakingExerciseDetailPage() {
    * Action 1: "Thử lại" (resets local attempt state back to READY)
    */
   const handleRetryRecord = useCallback(() => {
+    if (phase === "COMPLETED") {
+      const missed = weakWordsOf(currentSubmission?.aiFeedback?.words).map((w) => w.word);
+      if (missed.length) setRetryFocus({ exerciseId, words: missed });
+    }
     setQuotaNotice(null);
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
@@ -1426,7 +1458,7 @@ export default function SpeakingExerciseDetailPage() {
     } catch {}
 
     setPhase("READY");
-  }, [audioUrl, exerciseId]);
+  }, [audioUrl, exerciseId, phase, currentSubmission]);
 
   /**
    * Action 2: "Thử lại với bản ghi này" (for FAILED phase, reuses same Idempotency-Key)
@@ -1614,6 +1646,8 @@ export default function SpeakingExerciseDetailPage() {
     isStage1Mode: boolean = false,
     /** IPA by lower-case word; passed only once the result is shown. */
     ipaMap?: Record<string, string>,
+    /** Words missed last time (normalised), marked while the learner tries again. */
+    focus?: readonly string[],
   ) => {
     // A picture brief sits beside a large picture: sentence size, no word chips.
     // Words still open the dictionary.
@@ -1675,6 +1709,11 @@ export default function SpeakingExerciseDetailPage() {
             ? "bg-white dark:bg-slate-800 border-2 border-slate-200/90 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-amber-100 dark:hover:bg-amber-950/60 hover:text-amber-900 dark:hover:text-amber-300 hover:scale-105 active:scale-95 hover:border-amber-300 shadow-xs px-3 py-1 sm:px-3.5 sm:py-1.5 m-0.5 sm:m-1 rounded-xl sm:rounded-2xl"
             : "bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-amber-100 dark:hover:bg-amber-950/60 hover:text-amber-800 dark:hover:text-amber-300 hover:scale-105 active:scale-95 hover:border-amber-300 shadow-2xs px-3 py-1 m-1 rounded-2xl";
           let tooltip = `Nhấn để tra từ điển & phát âm: "${cleanLookupWord}"`;
+          if (isStage1Mode && focus?.includes(normalizeWordForMatching(token))) {
+            wordStyle =
+              "bg-amber-100/80 dark:bg-amber-950/50 border-2 border-amber-400 dark:border-amber-700 text-amber-950 dark:text-amber-200 underline decoration-amber-500 decoration-wavy decoration-2 underline-offset-8 hover:bg-amber-200 shadow-xs px-3 py-1 sm:px-3.5 sm:py-1.5 m-0.5 sm:m-1 rounded-xl sm:rounded-2xl";
+            tooltip = `"${cleanLookupWord}": lần trước chưa đạt - nhấn để tra từ điển`;
+          }
 
           if (
             !isStage1Mode &&
@@ -1977,6 +2016,13 @@ export default function SpeakingExerciseDetailPage() {
                   exercise.targetText || "",
                   undefined,
                   true,
+                  undefined,
+                  isScriptedExercise ? focusWords : undefined,
+                )}
+                {isScriptedExercise && focusWords.length > 0 && (
+                  <p className="mt-2 text-center text-sm sm:text-base font-semibold text-amber-900 dark:text-amber-300">
+                    Lần trước cần sửa: {focusWords.join(", ")}
+                  </p>
                 )}
 
                 {/* Optional Bilingual translation box */}
@@ -2786,11 +2832,18 @@ export default function SpeakingExerciseDetailPage() {
                 <button
                   type="button"
                   onClick={handleRetryRecord}
-                  aria-label="Ghi âm lại"
+                  aria-label={missedCount > 0 ? `Đọc lại ${missedCount} từ chưa đạt` : "Ghi âm lại"}
                   className="min-h-11 px-3 sm:px-3.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all shadow-xs hover:shadow-sm active:scale-95 cursor-pointer"
                 >
                   <RotateCcw size={14} aria-hidden="true" />
-                  <span className="hidden sm:inline">Ghi âm lại</span>
+                  {missedCount > 0 ? (
+                    <>
+                      <span className="sm:hidden">Đọc lại {missedCount} từ</span>
+                      <span className="hidden sm:inline">Đọc lại {missedCount} từ chưa đạt</span>
+                    </>
+                  ) : (
+                    <span className="hidden sm:inline">Ghi âm lại</span>
+                  )}
                 </button>
 
                 <button

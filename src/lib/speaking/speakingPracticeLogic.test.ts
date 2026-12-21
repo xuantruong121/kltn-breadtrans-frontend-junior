@@ -21,6 +21,7 @@ import {
   getNextExerciseId,
   getPreviousExerciseId,
   classifyWordAssessmentStatus,
+  weakWordsOf,
   getTruthfulScoreDimensions,
   getSequentialPlaybackNextTrack,
   getAccuracyTier,
@@ -542,4 +543,39 @@ test("Word details: a wrong word names its own low sounds, not a stock hint", ()
 
   const unnamed = getWordDiagnosticDetails({ word: "test", accuracyScore: 50, errorType: "None" });
   assert.equal(unnamed.explanation, "Điểm chính xác đạt 50%. Nghe phát âm chuẩn của từ này rồi đọc lại.");
+});
+
+test("weakWordsOf keeps the words under the pass mark, in sentence order", () => {
+  const weak = weakWordsOf([
+    { word: "from", accuracyScore: 55, errorType: "Mispronunciation" },
+    { word: "the", accuracyScore: 95, errorType: "None" },
+    { word: "front", accuracyScore: 72, errorType: "None" },
+    { word: "desk", accuracyScore: 88, errorType: "None" },
+  ]);
+  assert.deepEqual(
+    weak.map((w) => w.word),
+    ["from", "front"],
+  );
+});
+
+test("weakWordsOf counts an omitted word and ignores an unassessed one", () => {
+  const weak = weakWordsOf([
+    { word: "opens", accuracyScore: null, errorType: "Omission" },
+    { word: "at", errorType: "None" },
+    { word: "eight", accuracyScore: 90, errorType: "None" },
+  ]);
+  assert.deepEqual(
+    weak.map((w) => w.word),
+    ["opens"],
+  );
+});
+
+test("weakWordsOf returns nothing for missing or empty input", () => {
+  assert.deepEqual(weakWordsOf(undefined), []);
+  assert.deepEqual(weakWordsOf(null), []);
+  assert.deepEqual(weakWordsOf([]), []);
+});
+
+test("weakWordsOf drops a nameless word", () => {
+  assert.deepEqual(weakWordsOf([{ accuracyScore: 30, errorType: "None" }]), []);
 });
