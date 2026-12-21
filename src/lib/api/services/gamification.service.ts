@@ -207,7 +207,7 @@ export interface LearningActivityItem {
 
 export interface WeeklyQuestItem {
   questId: number;
-  type: "WEEKLY_STUDY_DAYS" | "WEEKLY_EXERCISES";
+  type: "WEEKLY_STUDY_DAYS" | "WEEKLY_EXERCISES" | "WEEKLY_HIGH_SCORES";
   title: string;
   description: string;
   currentValue: number;

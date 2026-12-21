@@ -3,9 +3,9 @@ import { CheckCircle2 } from "lucide-react";
 import { BreadCoinIcon } from "@/components/ui/BreadCoinIcon";
 import type { WeeklyQuestItem } from "@/lib/api/services/gamification.service";
 
-const UNIT = { WEEKLY_STUDY_DAYS: "ngày", WEEKLY_EXERCISES: "bài" } as const;
+const UNIT = { WEEKLY_STUDY_DAYS: "ngày", WEEKLY_EXERCISES: "bài", WEEKLY_HIGH_SCORES: "bài" } as const;
 
-/** This week's two quests in the same ruled rows as today's; the dashboard puts them beside or under today's. */
+/** This week's quests in the same ruled rows as today's; the dashboard puts them beside or under today's. */
 export function WeeklyQuests({ quests }: { quests: WeeklyQuestItem[] }) {
   if (!quests.length) return null;
 
