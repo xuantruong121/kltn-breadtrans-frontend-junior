@@ -143,3 +143,30 @@ export function resolveGreetingSession(
     stamp: { userId, at: nowMs, n, day: dateKey },
   };
 }
+
+/** Today's date in Vietnam as YYYY-MM-DD, the same shape as the server's date key. */
+export function vietnamDateKey(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+/**
+ * The stored stamp with its time and day refreshed, or null when there is
+ * nothing of this learner's to refresh. It never creates a stamp: the first one
+ * is made when the pet greets, so the beat cannot swallow the greeting.
+ */
+export function bumpStampRaw(
+  raw: string | null,
+  userId: string,
+  nowMs: number,
+  dayKey: string,
+): string | null {
+  const last = parseStamp(raw, userId);
+  if (!last) return null;
+  const stamp: GreetingStamp = { userId, at: nowMs, n: last.n, day: dayKey };
+  return JSON.stringify(stamp);
+}

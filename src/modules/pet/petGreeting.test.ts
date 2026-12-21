@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   dayGap,
+  bumpStampRaw,
   dayPeriod,
   givenName,
   GREETING_STAMP_KEY,
@@ -11,6 +12,7 @@ import {
   resolveGreetingSession,
   SESSION_GAP_MS,
   speciesTail,
+  vietnamDateKey,
 } from "./petGreeting.ts";
 
 test("givenName is the last word of the full name, empty when there is none", () => {
@@ -117,4 +119,35 @@ test("bad storage reads as no earlier visit, and a clock that went backwards is 
 
 test("the storage key is its own", () => {
   assert.equal(GREETING_STAMP_KEY, "breadtrans.pet.session");
+});
+
+test("vietnamDateKey is the Vietnam calendar day, across the UTC midnight", () => {
+  // 2026-12-21 16:59 UTC is 23:59 in Vietnam; one minute later it is the 22nd.
+  assert.equal(vietnamDateKey(new Date("2026-12-21T16:59:00Z")), "2026-12-21");
+  assert.equal(vietnamDateKey(new Date("2026-12-21T17:00:00Z")), "2026-12-22");
+});
+
+test("bumpStampRaw refreshes the time and day of this learner's stamp and keeps the count", () => {
+  const raw = JSON.stringify({ userId: "7", at: 1000, n: 3, day: "2026-12-20" });
+  const next = bumpStampRaw(raw, "7", 5000, "2026-12-21");
+  assert.deepEqual(JSON.parse(next as string), { userId: "7", at: 5000, n: 3, day: "2026-12-21" });
+});
+
+test("bumpStampRaw never creates a stamp and never touches another learner's", () => {
+  assert.equal(bumpStampRaw(null, "7", 5000, "2026-12-21"), null);
+  assert.equal(bumpStampRaw("{bad", "7", 5000, "2026-12-21"), null);
+  const other = JSON.stringify({ userId: "8", at: 1000, n: 3, day: "2026-12-20" });
+  assert.equal(bumpStampRaw(other, "7", 5000, "2026-12-21"), null);
+});
+
+test("a long stay away from the pet keeps the session alive, so coming back is not a new greeting", () => {
+  const t0 = 1_000_000;
+  let raw: string | null = JSON.stringify(resolveGreetingSession(null, "7", t0, "2026-12-21").stamp);
+  // 45 minutes in a practice room: the layout beats every minute, the pet is not mounted.
+  for (let m = 1; m <= 45; m++) raw = bumpStampRaw(raw, "7", t0 + m * 60_000, "2026-12-21") ?? raw;
+  const back = resolveGreetingSession(raw, "7", t0 + 46 * 60_000, "2026-12-21");
+  assert.equal(back.fresh, false);
+  // Without the beat the same return counts as a new session.
+  const stale = JSON.stringify(resolveGreetingSession(null, "7", t0, "2026-12-21").stamp);
+  assert.equal(resolveGreetingSession(stale, "7", t0 + 46 * 60_000, "2026-12-21").fresh, true);
 });

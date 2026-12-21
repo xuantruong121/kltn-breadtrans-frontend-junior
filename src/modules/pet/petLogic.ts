@@ -200,6 +200,8 @@ export function shouldRenderFloatingAiTutor(isFocusMode: boolean): boolean {
 }
 
 export interface PetRecommendation {
+  /** The quest type, when the server sent one. */
+  type?: string;
   title: string;
   description: string;
   actionLabel: string;
@@ -209,6 +211,7 @@ export interface PetRecommendation {
 /** Selects the first actionable incomplete quest without inventing learner analytics. */
 export function getPetRecommendation(
   quests: Array<{
+    type?: string;
     title?: string;
     description?: string | null;
     isCompleted: boolean;
@@ -220,6 +223,7 @@ export function getPetRecommendation(
   if (!quest?.actionUrl) return null;
 
   return {
+    ...(quest.type ? { type: quest.type } : {}),
     title: quest.title || "Nhiệm vụ tiếp theo",
     description: quest.description || "Hoàn thành một hoạt động học tập hôm nay.",
     actionLabel: quest.actionLabel || "Bắt đầu học",

@@ -24,11 +24,35 @@ export interface PetNudge {
 }
 
 export interface PetNudgeQuest {
+  /** The daily quest type from the server, e.g. DO_LISTENING. */
+  type?: string;
   title?: string;
   description?: string | null;
   isCompleted: boolean;
   actionLabel?: string;
   actionUrl?: string;
+}
+
+const QUEST_PHRASES: Record<string, string> = {
+  DO_LISTENING: "bài nghe",
+  DO_READING: "bài đọc",
+  DO_WRITING: "bài viết",
+  DO_SPEAKING: "bài nói",
+  PRACTICE_SPEAKING: "bài luyện phát âm",
+  PERFECT_QUIZ: "một bài làm đúng hết",
+};
+
+/**
+ * A quest as a noun phrase that fits inside a sentence. A quest title is a
+ * heading ("Làm đúng 100% một bài"), which reads stiffly mid-sentence; an
+ * unknown type falls back to the title with a lower-case first letter.
+ */
+export function questPhrase(quest: Pick<PetNudgeQuest, "type" | "title">): string {
+  const known = quest.type ? QUEST_PHRASES[quest.type] : undefined;
+  if (known) return known;
+  const title = quest.title?.trim();
+  if (!title) return "nhiệm vụ tiếp theo";
+  return title.charAt(0).toLowerCase() + title.slice(1);
 }
 
 export interface PetNudgeInput {
@@ -164,15 +188,15 @@ export function activeNudges(input: PetNudgeInput): PetNudge[] {
         done === 0
           ? pickVariant(
               [
-                `Hôm nay có ${total} nhiệm vụ đang chờ. Bắt đầu với ${next.title} nhé?`,
-                `Có ${total} nhiệm vụ hôm nay, mình làm ${next.title} trước nha?`,
+                `Hôm nay có ${total} nhiệm vụ đang chờ. Bắt đầu với ${questPhrase(next)} nhé?`,
+                `Có ${total} nhiệm vụ hôm nay, mình làm ${questPhrase(next)} trước nha?`,
               ],
               seed,
             )
           : pickVariant(
               [
-                `Cậu xong ${done}/${total} nhiệm vụ rồi. Còn ${next.title} nữa thôi.`,
-                `Được ${done}/${total} nhiệm vụ rồi. Làm tiếp ${next.title} nhé.`,
+                `Cậu xong ${done}/${total} nhiệm vụ rồi. Còn ${questPhrase(next)} nữa thôi.`,
+                `Được ${done}/${total} nhiệm vụ rồi. Làm tiếp ${questPhrase(next)} nhé.`,
               ],
               seed,
             );

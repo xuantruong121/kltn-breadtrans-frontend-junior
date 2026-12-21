@@ -1,13 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import {
-  GREETING_STAMP_KEY,
-  givenName,
-  hashSeed,
-  resolveGreetingSession,
-  type GreetingSession,
-} from "./petGreeting";
+import { givenName, hashSeed, resolveGreetingSession, type GreetingSession } from "./petGreeting";
+import { readStamp, writeStamp } from "./petGreetingStore";
 import {
   activeNudges,
   hourInVietnam,
@@ -55,25 +50,7 @@ function subscribe(listener: () => void) {
 const serverSnapshot = () => null;
 const now = () => new Date();
 
-// When the learner was last here, so a reload is told from a new session.
-let stampMemory: string | null = null;
-function readStamp(): string | null {
-  try {
-    return window.localStorage.getItem(GREETING_STAMP_KEY);
-  } catch {
-    return stampMemory;
-  }
-}
-function writeStamp(value: string) {
-  stampMemory = value;
-  try {
-    window.localStorage.setItem(GREETING_STAMP_KEY, value);
-  } catch {
-    /* storage blocked: memory keeps it for this tab */
-  }
-}
-
-/** How often the "last seen" time is refreshed while the learner is on the page. */
+/** How often an idle tab is checked for a break long enough to greet again. */
 const HEARTBEAT_MS = 60_000;
 
 export interface UsePetDialogueOptions {

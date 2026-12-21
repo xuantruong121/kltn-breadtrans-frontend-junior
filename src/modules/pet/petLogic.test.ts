@@ -385,3 +385,12 @@ test("a pet named Bun by the seed is Bready; only the bought key is Bun", () => 
   assert.equal(getSpeciesIdFromPetName("petbun"), "petbun");
   assert.equal(getSpeciesIdFromPetName("Pet Bun đồng hành"), "petbun");
 });
+
+test("Pet recommendation: carries the quest type when there is one, and only then", () => {
+  const withType = getPetRecommendation([
+    { type: "DO_READING", title: "Luyện đọc hiểu 1 bài", isCompleted: false, actionUrl: "/reading" },
+  ]);
+  assert.equal(withType?.type, "DO_READING");
+  const without = getPetRecommendation([{ title: "x", isCompleted: false, actionUrl: "/x" }]);
+  assert.equal("type" in (without ?? {}), false);
+});

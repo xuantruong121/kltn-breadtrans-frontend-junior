@@ -13,6 +13,7 @@ import {
   feedReply,
   feedReplyInput,
   type FeedReplyInput,
+  questPhrase,
 } from "./dialogueLogic.ts";
 
 const quest = (title: string, isCompleted: boolean) => ({
@@ -360,5 +361,36 @@ test("the greeting and the new wordings have no emoji and no hard-coded pet name
     assert.doesNotMatch(l, /Bready/);
     assert.doesNotMatch(l, /\p{Extended_Pictographic}/u);
     assert.doesNotMatch(l, /undefined|NaN|\{|\}/);
+  }
+});
+
+test("a quest is named by what the learner does, not by its title", () => {
+  const q = (type: string | undefined, title = "Tiêu đề") => ({ type, title });
+  assert.equal(questPhrase(q("DO_LISTENING")), "bài nghe");
+  assert.equal(questPhrase(q("DO_READING")), "bài đọc");
+  assert.equal(questPhrase(q("DO_WRITING")), "bài viết");
+  assert.equal(questPhrase(q("DO_SPEAKING")), "bài nói");
+  assert.equal(questPhrase(q("PRACTICE_SPEAKING")), "bài luyện phát âm");
+  assert.equal(questPhrase(q("PERFECT_QUIZ")), "một bài làm đúng hết");
+});
+
+test("an unknown quest falls back to its title with a lower-case first letter", () => {
+  assert.equal(questPhrase({ type: "SOMETHING_NEW", title: "Ôn 10 từ" }), "ôn 10 từ");
+  assert.equal(questPhrase({ title: "Luyện nghe 1 bài" }), "luyện nghe 1 bài");
+  assert.equal(questPhrase({}), "nhiệm vụ tiếp theo");
+});
+
+test("the greeting names the next quest by its phrase", () => {
+  const perfect = {
+    type: "PERFECT_QUIZ",
+    title: "Làm đúng 100% một bài",
+    isCompleted: false,
+    actionLabel: "Bắt đầu",
+    actionUrl: "/arena",
+  };
+  for (let seed = 0; seed < 4; seed++) {
+    const text = activeNudges({ ...base, quests: [perfect], hourVN: 9, greeting: greet, seed })[0].text;
+    assert.doesNotMatch(text, /Làm đúng 100%/);
+    assert.match(text, /một bài làm đúng hết/);
   }
 });
