@@ -55,7 +55,10 @@ export function useLineAudio() {
       audioRef.current = audio;
       audio.onended = () => setPlaying((p) => (p === line.id ? null : p));
       audio.onerror = speak;
-      audio.play().catch(speak);
+      // A line replaced by the next one has its play() cancelled; only the line still current may fall back.
+      audio.play().catch(() => {
+        if (audioRef.current === audio) speak();
+      });
     },
     [stop]
   );
