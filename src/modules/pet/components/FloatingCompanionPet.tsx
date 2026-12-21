@@ -46,7 +46,7 @@ import { useLevelUpStore } from "@/stores/levelUpStore";
 
 /**
  * `button` is the small round avatar in the corner. `stage` (the dashboard) is
- * the pet itself, bigger and without the round frame, walking along the bottom
+ * the pet itself, without the round frame, walking along the bottom
  * of the page from `md` up; below that it is the same avatar as everywhere else.
  */
 type FloatingPetVariant = "button" | "stage";
@@ -328,7 +328,7 @@ const FloatingCompanionPetInner: React.FC<{ variant: FloatingPetVariant }> = ({ 
             role="dialog"
             aria-modal="true"
             aria-labelledby="floating-pet-dialog-title"
-            className={`fixed inset-x-0 bottom-0 rounded-t-3xl bg-card dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 max-h-[78dvh] pb-[calc(1rem+env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain z-50 animate-in slide-in-from-bottom duration-300 sm:inset-auto sm:absolute sm:bottom-full sm:right-0 sm:mb-3 sm:w-88 sm:rounded-2xl sm:border sm:border-slate-200 dark:sm:border-slate-800 sm:p-5 sm:max-h-[calc(100dvh-14.5rem)] ${isStage ? "md:max-h-[calc(100dvh-17.5rem)] lg:max-h-[calc(100dvh-18rem)]" : "md:max-h-[calc(100dvh-11.5rem)] lg:max-h-[calc(100dvh-12rem)]"} sm:pb-5 sm:animate-in sm:fade-in sm:zoom-in-95 sm:duration-200`}
+            className={`fixed inset-x-0 bottom-0 rounded-t-3xl bg-card dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 max-h-[78dvh] pb-[calc(1rem+env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain z-50 animate-in slide-in-from-bottom duration-300 sm:inset-auto sm:absolute sm:bottom-full sm:right-0 sm:mb-3 sm:w-88 sm:rounded-2xl sm:border sm:border-slate-200 dark:sm:border-slate-800 sm:p-5 sm:max-h-[calc(100dvh-14.5rem)] ${isStage ? "md:max-h-[calc(100dvh-14.5rem)] lg:max-h-[calc(100dvh-15rem)]" : "md:max-h-[calc(100dvh-11.5rem)] lg:max-h-[calc(100dvh-12rem)]"} sm:pb-5 sm:animate-in sm:fade-in sm:zoom-in-95 sm:duration-200`}
           >
           {/* Header */}
           <div className="flex items-start justify-between pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-slate-800 mb-3 sm:mb-3.5">
@@ -556,7 +556,7 @@ const FloatingCompanionPetInner: React.FC<{ variant: FloatingPetVariant }> = ({ 
         } Nhấn để mở bảng tình trạng thú ảo.`}
         className={`relative flex items-center justify-center cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none group ${
           isStage
-            ? "size-36 rounded-3xl"
+            ? "size-24 rounded-3xl"
             : "size-12 sm:size-14 rounded-full bg-card dark:bg-slate-800 border-2 border-amber-300 dark:border-amber-700 shadow-md hover:shadow-lg hover:border-amber-400 transition-all"
         }`}
       >
@@ -564,14 +564,14 @@ const FloatingCompanionPetInner: React.FC<{ variant: FloatingPetVariant }> = ({ 
           speciesId={speciesId}
           state={visualEmotion}
           level={level}
-          size={isStage ? "md" : "sm"}
+          size="sm"
           moving={roam.moving}
         />
 
         {/* Unread messages from an admin take the corner; else the quest dot. */}
         {unreadMessageCount > 0 ? (
           <span
-            className={`absolute grid min-w-5 h-5 place-items-center rounded-full border-2 border-white bg-rose-600 px-1 text-[11px] font-bold leading-none text-white dark:border-slate-900 ${isStage ? "top-3 right-3" : "-top-1.5 -right-1.5"}`}
+            className={`absolute grid min-w-5 h-5 place-items-center rounded-full border-2 border-white bg-rose-600 px-1 text-[11px] font-bold leading-none text-white dark:border-slate-900 ${isStage ? "top-2 right-2" : "-top-1.5 -right-1.5"}`}
             aria-hidden="true"
           >
             {unreadMessageCount > 99 ? "99+" : unreadMessageCount}
@@ -579,7 +579,7 @@ const FloatingCompanionPetInner: React.FC<{ variant: FloatingPetVariant }> = ({ 
         ) : recommendation && (
           <span
             data-pet-dot="quest"
-            className={`absolute size-4 bg-amber-500 border-2 border-white dark:border-slate-900 rounded-full flex items-center justify-center animate-pulse ${isStage ? "top-3 right-3" : "-top-1 -right-1"}`}
+            className={`absolute size-4 bg-amber-500 border-2 border-white dark:border-slate-900 rounded-full flex items-center justify-center animate-pulse ${isStage ? "top-2 right-2" : "-top-1 -right-1"}`}
             aria-hidden="true"
           />
         )}
