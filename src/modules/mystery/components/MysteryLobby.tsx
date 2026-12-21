@@ -29,7 +29,7 @@ export function MysteryLobby({ isGuest, onGuest }: { isGuest: boolean; onGuest: 
   const { user } = useAuthStore();
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["story-cases", user?.id],
     queryFn: storyService.list,
     enabled: !isGuest,
@@ -82,6 +82,17 @@ export function MysteryLobby({ isGuest, onGuest }: { isGuest: boolean; onGuest: 
             className="mt-3 min-h-12 rounded-lg bg-amber-500 px-6 font-bold text-white hover:bg-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
           >
             Nhận hồ sơ
+          </button>
+        </div>
+      ) : isError ? (
+        <div role="alert">
+          <p className="text-slate-800 dark:text-slate-200">Không tải được hồ sơ vụ án. Vui lòng thử lại.</p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-3 min-h-12 rounded-lg border border-amber-500 px-6 font-bold text-amber-700 hover:bg-amber-500/10 focus-visible:outline-2 focus-visible:outline-amber-500 dark:text-amber-300"
+          >
+            Thử lại
           </button>
         </div>
       ) : isLoading ? (

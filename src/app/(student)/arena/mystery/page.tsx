@@ -29,7 +29,7 @@ function MysteryCase() {
   const { user } = useAuthStore();
   const isGuest = !user || user.role !== "STUDENT";
 
-  const { data, isFetched } = useQuery({
+  const { data, isFetched, isError, refetch } = useQuery({
     queryKey: ["story-current", user?.id, caseId],
     queryFn: () => storyService.current(caseId),
     enabled: !isGuest,
@@ -39,9 +39,32 @@ function MysteryCase() {
   });
 
   useEffect(() => {
-    if (isGuest || (isFetched && !data)) router.replace(LOBBY);
-  }, [isGuest, isFetched, data, router]);
+    if (isGuest || (isFetched && !isError && !data)) router.replace(LOBBY);
+  }, [isGuest, isFetched, isError, data, router]);
 
+  if (isError) {
+    return (
+      <div role="alert" className="mx-auto max-w-md py-24 text-center">
+        <p className="text-slate-800 dark:text-slate-200">Không mở được hồ sơ vụ án. Vui lòng thử lại.</p>
+        <div className="mt-4 flex justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="min-h-12 rounded-lg bg-amber-500 px-6 font-bold text-white hover:bg-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+          >
+            Thử lại
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push(LOBBY)}
+            className="min-h-12 rounded-lg border border-slate-300 px-5 font-semibold text-slate-800 hover:border-amber-500 focus-visible:outline-2 focus-visible:outline-amber-500 dark:border-slate-600 dark:text-slate-200"
+          >
+            Về Đấu trường
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (!data || !user) {
     return (
       <p className="flex items-center justify-center gap-2 py-24 text-slate-600 dark:text-slate-300">
