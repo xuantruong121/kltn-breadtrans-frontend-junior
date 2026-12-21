@@ -595,8 +595,9 @@ export const FloatingCompanionPet: React.FC = () => {
   const suppressed = useCompanionPetStore((s) => s.suppressed);
   if (suppressed || isCompanionPetHidden(pathname, searchParams.get("tab"))) return null;
 
-  // The dashboard is where the pet lives: there it stands out and walks about.
-  const variant: FloatingPetVariant = pathname === "/dashboard" || pathname === "/student-home" ? "stage" : "button";
+  // Owner 2026-12-21: the pet stays in its corner on every page. The walking
+  // "stage" variant below is kept but not used; its walk looked clumsy.
+  const variant: FloatingPetVariant = "button";
   return <FloatingCompanionPetInner variant={variant} />;
 };
 
