@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { givenName, hashSeed, resolveGreetingSession, type GreetingSession } from "./petGreeting";
+import { readStamp, writeStamp } from "./petGreetingStore";
 import {
   activeNudges,
   hourInVietnam,
@@ -48,6 +50,9 @@ function subscribe(listener: () => void) {
 const serverSnapshot = () => null;
 const now = () => new Date();
 
+/** How often an idle tab is checked for a break long enough to greet again. */
+const HEARTBEAT_MS = 60_000;
+
 export interface UsePetDialogueOptions {
   /** The pet and today's data have loaded; nothing is decided before that. */
   ready: boolean;
@@ -64,6 +69,10 @@ export interface UsePetDialogueOptions {
   streak: number;
   activitiesCount: number;
   quests: PetNudgeQuest[];
+  /** The learner's full name; the greeting uses the last word of it. */
+  fullName?: string | null;
+  /** The species id, for the greeting's closing line. */
+  speciesId?: string;
   /**
    * The pet is answering a feed. The bubble then picks nothing new, and what is
    * true right now counts as said, so the same moment does not also pop up a
@@ -80,12 +89,64 @@ export function usePetDialogue(options: UsePetDialogueOptions) {
   const hourVN = hourInVietnam(now());
 
   const raw = useSyncExternalStore(subscribe, readSeenRaw, serverSnapshot);
+
+  // A new session (first visit, or back after a break) is greeted; a reload is not.
+  const [session, setSession] = useState<{ userId: string; res: GreetingSession } | null>(null);
+  if (live && session?.userId !== userId) {
+    setSession({ userId, res: resolveGreetingSession(readStamp(), userId, now().getTime(), dateKey) });
+  }
+  const greeting = session?.userId === userId && session.res.fresh ? session.res : null;
+  const greetingId = greeting?.id ?? null;
+  const gapDays = greeting?.gapDays;
+  const greetingStamp = session?.userId === userId ? session.res.stamp : null;
+  const sessionCount = greetingStamp?.n ?? 0;
+  const fullName = options.fullName;
+  const speciesId = options.speciesId;
+  const learnerName = useMemo(() => givenName(fullName), [fullName]);
+  const seed = useMemo(() => hashSeed(`${userId}:${dateKey}`) + sessionCount, [userId, dateKey, sessionCount]);
+
+  // Remember the visit now, keep it fresh while the page is open, and greet again
+  // when the learner comes back to a tab left alone for a while.
+  useEffect(() => {
+    if (!live || !greetingStamp) return;
+    writeStamp(JSON.stringify({ ...greetingStamp, at: Date.now(), day: dateKey }));
+    const beat = () => {
+      if (document.hidden) return;
+      const stored = readStamp();
+      const res = resolveGreetingSession(stored, userId, Date.now(), dateKey);
+      if (res.fresh) {
+        setSession({ userId, res });
+      }
+      writeStamp(JSON.stringify(res.stamp));
+    };
+    const timer = window.setInterval(beat, HEARTBEAT_MS);
+    document.addEventListener("visibilitychange", beat);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", beat);
+    };
+  }, [live, greetingStamp, userId, dateKey]);
+
   const nudges = useMemo(
     () =>
       live
-        ? activeNudges({ petName, satietyState, balance, feedCost, lastFedAt, streak, hourVN, activitiesCount, quests })
+        ? activeNudges({
+            petName,
+            satietyState,
+            balance,
+            feedCost,
+            lastFedAt,
+            streak,
+            hourVN,
+            activitiesCount,
+            quests,
+            greeting: greetingId ? { id: greetingId, gapDays } : null,
+            learnerName,
+            speciesId,
+            seed,
+          })
         : [],
-    [live, petName, satietyState, balance, feedCost, lastFedAt, streak, hourVN, activitiesCount, quests],
+    [live, petName, satietyState, balance, feedCost, lastFedAt, streak, hourVN, activitiesCount, quests, greetingId, gapDays, learnerName, speciesId, seed],
   );
   const seen = useMemo(() => (live ? parseSeen(raw, userId, dateKey) : []), [live, raw, userId, dateKey]);
   const candidate = live && !quiet ? pickNudge(nudges, seen) : null;

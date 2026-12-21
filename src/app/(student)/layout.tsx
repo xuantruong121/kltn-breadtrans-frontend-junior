@@ -17,6 +17,7 @@ import { LearningFocusProvider, useLearningFocusMode } from "@/contexts/Learning
 import { isLearningFocusRoute } from "@/lib/practice/focusMode";
 import { studySkillFor } from "@/lib/practice/studyTime";
 import { useStudyTimer } from "@/lib/practice/useStudyTimer";
+import { useLearnerPresence } from "@/modules/pet/useLearnerPresence";
 import { shouldResetScrollOnPathChange } from "@/lib/navigation/forwardScrollPolicy";
 
 const FloatingAiTutor = dynamic(
@@ -111,7 +112,6 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   if (!isReady) return null;
   if ((!user || user.role !== "STUDENT") && !isGuestAllowed) return null;
 
-  const isDashboardPage = pathname === "/dashboard" || pathname === "/student-home";
   const isPetManagementPage = pathname === "/pet";
 
   return (
@@ -120,7 +120,6 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       {user?.role === "STUDENT" && <LevelUpWatcher userId={user.id} totalXp={learningStats?.totalPoints} />}
       <StudentLayoutContent
         user={user}
-        isDashboardPage={isDashboardPage}
         isPetManagementPage={isPetManagementPage}
       >
         {children}
@@ -132,12 +131,10 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
 function StudentLayoutContent({
   children,
   user,
-  isDashboardPage,
   isPetManagementPage,
 }: {
   children: React.ReactNode;
   user: any;
-  isDashboardPage: boolean;
   isPetManagementPage: boolean;
 }) {
   const pathname = usePathname();
@@ -146,6 +143,8 @@ function StudentLayoutContent({
   const isPracticeRoomPage = isFocusMode || isLearningFocusRoute(pathname);
   // Time in the practice rooms, for "Thời gian học" on the dashboard (owner 2026-11-26).
   useStudyTimer(user ? studySkillFor(pathname, isFocusMode) : null);
+  // The pet greets a new session only; this keeps "last on the site" fresh where the pet is hidden.
+  useLearnerPresence(user?.role === "STUDENT" ? user.id : null);
   const isPracticeCatalogPage = ["/listening", "/speaking", "/reading", "/writing", "/exams", "/toeic", "/flashcard", "/arena", "/ranking"].includes(pathname);
   // Result pages use the full width like the catalogs; the page caps itself at 1440 px (owner 2026-11-12).
   const isResultPage = /^\/(listening|reading|writing|exams)\/submissions\/[^/]+$/.test(pathname) || pathname === "/mistakes";
@@ -191,9 +190,8 @@ function StudentLayoutContent({
       {/* Not on the arena below md: its music bar opens in that corner (owner 2026-12-02). */}
       {!isPracticeRoomPage && <BackToTop className={pathname === "/arena" ? "max-md:hidden" : ""} />}
       {user && !isPracticeRoomPage && !isDiagnosticRoute && <FloatingAiTutor />}
-      {user && !isPracticeRoomPage && !isDashboardPage && !isPetManagementPage && !isDiagnosticRoute && (
-        <FloatingCompanionPet />
-      )}
+      {/* The dashboard has the pet too: it greets there and walks about (owner 2026-12-21). */}
+      {user && !isPracticeRoomPage && !isPetManagementPage && !isDiagnosticRoute && <FloatingCompanionPet />}
       {!isPracticeRoomPage && <MobileBottomNav />}
     </div>
   );

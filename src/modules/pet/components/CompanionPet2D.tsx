@@ -12,6 +12,8 @@ export interface CompanionPet2DProps {
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
   showStateBadge?: boolean;
+  /** The pet is walking somewhere: it hops along instead of its idle hop. */
+  moving?: boolean;
 }
 
 const STATE_LABELS: Record<PetVisualState, { text: string; badgeClass: string }> = {
@@ -34,6 +36,7 @@ export const CompanionPet2D: React.FC<CompanionPet2DProps> = ({
   size = "md",
   className = "",
   showStateBadge = false,
+  moving = false,
 }) => {
   const sizeClasses = {
     sm: "w-16 h-16 sm:w-20 sm:h-20",
@@ -79,6 +82,7 @@ export const CompanionPet2D: React.FC<CompanionPet2DProps> = ({
       <div
         className={`pet relative flex items-center justify-center transition-transform duration-300 motion-safe:hover:scale-105 ${sizeClasses}`}
         data-pet-state={state}
+        data-pet-moving={moving ? "true" : undefined}
         role="img"
         aria-label={`Thú ảo đồng hành ${speciesId}, trạng thái ${stateInfo.text}`}
       >

@@ -48,6 +48,10 @@
 .pet[data-pet-state="levelup"] .pet-shadow { animation: pet-shadow 0.9s ease-out infinite; }
 .pet[data-pet-state="levelup"] .pet-heart { animation-iteration-count: infinite; }
 
+/* Walking (the dashboard pet): small quick hops along the way, then the idle play again. */
+.pet[data-pet-moving="true"] .pet-hop { animation: pet-step 0.5s ease-in-out infinite; }
+.pet[data-pet-moving="true"] .pet-shadow { animation: pet-step-shadow 0.5s ease-in-out infinite; }
+
 /* A pointer or a tap: one jump, unless the pet is too hungry for it. */
 .pet:not([data-pet-state="hungry"]):hover .pet-hop { animation: pet-spring 0.8s ease-out 1; }
 
@@ -83,6 +87,11 @@
   62% { transform: translateY(-12%) rotate(9deg) scale(0.98, 1.03); }
   84% { transform: translateY(0) rotate(0) scale(1.09, 0.9); }
 }
+@keyframes pet-step {
+  0%, 100% { transform: translateY(0) rotate(-3deg) scale(1.03, 0.97); }
+  50% { transform: translateY(-6%) rotate(3deg) scale(0.98, 1.03); }
+}
+@keyframes pet-step-shadow { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.8); } }
 @keyframes pet-shadow { 0%, 15%, 85%, 100% { transform: scale(1); } 50% { transform: scale(0.6); } }
 @keyframes pet-wobble { 0%, 100% { transform: rotate(-11deg); } 50% { transform: rotate(11deg); } }
 @keyframes pet-sway-l { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(32deg); } }

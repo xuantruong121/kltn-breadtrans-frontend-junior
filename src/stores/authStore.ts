@@ -23,6 +23,7 @@ interface AuthState {
 }
 
 import { useGamificationStore } from "./gamificationStore";
+import { GREETING_STAMP_KEY } from "@/modules/pet/petGreeting";
 
 export const AUTH_STORAGE_KEY = "auth-storage-junior";
 
@@ -61,6 +62,10 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
         try {
           useGamificationStore.getState().reset();
+        } catch {}
+        // Signing in again is a new visit: the pet greets.
+        try {
+          window.localStorage.removeItem(GREETING_STAMP_KEY);
         } catch {}
         set({ accessToken: null, user: null });
       },

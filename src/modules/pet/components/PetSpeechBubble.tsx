@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { PetNudgeContent } from "./PetNudgeContent";
 import type { PetNudge } from "../dialogueLogic";
+import { bubbleCloseDelay } from "../petRoam";
 
 export interface PetSpeechBubbleProps {
   dialogue: PetNudge | null;
@@ -13,23 +14,28 @@ export interface PetSpeechBubbleProps {
   /** Feeds the pet; the "Cho ăn" button calls it. */
   onFeed?: () => void;
   feedDisabled?: boolean;
+  /** The pet walks about here (the dashboard), so a bubble must not stay open for ever. */
+  stage?: boolean;
 }
 
-/** On a phone the bubble covers the page, so it closes itself (owner 2026-12-05). */
-const PHONE_AUTO_CLOSE_MS = 10_000;
-
-export function PetSpeechBubble({ dialogue, isVisible, onDismiss, onFeed, feedDisabled }: PetSpeechBubbleProps) {
+export function PetSpeechBubble({ dialogue, isVisible, onDismiss, onFeed, feedDisabled, stage = false }: PetSpeechBubbleProps) {
   // The parent passes a new function on every render; the timer must not restart for that.
   const dismissRef = useRef(onDismiss);
   useEffect(() => {
     dismissRef.current = onDismiss;
   });
   const line = isVisible && dialogue ? dialogue.text : null;
+  // A pointer or the keyboard focus on the bubble holds it open, so it never closes under a click.
+  // Held per line, so a bubble that vanished under the pointer does not hold the next one.
+  const [heldLine, setHeldLine] = useState<string | null>(null);
+  const held = line !== null && heldLine === line;
   useEffect(() => {
-    if (!line || window.matchMedia("(min-width: 640px)").matches) return;
-    const timer = setTimeout(() => dismissRef.current(), PHONE_AUTO_CLOSE_MS);
+    if (!line || held) return;
+    const delay = bubbleCloseDelay({ wide: window.matchMedia("(min-width: 640px)").matches, stage });
+    if (delay === null) return;
+    const timer = setTimeout(() => dismissRef.current(), delay);
     return () => clearTimeout(timer);
-  }, [line]);
+  }, [line, held, stage]);
 
   return (
     <AnimatePresence>
@@ -38,6 +44,10 @@ export function PetSpeechBubble({ dialogue, isVisible, onDismiss, onFeed, feedDi
           role="dialog"
           aria-live="polite"
           aria-label={dialogue.header}
+          onMouseEnter={() => setHeldLine(line)}
+          onMouseLeave={() => setHeldLine(null)}
+          onFocus={() => setHeldLine(line)}
+          onBlur={() => setHeldLine(null)}
           initial={{ opacity: 0, y: 10, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 8, scale: 0.95 }}
