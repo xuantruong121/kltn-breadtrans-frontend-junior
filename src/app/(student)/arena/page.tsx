@@ -23,9 +23,11 @@ const GATE_LABEL: Record<ArenaGame, string> = {
   duel: "tham gia Song Đấu Từ Vựng",
   blaster: "chơi Pháo Bánh Mì",
   dungeon: "vào Hầm Bánh Mì",
+  mystery: "phá án cùng Thám Tử Bánh Mì",
 };
 import { BlasterLobby } from "@/modules/word-blaster/components/BlasterLobby";
 import { DungeonLobby } from "@/modules/dungeon/components/DungeonLobby";
+import { MysteryLobby } from "@/modules/mystery/components/MysteryLobby";
 import { userService } from "@/lib/api/services/user.service";
 import { gamificationService } from "@/lib/api/services/gamification.service";
 import { AuthGateModal } from "@/components/auth/AuthGateModal";
@@ -205,8 +207,10 @@ function ArenaLobby() {
         </div>
       ) : game === "blaster" ? (
         <BlasterLobby balance={balance} isGuest={isGuest} onGuest={() => setAuthGateOpen("blaster")} />
-      ) : (
+      ) : game === "dungeon" ? (
         <DungeonLobby balance={balance} isGuest={isGuest} onGuest={() => setAuthGateOpen("dungeon")} />
+      ) : (
+        <MysteryLobby isGuest={isGuest} onGuest={() => setAuthGateOpen("mystery")} />
       )}
 
       <AuthGateModal

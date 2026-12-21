@@ -34,6 +34,34 @@ describe("gameStatus", () => {
     assert.equal(gameStatus("dungeon", { isGuest: false, dungeon: me(true, 4, 6) }).text, "Hôm nay: tầng 4 · kỷ lục tầng 6");
   });
   test("every game has a kind", () => {
-    assert.deepEqual(GAME_KIND, { duel: "1v1", blaster: "Solo", dungeon: "Roguelite" });
+    assert.deepEqual(GAME_KIND, { duel: "1v1", blaster: "Solo", dungeon: "Roguelite", mystery: "Phiêu lưu" });
+  });
+});
+
+describe("the detective game", () => {
+  const facts = (...cases: { status: "NEW" | "IN_PROGRESS" | "SOLVED"; bestStars: number | null }[]) => ({ cases });
+  test("a guest, or no data yet, sees what the game is", () => {
+    assert.deepEqual(gameStatus("mystery", { isGuest: true }), { text: "Phá án bằng tiếng Anh", nudge: false });
+    assert.equal(gameStatus("mystery", { isGuest: false }).text, "Phá án bằng tiếng Anh");
+  });
+  test("a case left open nudges first, then a new one", () => {
+    assert.deepEqual(gameStatus("mystery", { isGuest: false, mystery: facts({ status: "IN_PROGRESS", bestStars: null }) }), {
+      text: "Vụ án đang điều tra dở",
+      nudge: true,
+    });
+    assert.deepEqual(gameStatus("mystery", { isGuest: false, mystery: facts({ status: "NEW", bestStars: null }) }), {
+      text: "Có vụ án mới đang chờ",
+      nudge: true,
+    });
+  });
+  test("every case solved shows the best stars and stops nudging", () => {
+    assert.deepEqual(gameStatus("mystery", { isGuest: false, mystery: facts({ status: "SOLVED", bestStars: 2 }) }), {
+      text: "Đã phá hết · tốt nhất 2 sao",
+      nudge: false,
+    });
+  });
+  test("wears the new tag for a while after launch", () => {
+    assert.equal(isNew("mystery", new Date("2026-12-25T10:00:00+07:00")), true);
+    assert.equal(isNew("mystery", new Date("2027-01-11T10:00:00+07:00")), false);
   });
 });

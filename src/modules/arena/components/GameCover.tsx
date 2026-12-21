@@ -6,6 +6,8 @@ import type { ArenaGame } from "../games";
 import { BreadMascot } from "./BreadMascot";
 import { BreadTurret } from "@/modules/word-blaster/components/BreadTurret";
 import { Monster } from "@/modules/dungeon/components/Monster";
+import { SceneArt } from "@/modules/mystery/art/SceneArt";
+import { Portrait } from "@/modules/mystery/art/Portrait";
 
 /** Fixed spots, so the server and the browser draw the same stars. */
 const STARS = Array.from({ length: 16 }, (_, i) => ({ left: (i * 37 + 9) % 100, top: (i * 23 + 7) % 60, size: i % 5 === 0 ? 3 : 2, delay: (i % 7) * 0.35 }));
@@ -58,6 +60,25 @@ function Cover({ game, moving }: { game: ArenaGame; moving: boolean }) {
         >
           VS
         </motion.span>
+      </div>
+    );
+
+  if (game === "mystery")
+    return (
+      <div className="relative h-full w-full overflow-hidden bg-[#0b1226]">
+        <SceneArt place="back-door" className="absolute inset-0 h-full w-full opacity-80" />
+        <motion.div className="absolute bottom-0 left-[16%]" animate={moving ? { x: [0, 4, 0] } : { x: 0 }} transition={{ duration: 1.6, repeat: moving ? Infinity : 0 }}>
+          <Portrait speaker="narrator" className="h-20 w-[4.2rem]" />
+        </motion.div>
+        <motion.svg
+          viewBox="0 0 64 64"
+          className="absolute right-[18%] top-[22%] h-12 w-12"
+          animate={moving ? { x: [0, -10, 0], y: [0, 6, 0] } : { x: 0, y: 0 }}
+          transition={{ duration: 2.2, repeat: moving ? Infinity : 0 }}
+        >
+          <circle cx={26} cy={26} r={16} fill="rgba(253,224,71,0.18)" stroke="#fbbf24" strokeWidth={5} />
+          <path d="M38 38L56 56" stroke="#fbbf24" strokeWidth={7} strokeLinecap="round" />
+        </motion.svg>
       </div>
     );
 

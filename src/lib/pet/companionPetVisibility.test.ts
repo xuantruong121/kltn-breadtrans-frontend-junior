@@ -28,3 +28,8 @@ test("catalog and history pages keep the pet", () => {
   assert.equal(isCompanionPetHidden("/listening", null), false);
   assert.equal(isCompanionPetHidden("/speaking/16", null), false);
 });
+
+test("the detective game hides the floating pet: the learner's pet is the assistant in the scene", () => {
+  assert.equal(isCompanionPetHidden("/arena/mystery", null), true);
+  assert.equal(isCompanionPetHidden("/arena", "mystery"), false);
+});
