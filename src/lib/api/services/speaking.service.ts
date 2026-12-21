@@ -152,6 +152,10 @@ export interface SpeakingSubmissionDetail {
     peakDb: number;
     clippingRatio: number;
     isSilent: boolean;
+    /** Voice and quietest-frame levels in dBFS; missing on rows saved before 2026-12-21. */
+    speechDb?: number;
+    noiseDb?: number;
+    snrDb?: number;
   } | null;
   audioUrl?: string | null;
   submittedAt: string;

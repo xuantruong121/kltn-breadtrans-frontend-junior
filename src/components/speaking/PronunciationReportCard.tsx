@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/services/speaking.service";
 import type { SpeakingAttemptPhase } from "@/lib/speaking/speakingPracticeLogic";
 import { AiQuotaNotice } from "@/components/subscription/AiQuotaNotice";
+import { NOTE_TEXT, savedRecordingNotes } from "@/lib/speaking/recordingQuality";
 import { speakingQuestNote } from "@/lib/gamification/questThreshold";
 import type { AiQuotaExhausted } from "@/modules/subscription/aiQuota";
 import {
@@ -58,6 +59,8 @@ export interface PronunciationReportCardProps {
   referenceAudioUrl?: string | null;
   userAudioUrl?: string | null;
   qualityWarning?: string | null;
+  /** Live note while recording ("speak up", "noisy room"); null when all is well. */
+  liveHint?: string | null;
   recordingSeconds?: number;
   maxRecordingSeconds?: number;
   canvasRef?: React.RefObject<HTMLCanvasElement | null>;
@@ -138,6 +141,7 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
   referenceAudioUrl,
   userAudioUrl,
   qualityWarning,
+  liveHint = null,
   recordingSeconds = 0,
   canvasRef,
   onStartRecording,
@@ -374,6 +378,10 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
     submission?.lastErrorCode === "NO_SPEECH" ||
     feedback?.isSilentOrNoSpeech === true;
   const displayScore = overallScore ?? 0;
+  const recordingNotes = useMemo(
+    () => savedRecordingNotes(submission?.audioQuality),
+    [submission?.audioQuality],
+  );
 
   // Truthful scores from provider
   const accuracy = feedback?.accuracyScore;
@@ -491,6 +499,14 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
               className="w-full h-full"
             />
           </div>
+
+          <p
+            role="status"
+            aria-live="polite"
+            className="min-h-5 text-center text-sm font-semibold text-amber-800 dark:text-amber-300"
+          >
+            {liveHint}
+          </p>
 
           {/* Action buttons: Stop + Cancel */}
           <div className="flex items-center justify-center gap-3">
@@ -696,6 +712,16 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
           </div>
         </div>
       )}
+
+      {phase === "COMPLETED" &&
+        recordingNotes.map((note) => (
+          <p
+            key={note}
+            className="-mt-2 text-sm font-semibold leading-relaxed text-amber-800 dark:text-amber-300"
+          >
+            {NOTE_TEXT[note]}
+          </p>
+        ))}
 
       {phase === "COMPLETED" && !isNoSpeech && speakingQuestNote(overallScore) && (
         <p className="-mt-2 text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-400">

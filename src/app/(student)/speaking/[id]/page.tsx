@@ -46,6 +46,14 @@ import { speakingPollStep } from "@/lib/speaking/speakingPollLogic";
 import { resampleTo16kHz } from "@/lib/speaking/resampleAudio";
 import { SPEAKING_MIC_CONSTRAINTS } from "@/lib/speaking/micConstraints";
 import {
+  assessRecording,
+  BLOCKED_TEXT,
+  LIVE_HINT_TEXT,
+  liveHint as pickLiveHint,
+  measureSamples,
+  type LiveHint,
+} from "@/lib/speaking/recordingQuality";
+import {
   createWorkletFlushController,
   isAudioWorkletSupported,
   validateChunkSequence,
@@ -135,6 +143,10 @@ export default function SpeakingExerciseDetailPage() {
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [qualityWarning, setQualityWarning] = useState<string | null>(null);
+  const [liveHintId, setLiveHintId] = useState<LiveHint | null>(null);
+  /** ~100 ms input levels (dBFS) of the recording in progress, newest last. */
+  const liveLevelsRef = useRef<number[]>([]);
+  const liveCursorRef = useRef(0);
   const [isProlongedProcessing, setIsProlongedProcessing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
@@ -575,6 +587,9 @@ export default function SpeakingExerciseDetailPage() {
       setQualityWarning(null);
       setRecordingSeconds(0);
       recordedSamplesRef.current = [];
+      liveLevelsRef.current = [];
+      liveCursorRef.current = 0;
+      setLiveHintId(null);
       lastChunkSequenceRef.current = null;
       stopInFlightRef.current = false;
       submissionInFlightRef.current = false;
@@ -1262,6 +1277,15 @@ export default function SpeakingExerciseDetailPage() {
       return;
     }
 
+    // Too quiet to be heard at all: do not spend a grading on it.
+    const verdict = assessRecording(measureSamples(resampled));
+    if (verdict.blocked) {
+      setQualityWarning(BLOCKED_TEXT[verdict.blocked]);
+      setPhase("INVALID_AUDIO");
+      stopInFlightRef.current = false;
+      return;
+    }
+
     // 2. Encode into strict 16-bit Mono PCM WAV
     const wavBlob = encodeWAV(resampled, 16000);
 
@@ -1331,6 +1355,29 @@ export default function SpeakingExerciseDetailPage() {
       startWaveformVisualizer();
     }
   }, [phase, startWaveformVisualizer]);
+
+  // Live level hint while recording: one level per ~100 ms from the new samples.
+  useEffect(() => {
+    if (phase !== "RECORDING") return;
+    const tick = setInterval(() => {
+      const chunks = recordedSamplesRef.current;
+      let sum = 0;
+      let count = 0;
+      for (let c = liveCursorRef.current; c < chunks.length; c++) {
+        const chunk = chunks[c];
+        for (let i = 0; i < chunk.length; i++) sum += chunk[i] * chunk[i];
+        count += chunk.length;
+      }
+      liveCursorRef.current = chunks.length;
+      if (count === 0) return;
+      const rms = Math.sqrt(sum / count);
+      const levels = liveLevelsRef.current;
+      levels.push(rms > 1e-7 ? 20 * Math.log10(rms) : -100);
+      if (levels.length > 30) levels.shift();
+      setLiveHintId(pickLiveHint(levels));
+    }, 100);
+    return () => clearInterval(tick);
+  }, [phase]);
 
   // Countdown timer during recording (per-task limit, auto-submits on expiry)
   useEffect(() => {
@@ -2504,6 +2551,7 @@ export default function SpeakingExerciseDetailPage() {
                 scripted={["READ_ALOUD", "PRONUNCIATION_DRILL"].includes(String(exercise.taskType ?? "READ_ALOUD"))}
                 userAudioUrl={audioUrl}
                 qualityWarning={qualityWarning}
+                liveHint={liveHintId ? LIVE_HINT_TEXT[liveHintId] : null}
                 recordingSeconds={recordingSeconds}
                 maxRecordingSeconds={responseSeconds}
                 canvasRef={canvasRef}
