@@ -6,8 +6,9 @@
  */
 
 import { getPetRecommendation } from "./petLogic.ts";
+import { greetingOpener, pickVariant, speciesTail } from "./petGreeting.ts";
 
-export type PetNudgeKind = "HUNGRY" | "STREAK" | "QUESTS" | "FED";
+export type PetNudgeKind = "GREETING" | "HUNGRY" | "STREAK" | "QUESTS" | "FED";
 
 export type PetNudgeAction =
   | { type: "feed"; label: string }
@@ -47,7 +48,21 @@ export interface PetNudgeInput {
   /** Learning activities recorded today. */
   activitiesCount: number;
   quests: PetNudgeQuest[];
+  /**
+   * Set only when the learner has just arrived (a new session): the pet greets
+   * first. `id` names that session, `gapDays` is how long they were away.
+   */
+  greeting?: { id: string; gapDays?: number } | null;
+  /** The learner's given name, for the greeting; "cậu" when empty. */
+  learnerName?: string;
+  /** For the species' own closing line in the greeting. */
+  speciesId?: string;
+  /** Picks between wordings; the same seed always gives the same words. 0 when left out. */
+  seed?: number;
 }
+
+/** Streak lengths the greeting celebrates. */
+export const STREAK_MILESTONES: readonly number[] = [3, 7, 14, 30];
 
 /** From this hour on, a learner who has not studied today is reminded about the streak. */
 export const STREAK_REMINDER_HOUR = 18;
@@ -61,13 +76,24 @@ export function hungerLine(input: {
   satietyState?: string;
   balance: number;
   feedCost: number;
+  seed?: number;
 }): { veryHungry: boolean; text: string; short: number } | null {
   if (input.satietyState !== "HUNGRY" && input.satietyState !== "VERY_HUNGRY") return null;
   const veryHungry = input.satietyState === "VERY_HUNGRY";
   const short = Math.max(0, input.feedCost - input.balance);
+  const seed = input.seed ?? 0;
   const opening = veryHungry
-    ? "Tớ đói lả rồi. Nhịn lâu nữa là sức khỏe tụt đó."
-    : "Bụng tớ đói rồi. Cho tớ ăn một phần nhé?";
+    ? pickVariant(
+        [
+          "Tớ đói lả rồi. Nhịn lâu nữa là sức khỏe tụt đó.",
+          "Tớ đói run cả người rồi. Cho tớ ăn sớm nhé, kẻo sức khỏe tụt mất.",
+        ],
+        seed,
+      )
+    : pickVariant(
+        ["Bụng tớ đói rồi. Cho tớ ăn một phần nhé?", "Tớ hơi đói rồi. Cho tớ ăn một bữa nhé?"],
+        seed,
+      );
   return {
     veryHungry,
     short,
@@ -78,15 +104,104 @@ export function hungerLine(input: {
 /** Everything worth saying right now, most important first. */
 export function activeNudges(input: PetNudgeInput): PetNudge[] {
   const name = input.petName.trim() || "Thú ảo";
+  const seed = input.seed ?? 0;
   const next = getPetRecommendation(input.quests);
   const nextLink: PetNudgeAction | undefined = next
     ? { type: "link", label: next.actionLabel, url: next.actionUrl }
     : undefined;
   const total = input.quests.length;
   const done = input.quests.filter((q) => q.isCompleted).length;
+  const streakAtRisk =
+    input.streak > 0 && input.hourVN >= STREAK_REMINDER_HOUR && input.activitiesCount === 0 && done === 0;
   const nudges: PetNudge[] = [];
 
-  const hunger = hungerLine(input);
+  const hunger = hungerLine({ ...input, seed });
+  const hungerAction: PetNudgeAction | undefined = hunger
+    ? hunger.short > 0
+      ? nextLink
+      : { type: "feed", label: `Cho ăn (${input.feedCost} Bánh Mì)` }
+    : undefined;
+
+  if (input.greeting) {
+    // The greeting is said first. Everything that is true now is also listed
+    // after it, so once the greeting is shown they count as said (usePetDialogue).
+    const call = input.learnerName?.trim() || "cậu";
+    let context: string;
+    let action: PetNudgeAction | undefined;
+    const gap = input.greeting.gapDays ?? 0;
+    if (gap >= 2) {
+      context = pickVariant(
+        [
+          `Lâu quá mới thấy cậu, tớ nhớ cậu đó. Mình học lại từ từ nhé.`,
+          `${gap} ngày rồi cậu mới ghé, tớ chờ mãi. Hôm nay học một bài nhẹ thôi cũng được.`,
+        ],
+        seed,
+      );
+      action = nextLink;
+    } else if (STREAK_MILESTONES.includes(input.streak)) {
+      context = pickVariant(
+        [
+          `Chuỗi ${input.streak} ngày rồi, giỏi quá! Giữ nhịp này nhé.`,
+          `Cậu học liền ${input.streak} ngày rồi đó, tớ tự hào lắm.`,
+        ],
+        seed,
+      );
+      action = nextLink;
+    } else if (hunger) {
+      context = hunger.text;
+      action = hungerAction;
+    } else if (streakAtRisk) {
+      context = pickVariant(
+        [
+          `Hôm nay cậu chưa học bài nào. Giữ chuỗi ${input.streak} ngày bằng một bài nhé.`,
+          `Chuỗi ${input.streak} ngày đang chờ cậu, một bài ngắn là giữ được.`,
+        ],
+        seed,
+      );
+      action = nextLink;
+    } else if (total > 0 && done < total && next) {
+      context =
+        done === 0
+          ? pickVariant(
+              [
+                `Hôm nay có ${total} nhiệm vụ đang chờ. Bắt đầu với ${next.title} nhé?`,
+                `Có ${total} nhiệm vụ hôm nay, mình làm ${next.title} trước nha?`,
+              ],
+              seed,
+            )
+          : pickVariant(
+              [
+                `Cậu xong ${done}/${total} nhiệm vụ rồi. Còn ${next.title} nữa thôi.`,
+                `Được ${done}/${total} nhiệm vụ rồi. Làm tiếp ${next.title} nhé.`,
+              ],
+              seed,
+            );
+      action = nextLink;
+    } else if (total > 0 && done === total) {
+      context = pickVariant(
+        [
+          "Hôm nay cậu xong hết nhiệm vụ rồi. Nghỉ chút hay học thêm đều được.",
+          "Nhiệm vụ hôm nay xong cả rồi. Tớ vui lắm, cậu cứ thong thả.",
+        ],
+        seed,
+      );
+    } else {
+      const ask = pickVariant(
+        ["Hôm nay mình học gì đây?", "Cậu bắt đầu khi nào sẵn sàng nhé."],
+        seed,
+      );
+      const tail = speciesTail(input.speciesId, seed);
+      context = tail ? `${ask} ${tail}` : ask;
+    }
+    nudges.push({
+      key: `greet:${input.greeting.id}`,
+      kind: "GREETING",
+      header: `${name} · Xin chào`,
+      text: `${greetingOpener(input.hourVN, seed)}, ${call}! ${context}`,
+      action,
+    });
+  }
+
   if (hunger) {
     nudges.push({
       // One line per hunger: fed and hungry again later is said again.
@@ -94,21 +209,22 @@ export function activeNudges(input: PetNudgeInput): PetNudge[] {
       kind: "HUNGRY",
       header: `${name} · Đang đói`,
       text: hunger.text,
-      action: hunger.short > 0 ? nextLink : { type: "feed", label: `Cho ăn (${input.feedCost} Bánh Mì)` },
+      action: hungerAction,
     });
   }
 
-  if (
-    input.streak > 0 &&
-    input.hourVN >= STREAK_REMINDER_HOUR &&
-    input.activitiesCount === 0 &&
-    done === 0
-  ) {
+  if (streakAtRisk) {
     nudges.push({
       key: "streak-risk",
       kind: "STREAK",
       header: `${name} · Giữ chuỗi`,
-      text: `Hôm nay cậu chưa học bài nào. Học một bài để giữ chuỗi ${input.streak} ngày nhé.`,
+      text: pickVariant(
+        [
+          `Hôm nay cậu chưa học bài nào. Học một bài để giữ chuỗi ${input.streak} ngày nhé.`,
+          `Chuỗi ${input.streak} ngày của cậu sắp đứt rồi. Học một bài ngắn thôi cũng giữ được.`,
+        ],
+        seed,
+      ),
       action: nextLink,
     });
   }
@@ -120,16 +236,30 @@ export function activeNudges(input: PetNudgeInput): PetNudge[] {
             key: `quests:${done}`,
             kind: "QUESTS",
             header: `${name} · Nhiệm vụ hôm nay`,
-            text: next
-              ? `Xong ${done}/${total} nhiệm vụ hôm nay rồi. Còn: ${next.title}.`
-              : `Xong ${done}/${total} nhiệm vụ hôm nay rồi.`,
+            text: pickVariant(
+              [
+                next
+                  ? `Xong ${done}/${total} nhiệm vụ hôm nay rồi. Còn: ${next.title}.`
+                  : `Xong ${done}/${total} nhiệm vụ hôm nay rồi.`,
+                next
+                  ? `Được ${done}/${total} nhiệm vụ rồi. Làm tiếp ${next.title} nhé.`
+                  : `Được ${done}/${total} nhiệm vụ rồi.`,
+              ],
+              seed,
+            ),
             action: nextLink,
           }
         : {
             key: "quests:done",
             kind: "QUESTS",
             header: `${name} · Nhiệm vụ hôm nay`,
-            text: `Xong cả ${total} nhiệm vụ hôm nay rồi. Giỏi quá!`,
+            text: pickVariant(
+              [
+                `Xong cả ${total} nhiệm vụ hôm nay rồi. Giỏi quá!`,
+                `Cả ${total} nhiệm vụ hôm nay xong hết rồi. Tớ tự hào về cậu.`,
+              ],
+              seed,
+            ),
           },
     );
   }
@@ -151,7 +281,7 @@ export interface FeedReplyInput {
   balanceAfter: number;
   /** EXP this feed gave; 0 once the day's rewarded feeds are used. */
   expAwarded: number;
-  /** Feeds today, counting this one; picks between two wordings. */
+  /** Feeds today, counting this one; picks between four wordings. */
   feedCount: number;
   quests: PetNudgeQuest[];
 }
@@ -164,7 +294,7 @@ export interface FeedReplyInput {
  */
 export function feedReply(input: FeedReplyInput): PetNudge {
   const name = input.petName.trim() || "Thú ảo";
-  const variant = Math.abs(Math.trunc(input.feedCount)) % 2;
+  const variant = Math.abs(Math.trunc(input.feedCount)) % 4;
   const next = getPetRecommendation(input.quests);
   const nextLink: PetNudgeAction | undefined = next
     ? { type: "link", label: next.actionLabel, url: next.actionUrl }
@@ -173,21 +303,30 @@ export function feedReply(input: FeedReplyInput): PetNudge {
   const header = `${name} · Cảm ơn cậu`;
 
   if (input.satiety >= PET_FULL_SATIETY) {
-    const text =
-      variant === 0
-        ? "Cảm ơn cậu nhiều, tớ no rồi! Chúc cậu học thật vui nhé."
-        : "No căng bụng luôn! Cảm ơn cậu. Cố gắng làm nhiệm vụ kiếm Bánh Mì để nuôi tớ tiếp nhé.";
+    const text = [
+      "Cảm ơn cậu nhiều, tớ no rồi! Chúc cậu học thật vui nhé.",
+      "No căng bụng luôn! Cảm ơn cậu. Cố gắng làm nhiệm vụ kiếm Bánh Mì để nuôi tớ tiếp nhé.",
+      "Ngon quá, bụng tớ tròn xoe rồi! Giờ tớ ngồi xem cậu học nhé.",
+      "Tớ no nê rồi, cảm ơn cậu đã nhớ đến tớ. Học vui nha!",
+    ][variant];
     return { key: "fed", kind: "FED", header, text: text + exp, action: nextLink };
   }
 
-  const opening =
+  const opening = (
     input.satiety >= PET_NEAR_FULL_SATIETY
-      ? variant === 0
-        ? "Cảm ơn cậu! Tớ gần no rồi, thêm một bữa nữa là no hẳn."
-        : "Ngon quá, cảm ơn cậu! Tớ còn hơi đói một chút, cho tớ ăn thêm nhé?"
-      : variant === 0
-        ? "Cảm ơn cậu! Nhưng tớ vẫn chưa no, cho tớ ăn thêm nhé?"
-        : "Cảm ơn cậu nhiều! Bụng tớ vẫn đói lắm, xin cậu cho tớ ăn thêm.";
+      ? [
+          "Cảm ơn cậu! Tớ gần no rồi, thêm một bữa nữa là no hẳn.",
+          "Ngon quá, cảm ơn cậu! Tớ còn hơi đói một chút, cho tớ ăn thêm nhé?",
+          "Ưm, ngon thật! Tớ gần no rồi, còn một góc bụng nữa thôi.",
+          "Cảm ơn cậu nhé, tớ khá no rồi. Cho thêm một chút nữa là đủ.",
+        ]
+      : [
+          "Cảm ơn cậu! Nhưng tớ vẫn chưa no, cho tớ ăn thêm nhé?",
+          "Cảm ơn cậu nhiều! Bụng tớ vẫn đói lắm, xin cậu cho tớ ăn thêm.",
+          "Ngon quá! Nhưng bụng tớ còn trống nhiều, cho tớ thêm một bữa nhé?",
+          "Tớ cảm ơn cậu! Tớ vẫn đang đói, cậu cho tớ ăn thêm được không?",
+        ]
+  )[variant];
   const short = Math.max(0, input.feedCost - input.balanceAfter);
   if (short === 0)
     return {

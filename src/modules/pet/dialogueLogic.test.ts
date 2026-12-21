@@ -241,3 +241,124 @@ test("feedReplyInput: takes the price paid from the pet before, and the next pri
   assert.equal(sparse.expAwarded, 0);
   assert.equal(sparse.feedCount, 1);
 });
+
+// ---- the greeting and the wordings
+
+const greet = { id: "1766300000000" };
+
+test("a new session is greeted first, by part of the day and given name", () => {
+  const nudges = activeNudges({ ...base, hourVN: 8, greeting: greet, learnerName: "Thái" });
+  assert.equal(nudges[0].kind, "GREETING");
+  assert.equal(nudges[0].key, "greet:1766300000000");
+  assert.equal(nudges[0].header, "Cú Mèo Thông Thái · Xin chào");
+  assert.match(nudges[0].text, /^(Chào buổi sáng|Buổi sáng tốt lành), Thái! /);
+  assert.match(activeNudges({ ...base, hourVN: 20, greeting: greet })[0].text, /^(Chào buổi tối|Tối rồi), cậu! /);
+  assert.equal(activeNudges({ ...base, hourVN: 20 })[0]?.kind === "GREETING", false);
+});
+
+test("a greeting that is not asked for is not made", () => {
+  assert.equal(activeNudges({ ...base, greeting: null }).length, 0);
+});
+
+test("the greeting says the most useful thing first: away, a streak milestone, hunger, the streak at risk, quests, praise", () => {
+  const ctx = (extra: Partial<PetNudgeInput> & { gap?: number }) =>
+    activeNudges({ ...base, hourVN: 9, greeting: { ...greet, gapDays: extra.gap }, ...extra })[0];
+
+  const away = ctx({ gap: 3, streak: 7, satietyState: "HUNGRY" });
+  assert.match(away.text, /3 ngày|Lâu quá/);
+
+  const milestone = ctx({ streak: 7, satietyState: "HUNGRY" });
+  assert.match(milestone.text, /7 ngày/);
+
+  const hungry = ctx({ streak: 4, satietyState: "HUNGRY" });
+  assert.match(hungry.text, /đói/);
+  assert.deepEqual(hungry.action, { type: "feed", label: "Cho ăn (10 Bánh Mì)" });
+
+  const risk = ctx({ hourVN: 19 });
+  assert.match(risk.text, /chuỗi 4 ngày/);
+  assert.deepEqual(risk.action, { type: "link", label: "Bắt đầu", url: "/nghe" });
+
+  const todo = ctx({});
+  assert.match(todo.text, /3 nhiệm vụ/);
+  assert.match(todo.text, /nghe/);
+  assert.deepEqual(todo.action, { type: "link", label: "Bắt đầu", url: "/nghe" });
+
+  const part = ctx({ quests: [quest("nghe", true), quest("doc", false), quest("viet", false)] });
+  assert.match(part.text, /1\/3/);
+  assert.match(part.text, /doc/);
+
+  const done = ctx({ quests: [quest("nghe", true), quest("doc", true)] });
+  assert.match(done.text, /xong hết|xong cả/);
+  assert.equal(done.action, undefined);
+});
+
+test("with nothing to say the greeting asks how the day goes, in the species' own manner", () => {
+  const plain = activeNudges({ ...base, quests: [], hourVN: 9, greeting: greet })[0];
+  assert.doesNotMatch(plain.text, /nhiệm vụ/);
+  const owl = activeNudges({ ...base, quests: [], hourVN: 9, greeting: greet, speciesId: "owly" })[0];
+  assert.ok(owl.text.length > plain.text.length);
+});
+
+test("the greeting does not hide what else is true: hunger and quests are still listed after it", () => {
+  const kinds = activeNudges({ ...base, satietyState: "HUNGRY", hourVN: 20, greeting: greet }).map((n) => n.kind);
+  assert.deepEqual(kinds, ["GREETING", "HUNGRY", "STREAK"]);
+});
+
+test("each thing the pet says has more than one wording, and the next seed picks a different one", () => {
+  const wordings = (input: Partial<PetNudgeInput>) => {
+    const out = [0, 1].map((seed) => activeNudges({ ...base, ...input, seed })[0].text);
+    return out;
+  };
+  const cases: Partial<PetNudgeInput>[] = [
+    { satietyState: "HUNGRY" },
+    { satietyState: "VERY_HUNGRY" },
+    { hourVN: 20 },
+    { quests: [quest("nghe", true), quest("doc", false)] },
+    { quests: [quest("nghe", true)] },
+    { quests: [], greeting: greet },
+    { quests: [quest("nghe", false)], greeting: greet },
+  ];
+  for (const c of cases) {
+    const [a, b] = wordings(c);
+    assert.notEqual(a, b, JSON.stringify(c));
+  }
+});
+
+test("the first wording of each line is the one the pet has always used", () => {
+  assert.equal(activeNudges({ ...base, satietyState: "HUNGRY" })[0].text, "Bụng tớ đói rồi. Cho tớ ăn một phần nhé?");
+  assert.match(activeNudges({ ...base, satietyState: "VERY_HUNGRY" })[0].text, /Nhịn lâu nữa là sức khỏe tụt đó/);
+});
+
+test("a feed is answered in four different wordings in a row", () => {
+  for (const satiety of [100, 70, 30]) {
+    const texts = [0, 1, 2, 3].map((feedCount) => feedReply({ ...fed, satiety, feedCount }).text);
+    assert.equal(new Set(texts).size, 4, `satiety ${satiety}`);
+  }
+});
+
+test("the greeting and the new wordings have no emoji and no hard-coded pet name", () => {
+  const lines: string[] = [];
+  for (const seed of [0, 1, 2, 3]) {
+    for (const hourVN of [2, 8, 12, 15, 20]) {
+      for (const extra of [
+        {},
+        { satietyState: "HUNGRY" },
+        { satietyState: "VERY_HUNGRY", balance: 0 },
+        { quests: [quest("nghe", true), quest("doc", false)] },
+        { quests: [quest("nghe", true)] },
+        { quests: [] },
+      ] as Partial<PetNudgeInput>[]) {
+        for (const n of activeNudges({ ...base, ...extra, hourVN, seed, greeting: { ...greet, gapDays: seed === 3 ? 4 : undefined }, speciesId: "foxy" })) {
+          lines.push(`${n.header} ${n.text} ${n.action?.label ?? ""}`);
+        }
+      }
+    }
+    for (const satiety of [100, 70, 30]) lines.push(feedReply({ ...fed, satiety, feedCount: seed }).text);
+  }
+  assert.ok(lines.length > 50);
+  for (const l of lines) {
+    assert.doesNotMatch(l, /Bready/);
+    assert.doesNotMatch(l, /\p{Extended_Pictographic}/u);
+    assert.doesNotMatch(l, /undefined|NaN|\{|\}/);
+  }
+});

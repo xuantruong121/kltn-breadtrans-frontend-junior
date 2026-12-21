@@ -48,7 +48,6 @@ import { WeekPlanCard } from "@/components/learning-path/WeekPlanCard";
 import { learningPathService } from "@/lib/api/services/learningPath.service";
 import { needsLevelChoice, ONBOARDING_SKIPPED_KEY, shouldOpenOnboarding } from "@/lib/learning-path/onboarding";
 import { useRouter } from "next/navigation";
-import { DashboardCompanionCard } from "@/modules/pet/components/DashboardCompanionCard";
 import { PlanExpiryBanner } from "@/modules/subscription/components/PlanExpiryBanner";
 import { WeeklyQuests } from "@/components/dashboard/WeeklyQuests";
 import { InstallBar } from "@/components/pwa/InstallBar";
@@ -387,6 +386,7 @@ export default function DashboardPage() {
 
   // Consistent Vietnam Timezone Day & Greeting
   const greetingGreeting = useMemo(() => getVietnamGreeting(), []);
+  const hasWeeklyQuests = (todayData?.weeklyQuests?.length ?? 0) > 0;
   const DAY_LABELS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
   const currentDayOfWeek = useMemo(
     () => getVietnamDayOfWeek(todayData?.dateKey),
@@ -841,11 +841,15 @@ export default function DashboardPage() {
       {!levelChosen && <LevelChoiceCard profile={learnerProfile} />}
 
       {/* ========================================================================= */}
-      {/* 3. DAILY FOCUS: today's quests (2 cols) and the pet (1 col), under the greeting (owner 2026-11-29) */}
+      {/* 3. DAILY FOCUS: today's quests and this week's, one card under the greeting. The pet is the floating one (owner 2026-12-21). */}
       {/* ========================================================================= */}
-      <section className="grid gap-4 lg:grid-cols-3" aria-labelledby="today-quests-heading">
-        {/* Left Column: today's quests as one ruled list (owner 2026-11-29: no icon tiles, no colour per quest type) */}
-        <div className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-7 lg:col-span-2">
+      <section
+        aria-labelledby="today-quests-heading"
+        className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-7"
+      >
+        <div className={hasWeeklyQuests ? "grid lg:grid-cols-5" : undefined}>
+        {/* Left: today's quests as one ruled list (owner 2026-11-29: no icon tiles, no colour per quest type) */}
+        <div className={hasWeeklyQuests ? "lg:col-span-3 lg:pr-8" : undefined}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="today-quests-heading" className="text-xl font-black text-slate-900 dark:text-slate-100">
               Nhiệm vụ hôm nay
@@ -1029,12 +1033,16 @@ export default function DashboardPage() {
               </p>
             )}
 
-            <WeeklyQuests quests={todayData?.weeklyQuests ?? []} />
           </div>
         </div>
 
-        {/* Right Column: 2D Companion Pet Card */}
-        <DashboardCompanionCard className="lg:self-start" />
+        {/* Right: this week's quests, beside today's from lg, under them below that */}
+        {hasWeeklyQuests && (
+          <div className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-800 lg:col-span-2 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+            <WeeklyQuests quests={todayData?.weeklyQuests ?? []} />
+          </div>
+        )}
+        </div>
       </section>
 
       {/* The plan cards form one group: 24px from the cards above, 16px between themselves. */}

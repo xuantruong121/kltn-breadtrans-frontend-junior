@@ -22,6 +22,7 @@ import { useChatAssistantStore } from "@/stores/chatAssistantStore";
 import { gamificationService } from "@/lib/api/services/gamification.service";
 import { TutorEntryButton, useTutorUnreadCount } from "./TutorEntryButton";
 import { useCompanionPetRuntime } from "../useCompanionPetRuntime";
+import { usePetRoam } from "../usePetRoam";
 import { usePetDialogue } from "../usePetDialogue";
 import { announceFeedReply } from "../petFeedReply";
 import { usePetReply } from "../petReplyStore";
@@ -43,7 +44,14 @@ import { isCompanionPetHidden } from "@/lib/pet/companionPetVisibility";
 import { useCompanionPetStore } from "@/stores/companionPetStore";
 import { useLevelUpStore } from "@/stores/levelUpStore";
 
-const FloatingCompanionPetInner: React.FC = () => {
+/**
+ * `button` is the small round avatar in the corner. `stage` (the dashboard) is
+ * the pet itself, bigger and without the round frame, walking along the bottom
+ * of the page from `md` up; below that it is the same avatar as everywhere else.
+ */
+type FloatingPetVariant = "button" | "stage";
+
+const FloatingCompanionPetInner: React.FC<{ variant: FloatingPetVariant }> = ({ variant }) => {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const { isOpen: isTutorOpen } = useChatAssistantStore();
@@ -117,6 +125,8 @@ const FloatingCompanionPetInner: React.FC = () => {
     streak,
     activitiesCount: today?.activities?.length ?? 0,
     quests: todayQuests,
+    fullName: user?.profile?.fullName,
+    speciesId,
     quiet: reply !== null,
   });
   // The pet speaks only in the bubble outside the panel (owner 2026-11-28 and
@@ -141,6 +151,16 @@ const FloatingCompanionPetInner: React.FC = () => {
       isLevelUp,
     });
   }, [pet?.health, pet?.happiness, satiety, pet?.canFeed, pet?.satietyState, isJustFed, isLevelUp]);
+
+  // On the dashboard the pet walks along the bottom. It stands still while the
+  // learner is reading its bubble or panel, points at it, or when it is too hungry.
+  const [isHovering, setIsHovering] = useState(false);
+  const isBubbleOpen = (reply !== null || isDialogueVisible) && !isExpanded;
+  const roam = usePetRoam({
+    enabled: variant === "stage",
+    paused: isExpanded || isBubbleOpen || isHovering || isTutorOpen || isFocusMode || visualEmotion === "hungry",
+  });
+  const isStage = variant === "stage" && roam.roams;
 
   // Feed eligibility
   const feedEligibility = useMemo(() => {
@@ -263,6 +283,18 @@ const FloatingCompanionPetInner: React.FC = () => {
   return (
     <div
       ref={containerRef}
+      onMouseEnter={() => setIsHovering(true)}
+      onMouseLeave={() => setIsHovering(false)}
+      onTransitionEnd={(e) => {
+        if (e.target === e.currentTarget && e.propertyName === "transform") roam.onWalkEnd();
+      }}
+      // A transform makes this the containing block of fixed children, so it is
+      // only set where the panel is not a fixed bottom sheet (md and up).
+      style={
+        isStage
+          ? { transform: `translateX(${-roam.offset}px)`, transition: `transform ${roam.durationMs}ms linear` }
+          : undefined
+      }
       className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-3.5 md:bottom-6 md:right-6 lg:bottom-8 lg:right-8 z-[45]"
     >
       {/* Live Region for Screen Readers */}
@@ -296,7 +328,7 @@ const FloatingCompanionPetInner: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="floating-pet-dialog-title"
-            className="fixed inset-x-0 bottom-0 rounded-t-3xl bg-card dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 max-h-[78dvh] pb-[calc(1rem+env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain z-50 animate-in slide-in-from-bottom duration-300 sm:inset-auto sm:absolute sm:bottom-full sm:right-0 sm:mb-3 sm:w-88 sm:rounded-2xl sm:border sm:border-slate-200 dark:sm:border-slate-800 sm:p-5 sm:max-h-[calc(100dvh-14.5rem)] md:max-h-[calc(100dvh-11.5rem)] lg:max-h-[calc(100dvh-12rem)] sm:pb-5 sm:animate-in sm:fade-in sm:zoom-in-95 sm:duration-200"
+            className={`fixed inset-x-0 bottom-0 rounded-t-3xl bg-card dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 max-h-[78dvh] pb-[calc(1rem+env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain z-50 animate-in slide-in-from-bottom duration-300 sm:inset-auto sm:absolute sm:bottom-full sm:right-0 sm:mb-3 sm:w-88 sm:rounded-2xl sm:border sm:border-slate-200 dark:sm:border-slate-800 sm:p-5 sm:max-h-[calc(100dvh-14.5rem)] ${isStage ? "md:max-h-[calc(100dvh-17.5rem)] lg:max-h-[calc(100dvh-18rem)]" : "md:max-h-[calc(100dvh-11.5rem)] lg:max-h-[calc(100dvh-12rem)]"} sm:pb-5 sm:animate-in sm:fade-in sm:zoom-in-95 sm:duration-200`}
           >
           {/* Header */}
           <div className="flex items-start justify-between pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-slate-800 mb-3 sm:mb-3.5">
@@ -522,14 +554,24 @@ const FloatingCompanionPetInner: React.FC = () => {
         aria-label={`Thú ảo đồng hành ${petName}, cấp ${level}.${
           unreadMessageCount > 0 ? ` ${unreadMessageCount} tin nhắn chưa đọc.` : ""
         } Nhấn để mở bảng tình trạng thú ảo.`}
-        className="relative size-12 sm:size-14 rounded-full bg-card dark:bg-slate-800 border-2 border-amber-300 dark:border-amber-700 shadow-md hover:shadow-lg hover:border-amber-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none group"
+        className={`relative flex items-center justify-center cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none group ${
+          isStage
+            ? "size-36 rounded-3xl"
+            : "size-12 sm:size-14 rounded-full bg-card dark:bg-slate-800 border-2 border-amber-300 dark:border-amber-700 shadow-md hover:shadow-lg hover:border-amber-400 transition-all"
+        }`}
       >
-        <CompanionPet2D speciesId={speciesId} state={visualEmotion} level={level} size="sm" />
+        <CompanionPet2D
+          speciesId={speciesId}
+          state={visualEmotion}
+          level={level}
+          size={isStage ? "md" : "sm"}
+          moving={roam.moving}
+        />
 
         {/* Unread messages from an admin take the corner; else the quest dot. */}
         {unreadMessageCount > 0 ? (
           <span
-            className="absolute -top-1.5 -right-1.5 grid min-w-5 h-5 place-items-center rounded-full border-2 border-white bg-rose-600 px-1 text-[11px] font-bold leading-none text-white dark:border-slate-900"
+            className={`absolute grid min-w-5 h-5 place-items-center rounded-full border-2 border-white bg-rose-600 px-1 text-[11px] font-bold leading-none text-white dark:border-slate-900 ${isStage ? "top-3 right-3" : "-top-1.5 -right-1.5"}`}
             aria-hidden="true"
           >
             {unreadMessageCount > 99 ? "99+" : unreadMessageCount}
@@ -537,7 +579,7 @@ const FloatingCompanionPetInner: React.FC = () => {
         ) : recommendation && (
           <span
             data-pet-dot="quest"
-            className="absolute -top-1 -right-1 size-4 bg-amber-500 border-2 border-white dark:border-slate-900 rounded-full flex items-center justify-center animate-pulse"
+            className={`absolute size-4 bg-amber-500 border-2 border-white dark:border-slate-900 rounded-full flex items-center justify-center animate-pulse ${isStage ? "top-3 right-3" : "-top-1 -right-1"}`}
             aria-hidden="true"
           />
         )}
@@ -552,7 +594,9 @@ export const FloatingCompanionPet: React.FC = () => {
   const suppressed = useCompanionPetStore((s) => s.suppressed);
   if (suppressed || isCompanionPetHidden(pathname, searchParams.get("tab"))) return null;
 
-  return <FloatingCompanionPetInner />;
+  // The dashboard is where the pet lives: there it stands out and walks about.
+  const variant: FloatingPetVariant = pathname === "/dashboard" || pathname === "/student-home" ? "stage" : "button";
+  return <FloatingCompanionPetInner variant={variant} />;
 };
 
 export default FloatingCompanionPet;

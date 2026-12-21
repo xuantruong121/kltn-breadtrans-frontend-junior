@@ -111,7 +111,6 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   if (!isReady) return null;
   if ((!user || user.role !== "STUDENT") && !isGuestAllowed) return null;
 
-  const isDashboardPage = pathname === "/dashboard" || pathname === "/student-home";
   const isPetManagementPage = pathname === "/pet";
 
   return (
@@ -120,7 +119,6 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       {user?.role === "STUDENT" && <LevelUpWatcher userId={user.id} totalXp={learningStats?.totalPoints} />}
       <StudentLayoutContent
         user={user}
-        isDashboardPage={isDashboardPage}
         isPetManagementPage={isPetManagementPage}
       >
         {children}
@@ -132,12 +130,10 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
 function StudentLayoutContent({
   children,
   user,
-  isDashboardPage,
   isPetManagementPage,
 }: {
   children: React.ReactNode;
   user: any;
-  isDashboardPage: boolean;
   isPetManagementPage: boolean;
 }) {
   const pathname = usePathname();
@@ -191,9 +187,8 @@ function StudentLayoutContent({
       {/* Not on the arena below md: its music bar opens in that corner (owner 2026-12-02). */}
       {!isPracticeRoomPage && <BackToTop className={pathname === "/arena" ? "max-md:hidden" : ""} />}
       {user && !isPracticeRoomPage && !isDiagnosticRoute && <FloatingAiTutor />}
-      {user && !isPracticeRoomPage && !isDashboardPage && !isPetManagementPage && !isDiagnosticRoute && (
-        <FloatingCompanionPet />
-      )}
+      {/* The dashboard has the pet too: it greets there and walks about (owner 2026-12-21). */}
+      {user && !isPracticeRoomPage && !isPetManagementPage && !isDiagnosticRoute && <FloatingCompanionPet />}
       {!isPracticeRoomPage && <MobileBottomNav />}
     </div>
   );

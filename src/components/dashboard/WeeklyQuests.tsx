@@ -5,12 +5,12 @@ import type { WeeklyQuestItem } from "@/lib/api/services/gamification.service";
 
 const UNIT = { WEEKLY_STUDY_DAYS: "ngày", WEEKLY_EXERCISES: "bài" } as const;
 
-/** This week's two quests, under today's in the same card and the same ruled rows. */
+/** This week's two quests in the same ruled rows as today's; the dashboard puts them beside or under today's. */
 export function WeeklyQuests({ quests }: { quests: WeeklyQuestItem[] }) {
   if (!quests.length) return null;
 
   return (
-    <section aria-labelledby="weekly-quests-heading" className="mt-2 border-t border-slate-200 pt-5 dark:border-slate-800">
+    <section aria-labelledby="weekly-quests-heading">
       <h2 id="weekly-quests-heading" className="text-xl font-black text-slate-900 dark:text-slate-100">
         Nhiệm vụ tuần này
       </h2>
