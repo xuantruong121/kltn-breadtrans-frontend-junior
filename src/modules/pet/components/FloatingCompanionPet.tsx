@@ -153,12 +153,12 @@ const FloatingCompanionPetInner: React.FC<{ variant: FloatingPetVariant }> = ({ 
   }, [pet?.health, pet?.happiness, satiety, pet?.canFeed, pet?.satietyState, isJustFed, isLevelUp]);
 
   // On the dashboard the pet walks along the bottom. It stands still while the
-  // learner is reading its bubble or panel, points at it, or when it is too hungry.
+  // learner is reading its bubble or panel, or points at it.
   const [isHovering, setIsHovering] = useState(false);
   const isBubbleOpen = (reply !== null || isDialogueVisible) && !isExpanded;
   const roam = usePetRoam({
     enabled: variant === "stage",
-    paused: isExpanded || isBubbleOpen || isHovering || isTutorOpen || isFocusMode || visualEmotion === "hungry",
+    paused: isExpanded || isBubbleOpen || isHovering || isTutorOpen || isFocusMode,
   });
   const isStage = variant === "stage" && roam.roams;
 
