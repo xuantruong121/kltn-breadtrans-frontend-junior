@@ -5,7 +5,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compareSpeakingAttempts, wordProblemLabel } from "./attemptComparison.ts";
+import { compareSpeakingAttempts, groupWordsByNote, wordProblemLabel } from "./attemptComparison.ts";
 
 const word = (text: string, score: number, omitted = false) => ({
   word: text,
@@ -142,4 +142,32 @@ test("free answers have no part scores to compare", () => {
   const result = compareSpeakingAttempts(current, previous, { scripted: false, targetText: "" })!;
   assert.deepEqual(result.scores, []);
   assert.equal(result.mainDrop, null);
+});
+
+test("words with the same note share one line, in the order they first appear", () => {
+  const compared = (name: string, omittedNow: boolean, after: number) => ({
+    word: name,
+    before: 90,
+    after,
+    beforeOmitted: false,
+    afterOmitted: omittedNow,
+  });
+  const words = [
+    compared("library", false, 22),
+    compared("is", true, 0),
+    compared("open", true, 0),
+    compared("to", false, 22),
+    compared("from", true, 0),
+  ];
+  const groups = groupWordsByNote(words, (w) => wordProblemLabel(w.afterOmitted, w.after));
+  assert.deepEqual(groups, [
+    { note: "đọc chưa đúng 22%", words: ["library", "to"] },
+    { note: "bỏ sót", words: ["is", "open", "from"] },
+  ]);
+});
+
+test("a word said twice stays twice in its group, and no words gives no groups", () => {
+  const w = { word: "the", before: 90, after: 0, beforeOmitted: false, afterOmitted: true };
+  assert.deepEqual(groupWordsByNote([w, w], () => "bỏ sót"), [{ note: "bỏ sót", words: ["the", "the"] }]);
+  assert.deepEqual(groupWordsByNote([], () => "x"), []);
 });
