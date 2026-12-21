@@ -186,8 +186,9 @@ export function MysteryGame({
   }, []);
 
   return (
-    <div className="mx-auto max-w-6xl pb-24 lg:pb-8">
-    <div className="space-y-4 rounded-3xl bg-slate-950 p-3 text-slate-100 ring-1 ring-slate-800 sm:p-6">
+    // Like the other two full-screen games: the night fills the whole screen, under Safari's bars too.
+    <div className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-slate-950 text-slate-100">
+    <div className="mx-auto max-w-6xl space-y-4 px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pt-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"

@@ -8,6 +8,13 @@ import {
   shouldHideStudentNavigation,
 } from "./focusMode.ts";
 
+test("the three Arena games that fill the screen are focus routes", () => {
+  assert.equal(isLearningFocusRoute("/arena/word-blaster"), true);
+  assert.equal(isLearningFocusRoute("/arena/dungeon"), true);
+  assert.equal(isLearningFocusRoute("/arena/mystery"), true);
+  assert.equal(isLearningFocusRoute("/arena"), false);
+});
+
 test("Route classification: Active answering rooms hide global navigation", () => {
   // Numeric IDs
   assert.equal(isLearningFocusRoute("/speaking/123"), true);

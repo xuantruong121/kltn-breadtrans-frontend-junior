@@ -127,9 +127,10 @@ export function isLearningFocusRoute(pathname: string): boolean {
     ASSESSMENT_ROOM.test(pathname) ||
     pathname === "/vocabulary/study" ||
     pathname.startsWith("/vocabulary/study/") ||
-    // Pháo Bánh Mì and Hầm Bánh Mì fill the screen; the header would only get in the way.
+    // Pháo Bánh Mì, Hầm Bánh Mì and Thám Tử Bánh Mì fill the screen; the header would only get in the way.
     pathname === "/arena/word-blaster" ||
-    pathname === "/arena/dungeon"
+    pathname === "/arena/dungeon" ||
+    pathname === "/arena/mystery"
   );
 }
 
