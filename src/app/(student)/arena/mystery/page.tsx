@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { storyService } from "@/lib/api/services/story.service";
 import { MysteryGame } from "@/modules/mystery/components/MysteryGame";
+import { useStoryOpen } from "@/modules/mystery/useStoryOpen";
 
 const LOBBY = "/arena?game=mystery";
 
@@ -28,11 +29,12 @@ function MysteryCase() {
   const caseId = useSearchParams().get("case") ?? "case-01";
   const { user } = useAuthStore();
   const isGuest = !user || user.role !== "STUDENT";
+  const storyOpen = useStoryOpen();
 
   const { data, isFetched, isError, refetch } = useQuery({
     queryKey: ["story-current", user?.id, caseId],
     queryFn: () => storyService.current(caseId),
-    enabled: !isGuest,
+    enabled: !isGuest && storyOpen !== false,
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -40,7 +42,9 @@ function MysteryCase() {
 
   useEffect(() => {
     if (isGuest || (isFetched && !isError && !data)) router.replace(LOBBY);
-  }, [isGuest, isFetched, isError, data, router]);
+    // Shut in production until the owner opens it: back to the Arena's first game.
+    if (storyOpen === false) router.replace("/arena");
+  }, [isGuest, isFetched, isError, data, storyOpen, router]);
 
   if (isError) {
     return (

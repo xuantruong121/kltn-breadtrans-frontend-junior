@@ -91,6 +91,8 @@ export type StoryCaseListItem = {
 const base = "/games/story/cases";
 
 export const storyService = {
+  /** Whether the game is open; production keeps it shut until the owner opens it. */
+  status: (): Promise<{ open: boolean }> => axiosClient.get("/games/story/status") as Promise<{ open: boolean }>,
   list: (): Promise<{ cases: StoryCaseListItem[] }> => axiosClient.get(base) as Promise<{ cases: StoryCaseListItem[] }>,
   start: (caseId: string): Promise<StorySnapshot> => axiosClient.post(`${base}/${caseId}/start`) as Promise<StorySnapshot>,
   current: (caseId: string): Promise<StorySnapshot | null> =>

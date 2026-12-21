@@ -28,6 +28,7 @@ const GATE_LABEL: Record<ArenaGame, string> = {
 import { BlasterLobby } from "@/modules/word-blaster/components/BlasterLobby";
 import { DungeonLobby } from "@/modules/dungeon/components/DungeonLobby";
 import { MysteryLobby } from "@/modules/mystery/components/MysteryLobby";
+import { useStoryOpen } from "@/modules/mystery/useStoryOpen";
 import { userService } from "@/lib/api/services/user.service";
 import { gamificationService } from "@/lib/api/services/gamification.service";
 import { AuthGateModal } from "@/components/auth/AuthGateModal";
@@ -46,7 +47,8 @@ function ArenaLobby() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const game = arenaGameFrom(searchParams.get("game"));
+  const storyOpen = useStoryOpen();
+  const game = arenaGameFrom(searchParams.get("game"), storyOpen);
   const pick = (next: ArenaGame) => router.replace(next === "duel" ? pathname : `${pathname}?game=${next}`, { scroll: false });
   const { user } = useAuthStore();
   const isGuest = !user || user.role !== "STUDENT";
