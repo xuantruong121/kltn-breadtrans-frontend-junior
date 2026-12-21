@@ -94,10 +94,10 @@ export function MysteryLobby({ isGuest, onGuest }: { isGuest: boolean; onGuest: 
             <li key={c.id} className="flex flex-wrap items-start justify-between gap-4 py-4 first:pt-0">
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
-                  {c.titleVi} <span className="text-base font-semibold text-slate-600 dark:text-slate-400">· {c.title}</span>
+                  {c.titleVi} <span className="text-base font-semibold text-slate-600 dark:text-slate-300">· {c.title}</span>
                 </h2>
                 <p className="mt-1 max-w-prose text-slate-700 dark:text-slate-300">{c.blurbVi}</p>
-                <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
+                <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
                   <span>Mức {LEVEL_LABEL[c.level] ?? c.level}</span>
                   <span>{c.steps} cảnh, khoảng 15 phút</span>
                   <span>
@@ -107,7 +107,7 @@ export function MysteryLobby({ isGuest, onGuest }: { isGuest: boolean; onGuest: 
                 {c.bestStars !== null && (
                   <p className="mt-2 flex items-center gap-1 text-sm font-semibold text-amber-700 dark:text-amber-300" aria-label={`Tốt nhất ${c.bestStars} sao`}>
                     {[1, 2, 3].map((n) => (
-                      <Star key={n} className={`h-4 w-4 ${n <= (c.bestStars ?? 0) ? "fill-amber-500 text-amber-500" : "text-slate-300 dark:text-slate-400"}`} aria-hidden />
+                      <Star key={n} className={`h-4 w-4 ${n <= (c.bestStars ?? 0) ? "fill-amber-500 text-amber-500" : "text-slate-300 dark:text-slate-300"}`} aria-hidden />
                     ))}
                     <span className="ml-1">Đã phá án</span>
                   </p>
