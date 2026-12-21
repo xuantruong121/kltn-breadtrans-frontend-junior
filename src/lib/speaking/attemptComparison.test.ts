@@ -101,3 +101,45 @@ test("how a word was wrong is said in words", () => {
   assert.equal(wordProblemLabel(true, 0), "bỏ sót");
   assert.equal(wordProblemLabel(false, 45.4), "đọc chưa đúng 45%");
 });
+
+test("read aloud: the part scores say where the total went down", () => {
+  const words = [word("The", 95), word("cat.", 95)];
+  const previous = feedback(words, { accuracyScore: 95, fluencyScore: 98, completenessScore: 100 });
+  const current = feedback(words, { accuracyScore: 94, fluencyScore: 80, completenessScore: 100 });
+  const result = compareSpeakingAttempts(current, previous, { scripted: true, targetText: "The cat." })!;
+  assert.deepEqual(
+    result.scores.map((s) => [s.label, s.before, s.after]),
+    [
+      ["Chính xác", 95, 94],
+      ["Trôi chảy", 98, 80],
+      ["Đầy đủ", 100, 100],
+    ],
+  );
+  assert.deepEqual(result.mainDrop, { label: "Trôi chảy", before: 98, after: 80 });
+});
+
+test("read aloud: no part score fell by 3 points or more means no main drop", () => {
+  const words = [word("The", 95)];
+  const previous = feedback(words, { accuracyScore: 95, fluencyScore: 90, completenessScore: 100 });
+  const current = feedback(words, { accuracyScore: 94, fluencyScore: 89, completenessScore: 100 });
+  const result = compareSpeakingAttempts(current, previous, { scripted: true, targetText: "The" })!;
+  assert.equal(result.mainDrop, null);
+});
+
+test("read aloud: a word that lost 10 points but is still 80 or more is listed as slipped", () => {
+  const previous = feedback([word("The", 98), word("cat", 95), word("sat", 90)]);
+  const current = feedback([word("The", 82), word("cat", 90), word("sat", 70)]);
+  const result = compareSpeakingAttempts(current, previous, { scripted: true, targetText: "The cat sat" })!;
+  assert.deepEqual(names(result.words.slipped), ["The"]);
+  assert.deepEqual(names(result.words.fresh), ["sat"]);
+  assert.equal(result.words.slipped[0].before, 98);
+  assert.equal(result.words.slipped[0].after, 82);
+});
+
+test("free answers have no part scores to compare", () => {
+  const previous = feedback([word("hello", 90)], { pronunciationScore: 8, contentScore: 7 });
+  const current = feedback([word("hello", 90)], { pronunciationScore: 8, contentScore: 7 });
+  const result = compareSpeakingAttempts(current, previous, { scripted: false, targetText: "" })!;
+  assert.deepEqual(result.scores, []);
+  assert.equal(result.mainDrop, null);
+});

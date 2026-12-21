@@ -3,6 +3,7 @@
 import { compareSpeakingAttempts, wordProblemLabel, type ComparedWord } from "@/lib/speaking/attemptComparison";
 import { formatSpeakingScore, scoreDelta } from "@/lib/speaking/speakingExperienceLogic";
 import type { PronunciationAssessmentData } from "@/lib/api/services/speaking.service";
+import { recordingChangeNote, type RecordingNote } from "@/lib/speaking/recordingQuality";
 
 const GRAMMAR: Record<string, string> = {
   OK: "đúng",
@@ -18,6 +19,9 @@ interface AttemptComparisonPanelProps {
   previous?: PronunciationAssessmentData | null;
   scripted: boolean;
   targetText: string;
+  /** Notes about this recording and last time's (noisy room, quiet voice). */
+  currentNotes?: RecordingNote[];
+  previousNotes?: RecordingNote[];
   onSelectWord?: (word: string) => void;
 }
 
@@ -39,12 +43,12 @@ function WordList({
   if (words.length === 0) return null;
   return (
     <div>
-      <h3 className={`text-sm font-bold ${tone}`}>
+      <h3 className={`text-base font-bold ${tone}`}>
         {title} ({words.length})
       </h3>
       <ul className="mt-1 space-y-0.5">
         {words.map((w, i) => (
-          <li key={`${w.word}-${i}`} className="text-sm text-slate-700 dark:text-slate-200">
+          <li key={`${w.word}-${i}`} className="text-base text-slate-700 dark:text-slate-200">
             <button
               type="button"
               onClick={() => onSelectWord?.(w.word)}
@@ -67,6 +71,8 @@ export function AttemptComparisonPanel({
   previous,
   scripted,
   targetText,
+  currentNotes = [],
+  previousNotes = [],
   onSelectWord,
 }: AttemptComparisonPanelProps) {
   const delta = scoreDelta(currentScore, previousScore) ?? 0;
@@ -74,17 +80,23 @@ export function AttemptComparisonPanel({
   const free = comparison?.free;
   const words = comparison?.words;
   const unchanged =
-    words && !words.fixed.length && !words.still.length && !words.fresh.length;
+    words &&
+    !words.fixed.length &&
+    !words.still.length &&
+    !words.fresh.length &&
+    !words.slipped.length;
+  const changeNote = recordingChangeNote(currentNotes, previousNotes);
+  const mainDrop = comparison?.mainDrop;
 
   return (
     <section
       aria-labelledby="attempt-compare"
-      className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+      className="mt-4 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
     >
-      <h2 id="attempt-compare" className="text-base font-bold text-slate-900 dark:text-slate-100">
+      <h2 id="attempt-compare" className="text-lg font-bold text-slate-900 dark:text-slate-100">
         So với lần trước
       </h2>
-      <p className="text-sm text-slate-700 dark:text-slate-200">
+      <p className="text-base text-slate-800 dark:text-slate-100">
         Điểm tổng {formatSpeakingScore(previousScore)} → <strong>{formatSpeakingScore(currentScore)}</strong>{" "}
         <span className={delta >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}>
           ({delta > 0 ? "+" : ""}
@@ -109,6 +121,42 @@ export function AttemptComparisonPanel({
           </>
         )}
       </p>
+
+      {comparison && comparison.scores.length > 0 && (
+        <div>
+          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Điểm từng phần</h3>
+          <ul className="mt-1 space-y-0.5">
+            {comparison.scores.map((s) => (
+              <li
+                key={s.label}
+                className={`text-base ${
+                  s.after < s.before
+                    ? "font-semibold text-rose-700 dark:text-rose-400"
+                    : "text-slate-800 dark:text-slate-100"
+                }`}
+              >
+                {s.label} {s.before} → {s.after}
+              </li>
+            ))}
+          </ul>
+          {delta < 0 && mainDrop && (
+            <p className="mt-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+              Điểm giảm chủ yếu do {mainDrop.label.toLowerCase()} ({mainDrop.before} → {mainDrop.after}).
+              {mainDrop.label === "Trôi chảy" &&
+                " Phần này Azure chấm theo quãng ngắt nghỉ và nhịp đọc, không nằm ở một từ cụ thể."}
+            </p>
+          )}
+          {delta < 0 && !mainDrop && (
+            <p className="mt-2 text-base text-slate-700 dark:text-slate-200">
+              Các phần điểm đều giảm rất ít (dưới 3 điểm mỗi phần), không có một chỗ nào giảm rõ rệt.
+            </p>
+          )}
+        </div>
+      )}
+
+      {delta < 0 && changeNote && (
+        <p className="text-base font-semibold text-amber-800 dark:text-amber-300">{changeNote}</p>
+      )}
 
       {words && (
         <>
@@ -135,18 +183,27 @@ export function AttemptComparisonPanel({
             describe={(w) => wordProblemLabel(w.afterOmitted, w.after)}
             onSelectWord={onSelectWord}
           />
+          <WordList
+            title="Giảm điểm nhưng vẫn trên 80%"
+            tone="text-slate-800 dark:text-slate-100"
+            words={words.slipped}
+            describe={(w) => `${score(w.before)} → ${score(w.after)}`}
+            onSelectWord={onSelectWord}
+          />
           {unchanged && (
-            <p className="text-sm text-slate-600 dark:text-slate-400">Cả hai lần không có từ nào dưới 80%.</p>
+            <p className="text-base text-slate-700 dark:text-slate-300">
+              Cả hai lần không có từ nào dưới 80% và không từ nào tụt từ 10 điểm trở lên.
+            </p>
           )}
         </>
       )}
 
       {comparison && comparison.sentences.length > 0 && (
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Theo từng câu</h3>
+          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Theo từng câu</h3>
           <ul className="mt-1 space-y-1">
             {comparison.sentences.map((s, i) => (
-              <li key={i} className="text-sm text-slate-700 dark:text-slate-200">
+              <li key={i} className="text-base text-slate-700 dark:text-slate-200">
                 Câu {i + 1} ({s.text}): {s.after === 0 ? "không còn từ sai" : `${s.after} từ sai`}, lần trước {s.before}
               </li>
             ))}
@@ -156,15 +213,15 @@ export function AttemptComparisonPanel({
 
       {free && free.fixedErrors.length + free.remainingErrors.length > 0 && (
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Lỗi câu của lần trước</h3>
+          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Lỗi câu của lần trước</h3>
           <ul className="mt-1 space-y-1">
             {free.fixedErrors.map((e) => (
-              <li key={e.original} className="text-sm text-emerald-700 dark:text-emerald-400">
+              <li key={e.original} className="text-base text-emerald-700 dark:text-emerald-400">
                 Đã sửa: “{e.original}” thành “{e.corrected}”
               </li>
             ))}
             {free.remainingErrors.map((e) => (
-              <li key={e.original} className="text-sm text-rose-700 dark:text-rose-400">
+              <li key={e.original} className="text-base text-rose-700 dark:text-rose-400">
                 Vẫn còn: “{e.original}”, nên nói “{e.corrected}”
               </li>
             ))}

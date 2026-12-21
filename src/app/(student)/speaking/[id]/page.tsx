@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/authStore";
 import { useSocket } from "@/lib/providers/SocketProvider";
 import {
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
   ChevronDown,
@@ -45,6 +46,17 @@ import { getSpeakingFailureMessage } from "@/lib/speaking/speakingRecoveryLogic"
 import { speakingPollStep } from "@/lib/speaking/speakingPollLogic";
 import { resampleTo16kHz } from "@/lib/speaking/resampleAudio";
 import { SPEAKING_MIC_CONSTRAINTS } from "@/lib/speaking/micConstraints";
+import {
+  assessRecording,
+  BLOCKED_TEXT,
+  chunkLevelDb,
+  LIVE_HINT_TEXT,
+  liveHint as pickLiveHint,
+  measureSamples,
+  NOTE_TEXT,
+  savedRecordingNotes,
+  type LiveHint,
+} from "@/lib/speaking/recordingQuality";
 import {
   createWorkletFlushController,
   isAudioWorkletSupported,
@@ -135,6 +147,10 @@ export default function SpeakingExerciseDetailPage() {
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [qualityWarning, setQualityWarning] = useState<string | null>(null);
+  const [liveHintId, setLiveHintId] = useState<LiveHint | null>(null);
+  /** ~100 ms input levels (dBFS) of the recording in progress, newest last. */
+  const liveLevelsRef = useRef<number[]>([]);
+  const liveCursorRef = useRef(0);
   const [isProlongedProcessing, setIsProlongedProcessing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
@@ -575,6 +591,9 @@ export default function SpeakingExerciseDetailPage() {
       setQualityWarning(null);
       setRecordingSeconds(0);
       recordedSamplesRef.current = [];
+      liveLevelsRef.current = [];
+      liveCursorRef.current = 0;
+      setLiveHintId(null);
       lastChunkSequenceRef.current = null;
       stopInFlightRef.current = false;
       submissionInFlightRef.current = false;
@@ -1262,6 +1281,20 @@ export default function SpeakingExerciseDetailPage() {
       return;
     }
 
+    // Too quiet to be heard at all: do not spend a grading on it.
+    const verdict = assessRecording(measureSamples(resampled));
+    if (verdict.blocked) {
+      setQualityWarning(BLOCKED_TEXT[verdict.blocked]);
+      setPhase("INVALID_AUDIO");
+      stopInFlightRef.current = false;
+      return;
+    }
+
+    // Sent anyway, but say so now: the note on the result page is easy to miss.
+    if (verdict.notes.length > 0) {
+      toast(NOTE_TEXT[verdict.notes[0]], { duration: 7000, id: "speaking-recording-note" });
+    }
+
     // 2. Encode into strict 16-bit Mono PCM WAV
     const wavBlob = encodeWAV(resampled, 16000);
 
@@ -1331,6 +1364,21 @@ export default function SpeakingExerciseDetailPage() {
       startWaveformVisualizer();
     }
   }, [phase, startWaveformVisualizer]);
+
+  // Live level hint while recording: one level per ~100 ms from the new samples.
+  useEffect(() => {
+    if (phase !== "RECORDING") return;
+    const tick = setInterval(() => {
+      const { db, next } = chunkLevelDb(recordedSamplesRef.current, liveCursorRef.current);
+      liveCursorRef.current = next;
+      if (db === null) return;
+      const levels = liveLevelsRef.current;
+      levels.push(db);
+      if (levels.length > 30) levels.shift();
+      setLiveHintId(pickLiveHint(levels));
+    }, 100);
+    return () => clearInterval(tick);
+  }, [phase]);
 
   // Countdown timer during recording (per-task limit, auto-submits on expiry)
   useEffect(() => {
@@ -2185,6 +2233,15 @@ export default function SpeakingExerciseDetailPage() {
                     />
                   </div>
 
+                  <div role="status" aria-live="polite" className="min-h-11 w-full">
+                    {liveHintId && (
+                      <p className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-100 px-3 py-2 text-center text-base font-bold text-amber-950 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200">
+                        <AlertTriangle className="size-5 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                        <span>{LIVE_HINT_TEXT[liveHintId]}</span>
+                      </p>
+                    )}
+                  </div>
+
                   {/* Action buttons */}
                   <div className="flex items-center justify-center gap-3">
                     <button
@@ -2504,6 +2561,7 @@ export default function SpeakingExerciseDetailPage() {
                 scripted={["READ_ALOUD", "PRONUNCIATION_DRILL"].includes(String(exercise.taskType ?? "READ_ALOUD"))}
                 userAudioUrl={audioUrl}
                 qualityWarning={qualityWarning}
+                liveHint={liveHintId ? LIVE_HINT_TEXT[liveHintId] : null}
                 recordingSeconds={recordingSeconds}
                 maxRecordingSeconds={responseSeconds}
                 canvasRef={canvasRef}
@@ -2534,6 +2592,12 @@ export default function SpeakingExerciseDetailPage() {
                     previous={previousDetail?.id === previousAttempt.id ? previousDetail.aiFeedback : undefined}
                     scripted={isScriptedExercise}
                     targetText={exercise.targetText || ""}
+                    currentNotes={savedRecordingNotes(currentSubmission.audioQuality)}
+                    previousNotes={
+                      previousDetail?.id === previousAttempt.id
+                        ? savedRecordingNotes(previousDetail.audioQuality)
+                        : []
+                    }
                     onSelectWord={openDictionary}
                   />
                 )}

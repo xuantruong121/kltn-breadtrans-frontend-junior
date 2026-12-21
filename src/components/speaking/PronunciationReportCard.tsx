@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/services/speaking.service";
 import type { SpeakingAttemptPhase } from "@/lib/speaking/speakingPracticeLogic";
 import { AiQuotaNotice } from "@/components/subscription/AiQuotaNotice";
+import { NOTE_TEXT, savedRecordingNotes } from "@/lib/speaking/recordingQuality";
 import { speakingQuestNote } from "@/lib/gamification/questThreshold";
 import type { AiQuotaExhausted } from "@/modules/subscription/aiQuota";
 import {
@@ -58,6 +59,8 @@ export interface PronunciationReportCardProps {
   referenceAudioUrl?: string | null;
   userAudioUrl?: string | null;
   qualityWarning?: string | null;
+  /** Live note while recording ("speak up", "noisy room"); null when all is well. */
+  liveHint?: string | null;
   recordingSeconds?: number;
   maxRecordingSeconds?: number;
   canvasRef?: React.RefObject<HTMLCanvasElement | null>;
@@ -138,6 +141,7 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
   referenceAudioUrl,
   userAudioUrl,
   qualityWarning,
+  liveHint = null,
   recordingSeconds = 0,
   canvasRef,
   onStartRecording,
@@ -374,6 +378,10 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
     submission?.lastErrorCode === "NO_SPEECH" ||
     feedback?.isSilentOrNoSpeech === true;
   const displayScore = overallScore ?? 0;
+  const recordingNotes = useMemo(
+    () => savedRecordingNotes(submission?.audioQuality),
+    [submission?.audioQuality],
+  );
 
   // Truthful scores from provider
   const accuracy = feedback?.accuracyScore;
@@ -490,6 +498,15 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
               height={40}
               className="w-full h-full"
             />
+          </div>
+
+          <div role="status" aria-live="polite" className="min-h-11 w-full max-w-sm">
+            {liveHint && (
+              <p className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-100 px-3 py-2 text-center text-base font-bold text-amber-950 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200">
+                <AlertTriangle className="size-5 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                <span>{liveHint}</span>
+              </p>
+            )}
           </div>
 
           {/* Action buttons: Stop + Cancel */}
@@ -696,6 +713,19 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
           </div>
         </div>
       )}
+
+      {phase === "COMPLETED" &&
+        recordingNotes.map((note) => (
+          <div
+            key={note}
+            className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 dark:border-amber-900/60 dark:bg-amber-950/30"
+          >
+            <AlertTriangle className="size-6 shrink-0 text-amber-600" aria-hidden="true" />
+            <p className="text-base font-bold leading-snug text-slate-900 dark:text-slate-100">
+              {NOTE_TEXT[note]}
+            </p>
+          </div>
+        ))}
 
       {phase === "COMPLETED" && !isNoSpeech && speakingQuestNote(overallScore) && (
         <p className="-mt-2 text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-400">
