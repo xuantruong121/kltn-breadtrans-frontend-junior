@@ -129,6 +129,10 @@ export default function SpeakingExerciseDetailPage() {
   const router = useRouter();
   const exerciseId = Number(id);
   const practiceSetKey = searchParams.get("set");
+  // A string, not the searchParams object: Next hands out a new object on a
+  // re-render with the same address, which re-ran the recovery below and put the
+  // finished result back after the learner chose to record again.
+  const urlSubmissionId = searchParams.get("submissionId");
   const exitHref = "/speaking";
   const queryClient = useQueryClient();
 
@@ -1002,9 +1006,8 @@ export default function SpeakingExerciseDetailPage() {
       let pendingId: number | null = null;
 
       // Tier 1: URL search param
-      const urlSubId = searchParams.get("submissionId");
-      if (urlSubId && !isNaN(Number(urlSubId))) {
-        pendingId = Number(urlSubId);
+      if (urlSubmissionId && !isNaN(Number(urlSubmissionId))) {
+        pendingId = Number(urlSubmissionId);
       }
 
       // Tier 2: sessionStorage persistence
@@ -1078,7 +1081,7 @@ export default function SpeakingExerciseDetailPage() {
     return () => {
       active = false;
     };
-  }, [exerciseId, searchParams, pollSubmissionStatus]);
+  }, [exerciseId, urlSubmissionId, pollSubmissionStatus]);
 
   /**
    * Submits recorded Blob directly without waiting on async React state.
