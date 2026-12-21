@@ -5,8 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import type { ArenaStats } from "@/lib/api/services/gamification.service";
 import { dungeonService } from "@/lib/api/services/dungeon.service";
-import { storyService } from "@/lib/api/services/story.service";
-import { useStoryOpen } from "@/modules/mystery/useStoryOpen";
 import { useAuthStore } from "@/stores/authStore";
 import type { ArenaGame } from "../games";
 import { GAME_KIND, gameStatus, isNew } from "../gameNav";
@@ -16,7 +14,6 @@ export const ARENA_GAMES: { id: ArenaGame; name: string }[] = [
   { id: "duel", name: "Song Đấu Từ Vựng" },
   { id: "blaster", name: "Pháo Bánh Mì" },
   { id: "dungeon", name: "Hầm Bánh Mì" },
-  { id: "mystery", name: "Thám Tử Bánh Mì" },
 ];
 
 /**
@@ -47,14 +44,6 @@ export function ArenaGameNav({
     enabled: !isGuest,
     staleTime: 30_000,
   });
-  const storyOpen = useStoryOpen();
-  const { data: cases } = useQuery({
-    queryKey: ["story-cases", user?.id],
-    queryFn: storyService.list,
-    enabled: !isGuest && storyOpen === true,
-    staleTime: 30_000,
-  });
-  const games = ARENA_GAMES.filter((g) => g.id !== "mystery" || storyOpen === true);
   const [now] = useState(() => new Date());
 
   // On a phone the row slides the chosen game into view. Only the row scrolls:
@@ -69,9 +58,9 @@ export function ArenaGameNav({
   return (
     <nav aria-label="Trò chơi trong Đấu trường" className="relative lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pb-16 lg:pr-1 lg:[scrollbar-width:thin]">
       <ul ref={listRef} className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
-        {games.map((g) => {
+        {ARENA_GAMES.map((g) => {
           const active = g.id === game;
-          const status = gameStatus(g.id, { isGuest, duel: arenaStats, dungeon: board, mystery: cases });
+          const status = gameStatus(g.id, { isGuest, duel: arenaStats, dungeon: board });
           return (
             <li key={g.id} ref={active ? activeRef : undefined} className="w-[220px] shrink-0 snap-start lg:w-auto">
               <motion.button

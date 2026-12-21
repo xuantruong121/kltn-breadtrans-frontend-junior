@@ -15,8 +15,6 @@ export function isCompanionPetHidden(pathname: string, tab: string | null): bool
   if (pathname === "/arena/word-blaster") return true;
   // Hầm Bánh Mì: the pet would sit on the answers.
   if (pathname === "/arena/dungeon") return true;
-  // Thám Tử Bánh Mì: the learner's pet is already in the scene as the assistant.
-  if (pathname === "/arena/mystery") return true;
   if ((pathname === "/student" || pathname === "/hub") && (tab === "diagnostic" || tab === "diagnostic-result")) {
     return true;
   }

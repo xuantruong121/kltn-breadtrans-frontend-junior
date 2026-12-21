@@ -23,12 +23,9 @@ const GATE_LABEL: Record<ArenaGame, string> = {
   duel: "tham gia Song Đấu Từ Vựng",
   blaster: "chơi Pháo Bánh Mì",
   dungeon: "vào Hầm Bánh Mì",
-  mystery: "phá án cùng Thám Tử Bánh Mì",
 };
 import { BlasterLobby } from "@/modules/word-blaster/components/BlasterLobby";
 import { DungeonLobby } from "@/modules/dungeon/components/DungeonLobby";
-import { MysteryLobby } from "@/modules/mystery/components/MysteryLobby";
-import { useStoryOpen } from "@/modules/mystery/useStoryOpen";
 import { userService } from "@/lib/api/services/user.service";
 import { gamificationService } from "@/lib/api/services/gamification.service";
 import { AuthGateModal } from "@/components/auth/AuthGateModal";
@@ -47,8 +44,7 @@ function ArenaLobby() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const storyOpen = useStoryOpen();
-  const game = arenaGameFrom(searchParams.get("game"), storyOpen);
+  const game = arenaGameFrom(searchParams.get("game"));
   const pick = (next: ArenaGame) => router.replace(next === "duel" ? pathname : `${pathname}?game=${next}`, { scroll: false });
   const { user } = useAuthStore();
   const isGuest = !user || user.role !== "STUDENT";
@@ -209,10 +205,8 @@ function ArenaLobby() {
         </div>
       ) : game === "blaster" ? (
         <BlasterLobby balance={balance} isGuest={isGuest} onGuest={() => setAuthGateOpen("blaster")} />
-      ) : game === "dungeon" ? (
-        <DungeonLobby balance={balance} isGuest={isGuest} onGuest={() => setAuthGateOpen("dungeon")} />
       ) : (
-        <MysteryLobby isGuest={isGuest} onGuest={() => setAuthGateOpen("mystery")} />
+        <DungeonLobby balance={balance} isGuest={isGuest} onGuest={() => setAuthGateOpen("dungeon")} />
       )}
 
       <AuthGateModal
