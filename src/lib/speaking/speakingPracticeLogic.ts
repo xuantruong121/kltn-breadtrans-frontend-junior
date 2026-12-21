@@ -460,6 +460,20 @@ export function classifyWordAssessmentStatus(
 }
 
 /**
+ * The words of a graded sentence that did not reach the pass mark (under 80 %,
+ * or skipped), in sentence order. A word with no name or no score is left out.
+ */
+export function weakWordsOf<T extends WordAssessmentInput>(
+  words?: readonly T[] | null,
+): (T & { word: string })[] {
+  return (words ?? []).filter((item): item is T & { word: string } => {
+    if (!item.word?.trim()) return false;
+    const status = classifyWordAssessmentStatus(item);
+    return status !== "CORRECT" && status !== "UNASSESSED";
+  });
+}
+
+/**
  * Extracts truthful numeric score dimensions supported by the backend (accuracy, fluency, completeness).
  */
 export function getTruthfulScoreDimensions(feedback?: {
