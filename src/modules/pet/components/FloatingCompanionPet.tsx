@@ -307,6 +307,7 @@ const FloatingCompanionPetInner: React.FC<{ variant: FloatingPetVariant }> = ({ 
         dialogue={bubbleLine}
         isVisible={(reply !== null || isDialogueVisible) && !isExpanded}
         onDismiss={reply ? clearReply : dismissDialogue}
+        stage={isStage}
         onFeed={handleFeedClick}
         feedDisabled={feedMutation.isPending || !feedEligibility.allowed}
       />

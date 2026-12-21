@@ -51,3 +51,17 @@ export function nextRoamStep(random: () => number, viewportWidth: number, curren
     restMs: ROAM_REST_MIN_MS + random() * (ROAM_REST_MAX_MS - ROAM_REST_MIN_MS),
   };
 }
+
+/** On a phone the bubble covers the page, so it closes itself (owner 2026-12-05). */
+export const BUBBLE_PHONE_CLOSE_MS = 10_000;
+/**
+ * Where the pet walks, a bubble stops the walk while it is open. One nobody
+ * closes would freeze the pet for good, so it closes after a reading time.
+ */
+export const BUBBLE_STAGE_CLOSE_MS = 15_000;
+
+/** When a bubble closes by itself, or null when it waits for the learner. */
+export function bubbleCloseDelay({ wide, stage }: { wide: boolean; stage: boolean }): number | null {
+  if (!wide) return BUBBLE_PHONE_CLOSE_MS;
+  return stage ? BUBBLE_STAGE_CLOSE_MS : null;
+}

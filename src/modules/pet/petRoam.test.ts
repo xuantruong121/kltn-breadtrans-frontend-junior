@@ -8,6 +8,9 @@ import {
   ROAM_REST_MIN_MS,
   ROAM_SPEED_PX_S,
   roamLimit,
+  bubbleCloseDelay,
+  BUBBLE_PHONE_CLOSE_MS,
+  BUBBLE_STAGE_CLOSE_MS,
 } from "./petRoam.ts";
 
 /** A random source that returns the given numbers in turn. */
@@ -64,4 +67,15 @@ test("a screen too narrow to roam keeps the pet at home", () => {
   const step = nextRoamStep(rolls(0.7, 0.5), 300, 0);
   assert.equal(step.offset, 0);
   assert.equal(step.durationMs, 0);
+});
+
+test("a bubble that stops the walking closes itself, so the pet is not frozen by one nobody closed", () => {
+  // Phone: always closes.
+  assert.equal(bubbleCloseDelay({ wide: false, stage: false }), BUBBLE_PHONE_CLOSE_MS);
+  assert.equal(bubbleCloseDelay({ wide: false, stage: true }), BUBBLE_PHONE_CLOSE_MS);
+  // Wide screen on the dashboard, where the pet walks: closes after a reading time.
+  assert.equal(bubbleCloseDelay({ wide: true, stage: true }), BUBBLE_STAGE_CLOSE_MS);
+  assert.ok(BUBBLE_STAGE_CLOSE_MS >= 10_000 && BUBBLE_STAGE_CLOSE_MS <= 20_000);
+  // Wide screen elsewhere, where the pet stays put: the bubble stays until closed.
+  assert.equal(bubbleCloseDelay({ wide: true, stage: false }), null);
 });
