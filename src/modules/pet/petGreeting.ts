@@ -157,7 +157,9 @@ export function vietnamDateKey(date: Date): string {
 /**
  * The stored stamp with its time and day refreshed, or null when there is
  * nothing of this learner's to refresh. It never creates a stamp: the first one
- * is made when the pet greets, so the beat cannot swallow the greeting.
+ * is made when the pet greets, so the beat cannot swallow the greeting. A stamp
+ * already past the session gap is left as it is for the same reason: the page
+ * beats on its first render, a moment before the pet decides to greet.
  */
 export function bumpStampRaw(
   raw: string | null,
@@ -166,7 +168,7 @@ export function bumpStampRaw(
   dayKey: string,
 ): string | null {
   const last = parseStamp(raw, userId);
-  if (!last) return null;
+  if (!last || nowMs - last.at >= SESSION_GAP_MS) return null;
   const stamp: GreetingStamp = { userId, at: nowMs, n: last.n, day: dayKey };
   return JSON.stringify(stamp);
 }

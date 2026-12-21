@@ -151,3 +151,12 @@ test("a long stay away from the pet keeps the session alive, so coming back is n
   const stale = JSON.stringify(resolveGreetingSession(null, "7", t0, "2026-12-21").stamp);
   assert.equal(resolveGreetingSession(stale, "7", t0 + 46 * 60_000, "2026-12-21").fresh, true);
 });
+
+test("bumpStampRaw leaves a stale stamp alone, so the return after a break still greets", () => {
+  const t0 = 1_000_000;
+  const raw = JSON.stringify({ userId: "7", at: t0, n: 2, day: "2026-12-21" });
+  // The layout beats on the first render of a page; the pet decides a little later.
+  assert.equal(bumpStampRaw(raw, "7", t0 + SESSION_GAP_MS, "2026-12-21"), null);
+  assert.equal(bumpStampRaw(raw, "7", t0 + SESSION_GAP_MS - 1, "2026-12-21") !== null, true);
+  assert.equal(resolveGreetingSession(raw, "7", t0 + SESSION_GAP_MS, "2026-12-21").fresh, true);
+});
