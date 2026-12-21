@@ -24,10 +24,19 @@ export function Stage({
 }) {
   return (
     <div className="relative overflow-hidden rounded-xl bg-slate-950">
-      <div className={`relative ${tall ? "h-56 sm:h-[25rem]" : "h-40 sm:h-64"} transition-[height] duration-300`}>
+      <div className={`relative ${tall ? "h-56 sm:h-[27rem]" : "h-40 sm:h-64"} transition-[height] duration-300`}>
         <SceneArt place={place} className="absolute inset-0 h-full w-full" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/30" aria-hidden="true" />
-        <Portrait speaker={speaker} className="absolute bottom-0 right-[6%] h-[92%] w-auto drop-shadow-[0_8px_16px_rgba(0,0,0,0.6)] sm:right-[10%]" />
+        {/* The narrator only stands in the scene while he is talking. With the dialogue laid over the lower
+            half, the speaker is raised so the face stays in view; the shoulders go behind the box. */}
+        {(tall || speaker !== "narrator") && (
+          <Portrait
+            speaker={speaker}
+            className={`absolute right-[6%] w-auto drop-shadow-[0_8px_16px_rgba(0,0,0,0.6)] sm:right-[10%] ${
+              tall ? "bottom-0 h-[92%] sm:bottom-auto sm:top-[5%] sm:h-[50%]" : "bottom-0 h-[92%]"
+            }`}
+          />
+        )}
         {caption && <p className="absolute left-3 top-3 rounded bg-black/60 px-2.5 py-1 text-sm font-semibold text-white sm:left-4 sm:top-4">{caption}</p>}
       </div>
       {children && (
