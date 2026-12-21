@@ -5,12 +5,11 @@ import { Volume2 } from "lucide-react";
 import type { SpeakerId, StoryView } from "@/lib/api/services/story.service";
 import { documentGroups, isTappable, speakerName } from "../mysteryLogic";
 import { hasObjectArt, ObjectArt } from "../art/ObjectArt";
-import { Portrait } from "../art/Portrait";
 
 type Question = NonNullable<StoryView["question"]>;
 type Step = NonNullable<StoryView["step"]>;
 
-/** One line of talk: the speaker's face, their name, the words, and a button to hear it again. */
+/** One line of talk: the speaker's name, the words, and a button to hear it again. The face is on the stage. */
 export function SpeechLine({
   speaker,
   text,
@@ -28,28 +27,25 @@ export function SpeechLine({
   onHear: () => void;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <Portrait speaker={speaker} className="h-16 w-14 shrink-0 rounded-lg bg-slate-800 sm:h-20 sm:w-[4.5rem]" />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-amber-300">{speakerName(speaker)}</p>
-        {hidden ? (
-          <p className="mt-1 text-slate-300">Nghe kỹ lời nhắn, rồi trả lời.</p>
-        ) : (
-          <>
-            <p className="mt-1 text-lg leading-snug text-white">{text}</p>
-            {textVi && <p className="mt-1 text-sm text-slate-300">{textVi}</p>}
-          </>
-        )}
-        <button
-          type="button"
-          onClick={onHear}
-          aria-label={playing ? "Đang đọc" : "Nghe lại"}
-          className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-600 px-3 text-sm font-semibold text-slate-100 transition-colors hover:border-amber-400 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-amber-400"
-        >
-          <Volume2 className={`h-4 w-4 ${playing ? "text-amber-300" : ""}`} strokeWidth={2} aria-hidden />
-          {playing ? "Đang đọc…" : "Nghe"}
-        </button>
-      </div>
+    <div>
+      <p className="text-sm font-bold uppercase tracking-wide text-amber-300">{speakerName(speaker)}</p>
+      {hidden ? (
+        <p className="mt-1 text-lg text-slate-200">Nghe kỹ lời nhắn, rồi trả lời.</p>
+      ) : (
+        <>
+          <p className="mt-1 text-lg leading-snug text-white sm:text-xl">{text}</p>
+          {textVi && <p className="mt-1 text-sm text-slate-300">{textVi}</p>}
+        </>
+      )}
+      <button
+        type="button"
+        onClick={onHear}
+        aria-label={playing ? "Đang đọc" : "Nghe lại"}
+        className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-600 px-3 text-sm font-semibold text-slate-100 transition-colors hover:border-amber-400 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-amber-400"
+      >
+        <Volume2 className={`h-4 w-4 ${playing ? "text-amber-300" : ""}`} strokeWidth={2} aria-hidden />
+        {playing ? "Đang đọc…" : "Nghe"}
+      </button>
     </div>
   );
 }

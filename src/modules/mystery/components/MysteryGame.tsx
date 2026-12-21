@@ -15,7 +15,7 @@ import { arenaSound } from "@/modules/arena/sound/arenaSound";
 import { MATCH_END_QUERY_KEYS } from "@/modules/arena/arenaWallet";
 import { introSeenKey, rapportLabel } from "../mysteryLogic";
 import { useLineAudio } from "../useLineAudio";
-import { SceneArt } from "../art/SceneArt";
+import { Stage } from "./Stage";
 import { CaseResult } from "./CaseResult";
 import { ChoiceList } from "./StepParts";
 import { EvidenceBoard } from "./EvidenceBoard";
@@ -186,29 +186,30 @@ export function MysteryGame({
   }, []);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 pb-24 lg:pb-8">
+    <div className="mx-auto max-w-6xl pb-24 lg:pb-8">
+    <div className="space-y-4 rounded-3xl bg-slate-950 p-3 text-slate-100 ring-1 ring-slate-800 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={onExit}
-          className="inline-flex min-h-11 items-center gap-1 rounded-md px-1 font-semibold text-slate-700 hover:text-amber-700 focus-visible:outline-2 focus-visible:outline-amber-500 dark:text-slate-200 dark:hover:text-amber-300"
+          className="inline-flex min-h-11 items-center gap-1 rounded-md px-1 font-semibold text-slate-200 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-amber-400"
         >
           <ChevronLeft className="h-5 w-5" strokeWidth={2} aria-hidden />
           Về Đấu trường
         </button>
-        <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">Thám Tử Bánh Mì · {view.title}</h1>
+        <h1 className="text-lg font-extrabold text-white">Thám Tử Bánh Mì · {view.title}</h1>
         <button
           type="button"
           onClick={toggleAutoRead}
           aria-pressed={autoRead}
-          className="min-h-11 rounded-md px-2 text-sm font-semibold text-slate-700 hover:text-amber-700 focus-visible:outline-2 focus-visible:outline-amber-500 dark:text-slate-300 dark:hover:text-amber-300"
+          className="min-h-11 rounded-md px-2 text-sm font-semibold text-slate-300 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-amber-400"
         >
           Tự đọc lời thoại: {autoRead ? "bật" : "tắt"}
         </button>
       </header>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+        <p role="alert" className="rounded-lg border border-rose-900/60 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">
           {error}
         </p>
       )}
@@ -243,33 +244,33 @@ export function MysteryGame({
         <CaseFile view={view} />
       </div>
     </div>
+    </div>
   );
 }
 
 function Intro({ panels, index, onNext, onSkip }: { panels: string[]; index: number; onNext: () => void; onSkip: () => void }) {
   return (
-    <section aria-label="Mở đầu" className="overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100">
-      <div className="relative h-40 sm:h-56">
-        <SceneArt place="counter" className="absolute inset-0 h-full w-full" />
-      </div>
-      <div className="space-y-5 p-4 sm:p-6">
-        <p className="text-lg leading-relaxed text-white">{panels[index]}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={onNext}
-            className="min-h-12 rounded-lg bg-amber-500 px-6 font-bold text-white transition-colors hover:bg-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-          >
-            {index + 1 < panels.length ? "Tiếp" : "Bắt đầu điều tra"}
-          </button>
-          <button type="button" onClick={onSkip} className="min-h-11 px-2 text-sm font-semibold text-slate-300 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-amber-400">
-            Bỏ qua
-          </button>
-          <span className="text-sm text-slate-300">
-            {index + 1}/{panels.length}
-          </span>
+    <section aria-label="Mở đầu">
+      <Stage place="counter" speaker="narrator" tall caption="Mở đầu">
+        <div className="space-y-4">
+          <p className="text-lg leading-relaxed text-white sm:text-xl">{panels[index]}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={onNext}
+              className="min-h-12 rounded-lg bg-amber-500 px-6 font-bold text-white transition-colors hover:bg-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+            >
+              {index + 1 < panels.length ? "Tiếp" : "Bắt đầu điều tra"}
+            </button>
+            <button type="button" onClick={onSkip} className="min-h-11 px-2 text-sm font-semibold text-slate-300 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-amber-400">
+              Bỏ qua
+            </button>
+            <span className="text-sm text-slate-300">
+              {index + 1}/{panels.length}
+            </span>
+          </div>
         </div>
-      </div>
+      </Stage>
     </section>
   );
 }
@@ -324,29 +325,29 @@ function CaseFile({ view }: { view: StorySnapshot["view"] }) {
   const body = (
     <div className="space-y-5">
       <div>
-        <h2 className="text-sm font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Manh mối ({view.clues.length})</h2>
+        <h2 className="text-sm font-bold uppercase tracking-wide text-amber-300">Manh mối ({view.clues.length})</h2>
         {view.clues.length === 0 ? (
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Chưa có manh mối nào.</p>
+          <p className="mt-1 text-sm text-slate-300">Chưa có manh mối nào.</p>
         ) : (
           <ul className="mt-2 space-y-2">
             {view.clues.map((c) => (
-              <li key={c.id} className="text-sm text-slate-800 dark:text-slate-200">
+              <li key={c.id} className="text-sm text-slate-100">
                 {c.text}
-                <span className="block text-slate-600 dark:text-slate-400">{c.textVi}</span>
+                <span className="block text-slate-300">{c.textVi}</span>
               </li>
             ))}
           </ul>
         )}
       </div>
       <div>
-        <h2 className="text-sm font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Nghi phạm</h2>
+        <h2 className="text-sm font-bold uppercase tracking-wide text-amber-300">Nghi phạm</h2>
         <ul className="mt-2 space-y-1.5">
           {view.suspects.map((s) => (
-            <li key={s.id} className="flex justify-between gap-3 text-sm text-slate-800 dark:text-slate-200">
+            <li key={s.id} className="flex justify-between gap-3 text-sm text-slate-100">
               <span>
-                {s.name} <span className="text-slate-600 dark:text-slate-400">· {s.roleVi}</span>
+                {s.name} <span className="text-slate-300">· {s.roleVi}</span>
               </span>
-              <span className="shrink-0 text-slate-600 dark:text-slate-400">{rapportLabel(view.rapport[s.id])}</span>
+              <span className="shrink-0 text-slate-300">{rapportLabel(view.rapport[s.id])}</span>
             </li>
           ))}
         </ul>
@@ -355,11 +356,11 @@ function CaseFile({ view }: { view: StorySnapshot["view"] }) {
   );
   return (
     <>
-      <details className="rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-700 lg:hidden">
-        <summary className="min-h-11 cursor-pointer py-2 font-bold text-slate-900 dark:text-white">Hồ sơ vụ án · {view.clues.length} manh mối</summary>
+      <details className="rounded-xl border border-slate-700 px-4 py-3 lg:hidden">
+        <summary className="min-h-11 cursor-pointer py-2 font-bold text-white">Hồ sơ vụ án · {view.clues.length} manh mối</summary>
         <div className="pt-2">{body}</div>
       </details>
-      <aside aria-label="Hồ sơ vụ án" className="hidden lg:block">
+      <aside aria-label="Hồ sơ vụ án" className="hidden border-l border-slate-800 pl-5 lg:block">
         {body}
       </aside>
     </>
