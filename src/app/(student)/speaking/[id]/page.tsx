@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/authStore";
 import { useSocket } from "@/lib/providers/SocketProvider";
 import {
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
   ChevronDown,
@@ -53,6 +54,7 @@ import {
   liveHint as pickLiveHint,
   measureSamples,
   NOTE_TEXT,
+  savedRecordingNotes,
   type LiveHint,
 } from "@/lib/speaking/recordingQuality";
 import {
@@ -2231,6 +2233,15 @@ export default function SpeakingExerciseDetailPage() {
                     />
                   </div>
 
+                  <div role="status" aria-live="polite" className="min-h-11 w-full">
+                    {liveHintId && (
+                      <p className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-100 px-3 py-2 text-center text-base font-bold text-amber-950 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200">
+                        <AlertTriangle className="size-5 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                        <span>{LIVE_HINT_TEXT[liveHintId]}</span>
+                      </p>
+                    )}
+                  </div>
+
                   {/* Action buttons */}
                   <div className="flex items-center justify-center gap-3">
                     <button
@@ -2581,6 +2592,12 @@ export default function SpeakingExerciseDetailPage() {
                     previous={previousDetail?.id === previousAttempt.id ? previousDetail.aiFeedback : undefined}
                     scripted={isScriptedExercise}
                     targetText={exercise.targetText || ""}
+                    currentNotes={savedRecordingNotes(currentSubmission.audioQuality)}
+                    previousNotes={
+                      previousDetail?.id === previousAttempt.id
+                        ? savedRecordingNotes(previousDetail.audioQuality)
+                        : []
+                    }
                     onSelectWord={openDictionary}
                   />
                 )}

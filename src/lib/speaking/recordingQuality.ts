@@ -111,6 +111,21 @@ export function savedRecordingNotes(
   return verdict.blocked ? ["QUIET"] : verdict.notes;
 }
 
+/**
+ * One line for the "compared with last time" box: this recording was noisier or
+ * quieter than the last one, which can lower the score by itself.
+ */
+export function recordingChangeNote(
+  now: RecordingNote[],
+  before: RecordingNote[],
+): string | null {
+  const fresh = now.filter((n) => !before.includes(n));
+  if (fresh.includes("NOISY")) return "Lần này phòng ồn hơn lần trước, điểm có thể thấp hơn vì vậy.";
+  if (fresh.includes("QUIET")) return "Lần này giọng nhỏ hơn lần trước, điểm có thể thấp hơn vì vậy.";
+  if (fresh.includes("CLIPPED")) return "Lần này giọng bị vỡ (quá to hoặc quá gần micro), điểm có thể thấp hơn vì vậy.";
+  return null;
+}
+
 export const BLOCKED_TEXT: Record<"INAUDIBLE", string> = {
   INAUDIBLE: "Giọng quá nhỏ nên hệ thống không nghe được. Hãy lại gần micro, nói to hơn rồi thu lại.",
 };

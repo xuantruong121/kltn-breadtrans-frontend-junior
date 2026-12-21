@@ -19,8 +19,20 @@ export type ComparedWord = {
   afterOmitted: boolean;
 };
 
+export type PartScore = { label: string; before: number; after: number };
+
 export type AttemptComparison = {
-  words: { fixed: ComparedWord[]; still: ComparedWord[]; fresh: ComparedWord[] };
+  words: {
+    fixed: ComparedWord[];
+    still: ComparedWord[];
+    fresh: ComparedWord[];
+    /** Lost 10 points or more but still at or above the pass mark. */
+    slipped: ComparedWord[];
+  };
+  /** Read aloud only: accuracy, fluency and completeness, before and after. */
+  scores: PartScore[];
+  /** The part that fell most, when it fell by 3 points or more. */
+  mainDrop: PartScore | null;
   /** Wrong words per sentence; empty unless the read-aloud text has several. */
   sentences: Array<{ text: string; before: number; after: number }>;
   /** Free answers only. */
@@ -32,6 +44,11 @@ export type AttemptComparison = {
     remainingErrors: ContentError[];
   };
 };
+
+/** A word this much lower than last time is named even when it passes. */
+const SLIP_POINTS = 10;
+/** A part score must fall this far before it is called the reason. */
+const DROP_POINTS = 3;
 
 const omitted = (w: WordAssessmentItem) => w.errorType === "Omission" || w.errorType === "Unspoken";
 const wrong = (w: WordAssessmentItem) => omitted(w) || (w.accuracyScore ?? 0) < PASS_SCORE;
@@ -69,7 +86,7 @@ function compareWords(
   previous: WordAssessmentItem[],
   scripted: boolean,
 ): AttemptComparison["words"] {
-  const result: AttemptComparison["words"] = { fixed: [], still: [], fresh: [] };
+  const result: AttemptComparison["words"] = { fixed: [], still: [], fresh: [], slipped: [] };
   const before = byKey(previous, scripted);
   for (const [key, now] of byKey(current, scripted)) {
     const then = before.get(key);
@@ -82,6 +99,7 @@ function compareWords(
     };
     if (wrong(now)) (then && wrong(then) ? result.still : result.fresh).push(entry);
     else if (then && wrong(then)) result.fixed.push(entry);
+    else if (then && (then.accuracyScore ?? 0) - (now.accuracyScore ?? 0) >= SLIP_POINTS) result.slipped.push(entry);
   }
   return result;
 }
@@ -107,6 +125,28 @@ function compareSentences(
     start = end;
     return row;
   });
+}
+
+const PARTS = [
+  ["Chính xác", "accuracyScore"],
+  ["Trôi chảy", "fluencyScore"],
+  ["Đầy đủ", "completenessScore"],
+] as const;
+
+function comparePartScores(
+  current: PronunciationAssessmentData,
+  previous: PronunciationAssessmentData,
+): { scores: PartScore[]; mainDrop: PartScore | null } {
+  const scores: PartScore[] = [];
+  for (const [label, key] of PARTS) {
+    const before = previous[key];
+    const after = current[key];
+    if (typeof before === "number" && typeof after === "number") {
+      scores.push({ label, before: Math.round(before), after: Math.round(after) });
+    }
+  }
+  const worst = [...scores].sort((a, b) => a.after - a.before - (b.after - b.before))[0];
+  return { scores, mainDrop: worst && worst.before - worst.after >= DROP_POINTS ? worst : null };
 }
 
 const pair = <T>(before: T | undefined, after: T | undefined) =>
@@ -141,7 +181,8 @@ export function compareSpeakingAttempts(
   const then = previous.words ?? [];
   const heard = now.length > 0 && then.length > 0;
   return {
-    words: heard ? compareWords(now, then, scripted) : { fixed: [], still: [], fresh: [] },
+    words: heard ? compareWords(now, then, scripted) : { fixed: [], still: [], fresh: [], slipped: [] },
+    ...(scripted ? comparePartScores(current, previous) : { scores: [], mainDrop: null }),
     sentences: heard && scripted ? compareSentences(now, then, targetText) : [],
     free: scripted ? null : compareFree(current, previous),
   };

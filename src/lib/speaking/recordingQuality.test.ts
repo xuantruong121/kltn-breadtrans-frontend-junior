@@ -7,6 +7,7 @@ import {
   liveHint,
   measureSamples,
   QUALITY_THRESHOLDS,
+  recordingChangeNote,
   savedRecordingNotes,
 } from "./recordingQuality.ts";
 
@@ -121,4 +122,12 @@ test("chunkLevelDb measures only the chunks after the cursor", () => {
   assert.equal(all.next, 2);
   assert.ok(Math.abs((all.db ?? 0) - -20) < 0.5, `loud chunk ${all.db}`);
   assert.deepEqual(chunkLevelDb([quiet, loud], 2), { db: null, next: 2 });
+});
+
+test("recordingChangeNote names a noisy or quiet recording that was not so last time", () => {
+  assert.match(recordingChangeNote(["NOISY"], []) ?? "", /ồn/);
+  assert.match(recordingChangeNote(["QUIET"], ["NOISY"]) ?? "", /nhỏ/);
+  assert.equal(recordingChangeNote(["NOISY"], ["NOISY"]), null);
+  assert.equal(recordingChangeNote([], ["NOISY"]), null);
+  assert.equal(recordingChangeNote([], []), null);
 });
