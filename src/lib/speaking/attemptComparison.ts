@@ -60,6 +60,25 @@ export function wordProblemLabel(isOmitted: boolean, score: number | null): stri
 }
 
 /**
+ * Words with the same note share one line ("bỏ sót: is, open, from"), so a
+ * recording that skipped most of the text is one line, not one per word.
+ * Groups and the words in them keep the order they first appear in.
+ */
+export function groupWordsByNote(
+  words: ComparedWord[],
+  describe: (w: ComparedWord) => string,
+): Array<{ note: string; words: string[] }> {
+  const groups = new Map<string, string[]>();
+  for (const w of words) {
+    const note = describe(w);
+    const list = groups.get(note);
+    if (list) list.push(w.word);
+    else groups.set(note, [w.word]);
+  }
+  return [...groups].map(([note, names]) => ({ note, words: names }));
+}
+
+/**
  * Read aloud: the text is the same, so the n-th "the" meets the n-th "the".
  * A free answer says other words: one entry per spelling, its worst reading.
  */
