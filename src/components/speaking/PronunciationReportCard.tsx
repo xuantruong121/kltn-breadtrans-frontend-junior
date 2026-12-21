@@ -500,13 +500,14 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
             />
           </div>
 
-          <p
-            role="status"
-            aria-live="polite"
-            className="min-h-5 text-center text-sm font-semibold text-amber-800 dark:text-amber-300"
-          >
-            {liveHint}
-          </p>
+          <div role="status" aria-live="polite" className="min-h-11 w-full max-w-sm">
+            {liveHint && (
+              <p className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-100 px-3 py-2 text-center text-base font-bold text-amber-950 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200">
+                <AlertTriangle className="size-5 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                <span>{liveHint}</span>
+              </p>
+            )}
+          </div>
 
           {/* Action buttons: Stop + Cancel */}
           <div className="flex items-center justify-center gap-3">
@@ -715,12 +716,15 @@ export const PronunciationReportCard: React.FC<PronunciationReportCardProps> = (
 
       {phase === "COMPLETED" &&
         recordingNotes.map((note) => (
-          <p
+          <div
             key={note}
-            className="-mt-2 text-sm font-semibold leading-relaxed text-amber-800 dark:text-amber-300"
+            className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 dark:border-amber-900/60 dark:bg-amber-950/30"
           >
-            {NOTE_TEXT[note]}
-          </p>
+            <AlertTriangle className="size-6 shrink-0 text-amber-600" aria-hidden="true" />
+            <p className="text-base font-bold leading-snug text-slate-900 dark:text-slate-100">
+              {NOTE_TEXT[note]}
+            </p>
+          </div>
         ))}
 
       {phase === "COMPLETED" && !isNoSpeech && speakingQuestNote(overallScore) && (

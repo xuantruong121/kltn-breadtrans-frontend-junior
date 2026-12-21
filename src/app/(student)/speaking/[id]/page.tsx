@@ -48,9 +48,11 @@ import { SPEAKING_MIC_CONSTRAINTS } from "@/lib/speaking/micConstraints";
 import {
   assessRecording,
   BLOCKED_TEXT,
+  chunkLevelDb,
   LIVE_HINT_TEXT,
   liveHint as pickLiveHint,
   measureSamples,
+  NOTE_TEXT,
   type LiveHint,
 } from "@/lib/speaking/recordingQuality";
 import {
@@ -1286,6 +1288,11 @@ export default function SpeakingExerciseDetailPage() {
       return;
     }
 
+    // Sent anyway, but say so now: the note on the result page is easy to miss.
+    if (verdict.notes.length > 0) {
+      toast(NOTE_TEXT[verdict.notes[0]], { duration: 7000, id: "speaking-recording-note" });
+    }
+
     // 2. Encode into strict 16-bit Mono PCM WAV
     const wavBlob = encodeWAV(resampled, 16000);
 
@@ -1360,19 +1367,11 @@ export default function SpeakingExerciseDetailPage() {
   useEffect(() => {
     if (phase !== "RECORDING") return;
     const tick = setInterval(() => {
-      const chunks = recordedSamplesRef.current;
-      let sum = 0;
-      let count = 0;
-      for (let c = liveCursorRef.current; c < chunks.length; c++) {
-        const chunk = chunks[c];
-        for (let i = 0; i < chunk.length; i++) sum += chunk[i] * chunk[i];
-        count += chunk.length;
-      }
-      liveCursorRef.current = chunks.length;
-      if (count === 0) return;
-      const rms = Math.sqrt(sum / count);
+      const { db, next } = chunkLevelDb(recordedSamplesRef.current, liveCursorRef.current);
+      liveCursorRef.current = next;
+      if (db === null) return;
       const levels = liveLevelsRef.current;
-      levels.push(rms > 1e-7 ? 20 * Math.log10(rms) : -100);
+      levels.push(db);
       if (levels.length > 30) levels.shift();
       setLiveHintId(pickLiveHint(levels));
     }, 100);

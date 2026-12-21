@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   assessRecording,
+  chunkLevelDb,
   liveHint,
   measureSamples,
   QUALITY_THRESHOLDS,
@@ -103,7 +104,21 @@ test("liveHint asks for a louder voice when the level stays low", () => {
   assert.equal(liveHint(Array.from({ length: 16 }, () => -44)), "TOO_QUIET");
 });
 
-test("liveHint flags a room whose noise never drops, only after a longer window", () => {
+test("liveHint flags a room whose noise never drops after two seconds, not before", () => {
   assert.equal(liveHint(Array.from({ length: 16 }, () => -30)), null);
-  assert.equal(liveHint(Array.from({ length: 30 }, () => -30)), "NOISY");
+  assert.equal(liveHint(Array.from({ length: 20 }, () => -30)), "NOISY");
+});
+
+test("liveHint does not call speech with short pauses a noisy room", () => {
+  const talking = Array.from({ length: 20 }, (_, i) => (i % 6 === 0 ? -55 : -28));
+  assert.equal(liveHint(talking), null);
+});
+
+test("chunkLevelDb measures only the chunks after the cursor", () => {
+  const quiet = new Float32Array(1000).fill(0.001);
+  const loud = new Float32Array(1000).fill(0.1);
+  const all = chunkLevelDb([quiet, loud], 1);
+  assert.equal(all.next, 2);
+  assert.ok(Math.abs((all.db ?? 0) - -20) < 0.5, `loud chunk ${all.db}`);
+  assert.deepEqual(chunkLevelDb([quiet, loud], 2), { db: null, next: 2 });
 });

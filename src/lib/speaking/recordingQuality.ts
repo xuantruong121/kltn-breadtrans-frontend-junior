@@ -131,12 +131,32 @@ export const LIVE_HINT_TEXT: Record<LiveHint, string> = {
 
 /** One entry per ~100 ms while recording, in dBFS. Entries are the newest last. */
 const LIVE_VOICE_WINDOW = 15; // 1.5 s
-const LIVE_NOISE_WINDOW = 30; // 3 s
+const LIVE_NOISE_WINDOW = 20; // 2 s
+
+/**
+ * Level in dBFS of the recorder chunks from `from` onward, plus the new cursor.
+ * `db` is null when no new samples arrived since the cursor.
+ */
+export function chunkLevelDb(
+  chunks: Float32Array[],
+  from: number,
+): { db: number | null; next: number } {
+  let sum = 0;
+  let count = 0;
+  for (let c = from; c < chunks.length; c++) {
+    const chunk = chunks[c];
+    for (let i = 0; i < chunk.length; i++) sum += chunk[i] * chunk[i];
+    count += chunk.length;
+  }
+  if (count === 0) return { db: null, next: chunks.length };
+  return { db: levelDb(sum, count), next: chunks.length };
+}
 
 /**
  * A hint for the live recording screen, or null. Silence at the very start is
  * normal, so nothing is said until 1.5 s of levels exist; a noisy room needs a
- * longer window because speech without a single pause also stays loud.
+ * slightly longer window (2 s) because speech without a single pause also stays
+ * loud. Short read-aloud sentences end soon after, so the window cannot be longer.
  */
 export function liveHint(recentDb: number[]): LiveHint | null {
   if (recentDb.length < LIVE_VOICE_WINDOW) return null;
